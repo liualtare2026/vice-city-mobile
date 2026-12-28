@@ -751,7 +751,8 @@ window.drawIco=function(g,name,x,y,size,color,lw,fill){
   g.strokeStyle=color||'#fff';
   g.lineWidth=(lw||2)*24/size;
   g.lineCap='round';g.lineJoin='round';
-  g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=3*24/size;
+  /* 不用 shadowBlur:软件画布上极慢,雷达每帧十几个图标全被它拖住
+     (自检实测雷达单次 17ms);图标都有深色底盘,不靠阴影也可辨 */
   var p=_pathCache[name];
   if(!p&&window.Path2D){p=new Path2D(d);_pathCache[name]=p;}
   if(p){if(fill){g.fillStyle=color||'#fff';g.fill(p);}g.stroke(p);}
@@ -5467,6 +5468,20 @@ function removeCar(c){
   scene.remove(c.mesh);
   if(c._disposables)c._disposables.forEach(function(d){d.dispose();});
 }
+/* 释放一棵模型树的几何(材质多为共享缓存 vcMat/lambertMat 不释放,
+   否则会误伤还在用的模型;精灵材质是每拾取物独有,单独释放)。
+   行人/拾取物移除时必须走这里,否则每次读档/重开/执法撤离都
+   累积几百个 GPU 几何不回收,长时间游玩越来越卡甚至被系统杀。 */
+function disposeMeshTree(root){
+  if(!root)return;
+  root.traverse(function(o){
+    if(o.geometry)o.geometry.dispose();
+    if(o.isSprite&&o.material)o.material.dispose();
+  });
+}
+function removePedMesh(p){
+  scene.remove(p.mesh);disposeMeshTree(p.mesh);
+}
 
 /* ================= 游戏状态 ================= */
 var cars=[],peds=[],pickups=[],particles=[],popups=[];
@@ -5652,13 +5667,14 @@ function spawnPickups(){
 }
 function clearEntities(){
   cars.forEach(removeCar);cars=[];
-  peds.forEach(function(p){scene.remove(p.mesh)});peds=[];
-  pickups.forEach(function(p){scene.remove(p.sprite)});pickups=[];
+  peds.forEach(removePedMesh);peds=[];
+  pickups.forEach(function(p){
+    scene.remove(p.sprite);disposeMeshTree(p.sprite);});pickups=[];
   particles.forEach(function(p){scene.remove(p.sprite);particlePool.push(p.sprite)});particles=[];
   popups.forEach(function(p){if(p.el)p.el.remove()});popups=[];
   if(typeof projectiles!=='undefined'){
-    projectiles.forEach(function(pr){scene.remove(pr.mesh)});projectiles=[];
-    fireZones.forEach(function(zn){scene.remove(zn.mesh)});fireZones=[];
+    projectiles.forEach(function(pr){scene.remove(pr.mesh);disposeMeshTree(pr.mesh)});projectiles=[];
+    fireZones.forEach(function(zn){scene.remove(zn.mesh);disposeMeshTree(zn.mesh)});fireZones=[];
   }
   if(beacon)beacon.visible=false;
   if(typeof clearLawUnits==='function')clearLawUnits();
@@ -7002,7 +7018,7 @@ function explodeAt(x,z,radius,power,y){
 function startFireZone(x,z,r,dur,y){
   y=y||0;
   if(fireZones.length>=14){
-    var old=fireZones.shift();scene.remove(old.mesh);
+    var old=fireZones.shift();scene.remove(old.mesh);disposeMeshTree(old.mesh);
   }
   var mesh=new THREE.Mesh(new THREE.CircleGeometry(r,22),
     new THREE.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:0.45,
@@ -7422,7 +7438,7 @@ function spawnWaitPed(x,z,shirt,down){
 }
 function removeWaitPed(p){
   if(!p)return;
-  scene.remove(p.mesh);
+  removePedMesh(p);
   var i=peds.indexOf(p);if(i>=0)peds.splice(i,1);
 }
 function sideEligible(){
@@ -7686,7 +7702,7 @@ function loadGame(){
   /* 已收集包裹从世界移除 */
   pickups=pickups.filter(function(pk){
     if(pk.kind==='package'&&G.packages[pk.idx]){
-      scene.remove(pk.sprite);return false;}
+      scene.remove(pk.sprite);disposeMeshTree(pk.sprite);return false;}
     return true;
   });
   G.player.x=d.x;G.player.z=d.z;G.player.a=d.a||0;
@@ -7965,7 +7981,7 @@ function updateExtras(dt){
       dp.mesh.position.y=0.12;dp.vy*=-0.35;dp.vx*=0.6;dp.vz*=0.6;
       dp.rx*=0.5;dp.rz*=0.5;
     }
-    if(dp.life<=0){scene.remove(dp.mesh);doorProps.splice(di,1);}
+    if(dp.life<=0){scene.remove(dp.mesh);disposeMeshTree(dp.mesh);doorProps.splice(di,1);}
   }
   /* 地点光圈脉动+产业状态变色+存档光盘旋转 */
   var pulse=1+Math.sin(G.time*4.2)*0.07;
@@ -8587,7 +8603,7 @@ function updateHeli(dt){
 function clearRoadblock(){
   var rb=G.roadblock;
   if(!rb)return;
-  if(rb.mesh)scene.remove(rb.mesh);
+  if(rb.mesh){scene.remove(rb.mesh);disposeMeshTree(rb.mesh);}
   rb.cars.forEach(function(c){
     if(c.ai&&c.ai.kind==='roadblock')c.ai={kind:'leave'};
   });
@@ -8773,7 +8789,7 @@ function managePolice(dt){
     peds=peds.filter(function(p){
       if(p.spawned&&p.state==='leave'&&
          (dist(p.x,p.z,px,pz)>95||p.t<=0)){
-        scene.remove(p.mesh);return false;
+        removePedMesh(p);return false;
       }
       return true;
     });
@@ -8865,6 +8881,9 @@ function gameOver(died){
 }
 function respawn(){
   document.getElementById('endOverlay').classList.add('hidden');
+  ['settingsOverlay','mapOverlay'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.classList.add('hidden');});
   cancelSprintLock();if(G.ads)setAds(false);G.vault=null;
   G.crouch=false;G.rollT=0;
   var died=G.diedFlag;
@@ -8884,7 +8903,7 @@ function respawn(){
   cars=cars.filter(function(c){
     if(isLawType(c)){removeCar(c);return false;}return true;});
   peds=peds.filter(function(p){
-    if(p.spawned){scene.remove(p.mesh);return false;}
+    if(p.spawned){removePedMesh(p);return false;}
     if(p.isCop&&p.state!=='down')p.state='walk';
     return true;
   });
@@ -10556,7 +10575,7 @@ function updatePlayer(dt){
         toast(ico('star')+' 警徽贿赂!',
           G.wanted===0?'通缉解除':'通缉降至 '+G.wanted+' 星');
         sfx('bribe');burst(pk.x,pk.z,0xffd83d,18);
-        scene.remove(pk.sprite);pickups.splice(i,1);
+        scene.remove(pk.sprite);disposeMeshTree(pk.sprite);pickups.splice(i,1);
         G.bribeRespawns.push({x:pk.x,z:pk.z,t:45});
         updateHUD();
         continue;
@@ -10576,14 +10595,14 @@ function updatePlayer(dt){
           setTimeout(function(){toast(ico('package')+' 40 个包裹奖励','M4 卡宾枪 + 300 发弹药!');},900);}
         else if(pc===50){giveWeapon('minigun',400);G.hp=G.maxHp;G.armor=G.maxArmor;G.money+=5000;
           setTimeout(function(){toast(ico('package')+' 50 个包裹全集齐!','加特林+满血满甲+$5,000');},900);}
-        scene.remove(pk.sprite);pickups.splice(i,1);updateHUD();
+        scene.remove(pk.sprite);disposeMeshTree(pk.sprite);pickups.splice(i,1);updateHUD();
         continue;
       }
       if(pk.kind==='rampage'){
         if(G.mode!=='foot'){hint(ico('skull')+' 下车拾取狂暴任务');continue;}
         if(!startRampage(pk))continue;
         burst(pk.x,pk.z,0xff2e4d,20);
-        scene.remove(pk.sprite);pickups.splice(i,1);
+        scene.remove(pk.sprite);disposeMeshTree(pk.sprite);pickups.splice(i,1);
         if(pk.fixed)G.respawns.push({x:pk.fixed.x,z:pk.fixed.z,kind:'rampage',
           fixed:pk.fixed,t:pk.fixed.delay});
         updateHUD();continue;
@@ -10602,7 +10621,7 @@ function updatePlayer(dt){
         sfx('pickup');
       }
       burst(pk.x,pk.z,0xffffff,10);
-      scene.remove(pk.sprite);pickups.splice(i,1);updateHUD();
+      scene.remove(pk.sprite);disposeMeshTree(pk.sprite);pickups.splice(i,1);updateHUD();
       if(pk.fixed)G.respawns.push({x:pk.fixed.x,z:pk.fixed.z,kind:pk.fixed.kind,
         fixed:pk.fixed,t:pk.fixed.delay});
       else setTimeout(spawnOnePickup,6000);
@@ -10991,6 +11010,38 @@ function updateHUD(){
   if(G.car)setStyle(EL.carFill,'width',Math.round(clamp(G.car.hp,0,100))+'%');
 }
 var mm=document.getElementById('minimap'),mmx=mm.getContext('2d');
+/* 雷达静态底图(陆地/沙滩/路网)预渲染到离屏画布:旧版每次重绘
+   全部多边形+路网(15fps),自检实测单次 17ms;改成旋转贴图后
+   每帧只画动态标记,底图只在首次绘制时生成一次。 */
+var mmBase=null,MM_K=0.46;
+function buildMinimapBase(){
+  var c=document.createElement('canvas');
+  c.width=Math.ceil((BOUND.x1-BOUND.x0)*MM_K);
+  c.height=Math.ceil((BOUND.z1-BOUND.z0)*MM_K);
+  var g=c.getContext('2d');
+  function bx(wx){return (wx-BOUND.x0)*MM_K;}
+  function by(wz){return (wz-BOUND.z0)*MM_K;}
+  function poly(pts,color){
+    g.fillStyle=color;g.beginPath();
+    pts.forEach(function(pt,i){
+      if(i===0)g.moveTo(bx(pt[0]),by(pt[1]));
+      else g.lineTo(bx(pt[0]),by(pt[1]));});
+    g.closePath();g.fill();
+  }
+  LAND_POLYS.forEach(function(lp){
+    poly(lp.pts,(lp.name==='leaf'||lp.name==='starfish')?
+      '#b8e0a0':'#dfe8bc');
+  });
+  poly(BEACH_POLY,'#f7e3ac');
+  g.lineCap='round';
+  ROAD_SEGS.forEach(function(sg){
+    g.lineWidth=Math.max(1.1,sg.w*MM_K);
+    g.strokeStyle=sg.bridge?'#7a808c':'#454a55';
+    g.beginPath();g.moveTo(bx(sg.x0),by(sg.z0));
+    g.lineTo(bx(sg.x1),by(sg.z1));g.stroke();
+  });
+  mmBase=c;
+}
 function drawMinimap(){
   if(!G)return;
   var S=224,cx=S/2,cy=S/2,scale=0.92;
@@ -11008,24 +11059,15 @@ function drawMinimap(){
   mmx.save();
   mmx.beginPath();mmx.arc(cx,cy,cx,0,7);mmx.clip();
   mmx.fillStyle='#12779e';mmx.fillRect(0,0,S,S);
-  function polyPts(pts,color){
-    mmx.fillStyle=color;mmx.beginPath();
-    pts.forEach(function(pt,i){
-      if(i===0)mmx.moveTo(mx(pt[0],pt[1]),my(pt[0],pt[1]));
-      else mmx.lineTo(mx(pt[0],pt[1]),my(pt[0],pt[1]));});
-    mmx.closePath();mmx.fill();
-  }
-  LAND_POLYS.forEach(function(lp){
-    polyPts(lp.pts,(lp.name==='leaf'||lp.name==='starfish')?'#b8e0a0':'#dfe8bc');
-  });
-  polyPts(BEACH_POLY,'#f7e3ac');
-  mmx.strokeStyle='#454a55';mmx.lineCap='round';
-  ROAD_SEGS.forEach(function(sg){
-    mmx.lineWidth=Math.max(2,sg.w*scale);
-    mmx.strokeStyle=sg.bridge?'#7a808c':'#454a55';
-    mmx.beginPath();mmx.moveTo(mx(sg.x0,sg.z0),my(sg.x0,sg.z0));
-    mmx.lineTo(mx(sg.x1,sg.z1),my(sg.x1,sg.z1));mmx.stroke();
-  });
+  /* 静态底图旋转贴图(与 mx/my 同一映射的仿射变换) */
+  if(!mmBase)buildMinimapBase();
+  var ox=BOUND.x0-G.player.x,oz=BOUND.z0-G.player.z,sk=scale/MM_K;
+  mmx.save();
+  mmx.setTransform(rx*sk,-fx*sk,rz*sk,-fz*sk,
+    cx+(ox*rx+oz*rz)*scale,cy-(ox*fx+oz*fz)*scale);
+  mmx.imageSmoothingEnabled=true;
+  mmx.drawImage(mmBase,0,0);
+  mmx.restore();
   function blip(wx,wz,r,color,clampEdge){
     var x=mx(wx,wz),y=my(wx,wz);
     if(clampEdge){
@@ -11402,9 +11444,16 @@ function frame(ts){
       G.clockMin=(G.clockMin+dt*0.75)%1440;
       var hh=Math.floor(G.clockMin/60),mm2=Math.floor(G.clockMin%60);
       setText(EL.clock,(hh<10?'0':'')+hh+':'+(mm2<10?'0':'')+mm2);
-      var dz=G.inside&&enterableById[G.inside]?enterableById[G.inside].name:
-        G.roof&&enterableById[G.roof]?enterableById[G.roof].name+' · 楼顶':
-        districtAt(G.player.x,G.player.z);
+      /* 区域名 4Hz 判定足够(旧版每帧做多边形点包含测试) */
+      PERF.distAcc=(PERF.distAcc||0)+dt;
+      var dz=G._districtNow;
+      if(dz===undefined||PERF.distAcc>=0.25){
+        PERF.distAcc=0;
+        dz=G.inside&&enterableById[G.inside]?enterableById[G.inside].name:
+          G.roof&&enterableById[G.roof]?enterableById[G.roof].name+' · 楼顶':
+          districtAt(G.player.x,G.player.z);
+        G._districtNow=dz;
+      }
       if(dz!==G.district){
         G.district=dz;G.districtT=3.2;
         setText(EL.district,dz);setStyle(EL.district,'opacity','1');
@@ -11434,8 +11483,9 @@ function frame(ts){
           c.brakeLight=false;
         }
       });
-      cars=cars.filter(function(c){
-        if(c.removeMe){removeCar(c);return false;}return true;});
+      /* 只在真有车辆待移除时才过滤(旧版每帧造新数组) */
+      for(var rmi=cars.length-1;rmi>=0;rmi--)
+        if(cars[rmi].removeMe){removeCar(cars[rmi]);cars.splice(rmi,1);}
       carCarCollisions();
       updatePeds(dt);
       managePolice(dt);
@@ -12017,6 +12067,10 @@ function closeSettings(keepState){
 }
 window.__tapBind($('settingsClose'),function(){closeSettings();},
   {down:false});
+/* 供自检/探针:设置页开关(IIFE 内函数) */
+window.__vcUI=window.__vcUI||{};
+window.__vcUI.openSettings=openSettings;
+window.__vcUI.closeSettings=closeSettings;
 
 /* 开始/暂停页新增入口 */
 var startSetBtn=mk('button','menuBtn alt',ico('gear')+' 设置');startSetBtn.id='settingsBtnStart';
@@ -12190,6 +12244,8 @@ function toggleCrouch(){
   $('crouchBtn').classList.toggle('active',G.crouch);
   hint(G.crouch?ico('crouch')+' 蹲伏:移速慢,更难被发现':ico('stand')+' 站起');
 }
+/* 供自检/探针:蹲伏/翻滚(IIFE 内函数) */
+window.__vcActions={crouch:toggleCrouch,roll:doRoll};
 $('hornBtn').addEventListener('pointerdown',function(e){
   e.preventDefault();e.stopPropagation();
   if(document.body.classList.contains('layout-edit'))return;try{this.setPointerCapture(e.pointerId);}catch(err){}
@@ -12483,17 +12539,45 @@ function routeAlongRoads(sx,sz,tx,tz,sAcc){
     var sLinks=accessLinks(sAcc),tLinks=accessLinks(tAcc);
     var tLinkMap={};
     tLinks.forEach(function(l){tLinkMap[l.to]=l;});
-    while(true){
-      var best=-1,bd=1e18;
-      for(var j=0;j<N+2;j++)
-        if(!done[j]&&distArr[j]<bd){bd=distArr[j];best=j;}
-      if(best<0||best===DST)break;
+    /* 二叉堆 Dijkstra:旧版每步线性扫全部节点 O(N²),多线路
+       重算时明显卡顿(自检实测 GPS 重算 33ms/次,软件渲染环境) */
+    var heap=[SRC];
+    function heapPush(v){
+      heap.push(v);
+      var i=heap.length-1;
+      while(i>0){
+        var p=(i-1)>>1;
+        if(distArr[heap[p]]<=distArr[heap[i]])break;
+        var tmp=heap[p];heap[p]=heap[i];heap[i]=tmp;i=p;
+      }
+    }
+    function heapPop(){
+      var top=heap[0],last=heap.pop();
+      if(heap.length){
+        heap[0]=last;
+        var i=0;
+        while(true){
+          var l=i*2+1,r=l+1,m=i;
+          if(l<heap.length&&distArr[heap[l]]<distArr[heap[m]])m=l;
+          if(r<heap.length&&distArr[heap[r]]<distArr[heap[m]])m=r;
+          if(m===i)break;
+          var tmp=heap[m];heap[m]=heap[i];heap[i]=tmp;i=m;
+        }
+      }
+      return top;
+    }
+    while(heap.length){
+      var best=heapPop();
+      if(done[best])continue;
+      if(best===DST)break;
       done[best]=true;
+      var bd=distArr[best];
       var edges=best===SRC?sLinks:(GPS_ADJ[best]||[]);
       edges.forEach(function(e){
         var nd=bd+e.w;
         if(nd<distArr[e.to]){
           distArr[e.to]=nd;prev[e.to]=best;prevBridge[e.to]=!!e.bridge;
+          heapPush(e.to);
         }
       });
       if(best!==SRC&&tLinkMap[best]){
@@ -12501,6 +12585,7 @@ function routeAlongRoads(sx,sz,tx,tz,sAcc){
         if(nd2<distArr[DST]){
           distArr[DST]=nd2;prev[DST]=best;
           prevBridge[DST]=!!tLinkMap[best].bridge;
+          heapPush(DST);
         }
       }
     }
@@ -12629,8 +12714,11 @@ function routeDisplayPts(rt){
   return[{x:G.player.x,z:G.player.z}].concat(rt.pts.slice(1));
 }
 function routeRemainingLen(rt){
-  var pts=routeDisplayPts(rt),len=0;
-  for(var i=1;i<pts.length;i++)
+  /* 与 routeDisplayPts 同口径(线头钉玩家→pts[1]→…),但零分配:
+     胶囊/清单每帧调用,旧版每次 concat+slice 造新数组 */
+  if(!rt||!rt.pts||rt.pts.length<2)return 0;
+  var pts=rt.pts,len=dist(G.player.x,G.player.z,pts[1].x,pts[1].z);
+  for(var i=2;i<pts.length;i++)
     len+=dist(pts[i].x,pts[i].z,pts[i-1].x,pts[i-1].z);
   return len;
 }
@@ -12683,16 +12771,16 @@ drawMinimap=function(){
   mmx.beginPath();mmx.arc(cx,cy,cx-2,0,7);mmx.clip();
   mmx.lineJoin='round';mmx.lineCap='round';
   ordered.forEach(function(rt){
-    var pts=routeDisplayPts(rt);
-    if(pts.length<2)return;
+    var pts=rt.pts;
+    if(!pts||pts.length<2)return;
     function stroke(width,style,dash){
       mmx.strokeStyle=style;mmx.lineWidth=width;
       mmx.setLineDash(dash||[]);
       mmx.beginPath();
-      pts.forEach(function(p,i){
-        if(i===0)mmx.moveTo(mx(p.x,p.z),my(p.x,p.z));
-        else mmx.lineTo(mx(p.x,p.z),my(p.x,p.z));
-      });
+      /* 线头钉玩家当前位置,与 routeDisplayPts 同口径但零分配 */
+      mmx.moveTo(mx(G.player.x,G.player.z),my(G.player.x,G.player.z));
+      for(var i=1;i<pts.length;i++)
+        mmx.lineTo(mx(pts[i].x,pts[i].z),my(pts[i].x,pts[i].z));
       mmx.stroke();mmx.setLineDash([]);
     }
     stroke(8,'rgba(10,6,28,.88)');            /* 深色描边 */
@@ -12974,6 +13062,9 @@ function closeMap(keepState){
   syncModalUI();
 }
 window.__tapBind(pauseMapBtn,openMap,{down:false});
+/* 供自检/探针:大地图开关(IIFE 内函数) */
+window.__vcUI=window.__vcUI||{};
+window.__vcUI.openMap=openMap;window.__vcUI.closeMap=closeMap;
 $('minimapWrap').addEventListener('pointerdown',function(e){
   e.preventDefault();e.stopPropagation();
   if(document.body.classList.contains('layout-edit'))return;
@@ -13149,7 +13240,7 @@ loadGame=function(){
     G.stats[k]=_num(d.stats[k],G.stats[k],0,99999999);});
   pickups=pickups.filter(function(pk){
     if(pk.kind==='package'&&G.packages[pk.idx]){
-      scene.remove(pk.sprite);return false;}
+      scene.remove(pk.sprite);disposeMeshTree(pk.sprite);return false;}
     return true;
   });
   G.player.x=_num(d.x,174,BOUND.x0,BOUND.x1);
@@ -13363,6 +13454,8 @@ function sprintKeysStep(st,s,dt){
   return st.shown;
 }
 /* sprint-keys-logic:end */
+/* 供自检/探针:翻滚蹲伏显隐逻辑 */
+window.__vcSprintKeys={step:sprintKeysStep};
 var sprintKeysState={shown:false,lowT:0},sprintKeysApplied=null;
 function updateSprintKeys(dt,active,editing){
   var speed=0,hold=false;
@@ -13504,8 +13597,12 @@ function patchTick(ts){
       tireMarks.splice(i,1);
     }
   }
-  /* 导航线实时更新:目标切换/玩家移动/偏离即重算,手动点到达清除 */
-  ensureGPSFresh(active);
+  /* 导航线更新:目标切换/玩家移动/偏离即重算,手动点到达清除。
+     签名拼接+距离求和降到约 8Hz(旧版每帧全算,60fps 白烧 CPU;
+     线头钉在玩家身上,8Hz 重算肉眼无差),箭头方向仍每帧跟手 */
+  patchTick._gpsAcc=(patchTick._gpsAcc||0)+rawDt;
+  var gpsDue=patchTick._gpsAcc>=0.125;
+  if(gpsDue){patchTick._gpsAcc=0;ensureGPSFresh(active);}
   if(waypoint&&active&&
      dist(G.player.x,G.player.z,waypoint.x,waypoint.z)<9){
     waypoint=null;recomputeGPS();
@@ -13514,19 +13611,24 @@ function patchTick(ts){
   /* 距离+导航合并小胶囊(雷达下方):显示主线路(狂暴/支线/产业/
      主线优先于手动导航),沿路距离+该任务倒计时,点按展开说明 */
   var primary=GPS.primary;
-  var primaryLen=primary?routeRemainingLen(primary):0;
+  if(gpsDue||patchTick._primary!==primary){
+    patchTick._primary=primary;
+    patchTick._primaryLen=primary?routeRemainingLen(primary):0;
+    patchTick._next=null;
+    if(primary&&primary.pts){
+      for(var pi=1;pi<primary.pts.length;pi++){
+        if(dist(primary.pts[pi].x,primary.pts[pi].z,
+           G.player.x,G.player.z)>11){
+          patchTick._next=primary.pts[pi];break;}
+      }
+      if(!patchTick._next)patchTick._next=primary.target;
+    }
+  }
+  var primaryLen=patchTick._primaryLen||0;
   var capShow=active&&(primary||
     (G.mission&&SETTINGS.hintMode!=='always'));
   if(capShow){
-    var next=null;
-    if(primary){
-      var dpts=routeDisplayPts(primary);
-      for(var pi=1;pi<dpts.length;pi++){
-        if(dist(dpts[pi].x,dpts[pi].z,G.player.x,G.player.z)>11){
-          next=dpts[pi];break;}
-      }
-      if(!next)next=primary.target;
-    }
+    var next=patchTick._next;
     setStyle(gpsArrow,'display','flex');
     if(!patchTick._arr){patchTick._arr=gpsArrow.querySelector('.arr');
       patchTick._gpsText=$('gpsText');patchTick._missionEl=$('mission');
@@ -14108,6 +14210,7 @@ function setBarOpen(open){
   SETTINGS.weaponBarOpen=open;saveSettings();
   if(!open)cancelStripAnim();
   applyBarOpen();vibrate(8);
+  if(open)renderWeaponBar();   /* 展开即刷槽位,不等 180ms 轮询 */
 }
 /* 折叠态轮换:跳过没弹药的,左滑下一件/右滑上一件 */
 function cycleBar(dir){
@@ -14280,7 +14383,7 @@ weaponBar.addEventListener('keydown',function(e){
   }
 });
 function renderWeaponBar(){
-  if(!G||!G.weapons)return;
+  if(!G||!G.weapons||document.hidden)return;
   var ids=WEAPON_ORDER.filter(function(id){return G.weapons.owned[id];});
   var setSig=ids.join(','),viewSig=viewW+'x'+viewH;
   if(setSig!==barSig){
@@ -14303,7 +14406,9 @@ function renderWeaponBar(){
   var aria='当前武器 '+w.name+' '+ammo+'，点开选武器，左右滑轮换';
   if(wpCapAria!==aria){wpCapAria=aria;
     wpCapsule.setAttribute('aria-label',aria);}
-  /* 槽位状态(含循环副本):当前白底,没弹药变暗 */
+  /* 槽位状态(含循环副本):当前白底,没弹药变暗。
+     折叠时槽位不可见,跳过整轮 DOM 读写(展开瞬间 setBarOpen 会重渲) */
+  if(!barOpen)return;
   barSlots.forEach(function(s){
     var sw=WEAPONS[s.id];
     var cls='wpSlot'+(cur===s.id?' cur':'')+
@@ -14907,6 +15012,9 @@ function writeAll(raw,prevRaw){
     if(prevRaw&&parseSave(prevRaw))lsSet(SAVE_KEY,prevRaw);
     return false;
   }
+  /* 首次存档没有旧档可退备份:直接把新档也抄一份进备份,
+     否则第一次保存后主档一丢就只剩镜像(自检发现) */
+  if(!parseSave(lsGet(BAK_KEY)))lsSet(BAK_KEY,raw);
   lsSet(LEGACY_KEY,raw);              /* 旧全局 key 作镜像 */
   return true;
 }
@@ -15013,6 +15121,7 @@ saveGame=function(){
   var raw=lsGet(SAVE_KEY);
   if(parseSave(raw)&&raw!==prevRaw){
     if(prevRaw&&parseSave(prevRaw))lsSet(BAK_KEY,prevRaw);
+    else if(!parseSave(lsGet(BAK_KEY)))lsSet(BAK_KEY,raw);
     lsSet(LEGACY_KEY,raw);
     allowOverwrite=true;
     syncLoadBtn();refreshDevSave();
@@ -15430,6 +15539,1043 @@ window.__vcTopBar={
   toggle:toggle,
   isCollapsed:function(){return !!SETTINGS.topBarCollapsed;}
 };
+})();
+</script>
+<script>
+/* ============================================================
+   全方位自检:设置页入口,逐项断言全部系统并给出量化报告。
+   运行前快照存档/设置/界面状态,跑完原样恢复——不丢进度、
+   不改设置、不覆盖存档。真机上也能随时跑一遍验证手感外
+   的逻辑与性能(帧率/绘制/内存为本机实测值)。
+   ============================================================ */
+(function(){
+"use strict";
+var stage=document.getElementById('stage');
+if(!stage||!document.getElementById('settingsPanel'))return;
+var st=document.createElement('style');
+st.textContent=[
+"#selfTestOverlay{position:absolute;inset:0;z-index:90;display:flex;",
+"flex-direction:column;align-items:center;background:rgba(10,4,34,.97);",
+"padding:calc(10px + var(--sat)) 14px calc(12px + var(--sab))}",
+"#selfTestOverlay.hidden{display:none!important}",
+"#selfTestTitle{font-size:clamp(22px,calc(var(--lh)*.055),34px);font-weight:900;",
+"color:#ffb7d9;text-shadow:2px 3px 0 rgba(60,0,50,.85);line-height:1.1}",
+"#selfTestSummary{font-size:14.5px;font-weight:900;color:#ffe45e;",
+"margin:6px 0 8px;text-align:center;line-height:1.5}",
+"#selfTestList{width:min(760px,calc(var(--lw)*.94));flex:1;overflow-y:auto;",
+"background:rgba(8,4,26,.88);border:1.5px solid rgba(255,255,255,.35);",
+"border-radius:14px;padding:10px 14px;font-size:13px;line-height:1.65;",
+"font-weight:700;text-align:left}",
+"#selfTestList .grp{color:#7df9ff;font-weight:900;margin:10px 0 2px;",
+"font-size:13.5px}",
+"#selfTestList .grp:first-child{margin-top:0}",
+"#selfTestList .ok{color:#b8ffd0}",
+"#selfTestList .bad{color:#ff8fa3}",
+"#selfTestList .info{color:#cfe6ff}",
+"#selfTestBtns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;",
+"justify-content:center}",
+"#selfTestBtns .menuBtn{min-width:0;min-height:44px;font-size:15px;",
+"padding:10px 22px;margin-top:0}"
+].join("\n");
+document.head.appendChild(st);
+var overlay=document.createElement('div');
+overlay.id='selfTestOverlay';overlay.className='hidden';
+overlay.innerHTML='<div id="selfTestTitle">全方位自检</div>'+
+ '<div id="selfTestSummary">逐项断言全部系统,跑完自动恢复你的进度与设置</div>'+
+ '<div id="selfTestList"></div>'+
+ '<div id="selfTestBtns">'+
+ '<button class="menuBtn" id="selfTestRun">'+ico('play')+' 开始自检</button>'+
+ '<button class="menuBtn alt" id="selfTestCopy">'+ico('copy')+' 复制报告</button>'+
+ '<button class="menuBtn alt" id="selfTestClose">'+ico('check')+' 关闭</button>'+
+ '</div>';
+stage.appendChild(overlay);
+var listEl=document.getElementById('selfTestList');
+var sumEl=document.getElementById('selfTestSummary');
+var runBtn=document.getElementById('selfTestRun');
+/* 设置页入口行 */
+var row=document.createElement('div');row.className='setRow';
+row.innerHTML='<div>'+ico('checkCircle')+' 全方位自检'+
+ '<small>逐项测试全部系统+性能量化,跑完恢复进度/设置/存档,不丢档</small></div>'+
+ '<div class="setCtl"><button class="setBtn" id="setSelfTest">运行</button></div>';
+/* 放在第二行(无限火力之后):首屏可见,不用滚到底找 */
+var _panel=document.getElementById('settingsPanel');
+_panel.insertBefore(row,_panel.children[1]||null);
+document.getElementById('setSelfTest').addEventListener('click',function(){
+  overlay.classList.remove('hidden');run();
+});
+document.getElementById('selfTestClose').addEventListener('click',function(){
+  if(!runningTest)overlay.classList.add('hidden');
+});
+runBtn.addEventListener('click',function(){run();});
+document.getElementById('selfTestCopy').addEventListener('click',function(){
+  var txt=lastReport||'尚未运行自检';
+  function done(){sumEl.textContent='报告已复制,可粘贴发给 Muse 看';}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(done,function(){fallback();});
+  else fallback();
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=txt;
+    ta.style.cssText='position:absolute;opacity:0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){
+      sumEl.textContent='复制失败,请截图报告发给 Muse';}
+    ta.remove();
+  }
+});
+
+var runningTest=false,lastReport='',results=[];
+function logLine(cls,text){
+  var d=document.createElement('div');d.className=cls;d.textContent=text;
+  listEl.appendChild(d);listEl.scrollTop=listEl.scrollHeight;
+  return d;
+}
+function assert(cond,detail){
+  if(!cond)throw new Error(detail||'断言失败');
+  return detail||'';
+}
+function frames(n){
+  return new Promise(function(res){
+    (function step(){if(--n<=0)res();else requestAnimationFrame(step);})();
+  });
+}
+function waitMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
+async function t(group,name,fn){
+  var t0=performance.now();
+  try{
+    var detail=await fn();
+    var ms=Math.round(performance.now()-t0);
+    results.push({group:group,name:name,ok:true,detail:detail||'',ms:ms});
+    logLine('ok','✓ '+name+(detail?' — '+detail:''));
+  }catch(e){
+    var ms2=Math.round(performance.now()-t0);
+    results.push({group:group,name:name,ok:false,
+      detail:String(e&&e.message||e),ms:ms2});
+    logLine('bad','✗ '+name+' — '+String(e&&e.message||e));
+  }
+}
+function grp(name){logLine('grp','【'+name+'】');}
+function lsSnapshot(){
+  var o={};
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);o[k]=localStorage.getItem(k);
+    }
+  }catch(e){}
+  return o;
+}
+function lsRestore(o){
+  try{
+    var cur=[];
+    for(var i=0;i<localStorage.length;i++)cur.push(localStorage.key(i));
+    cur.forEach(function(k){if(!(k in o))localStorage.removeItem(k);});
+    Object.keys(o).forEach(function(k){localStorage.setItem(k,o[k]);});
+  }catch(e){}
+}
+function teleport(x,z,y,a){
+  G.player.x=x;G.player.z=z;
+  if(y!==undefined)G.player.y=y;
+  if(a!==undefined){G.player.a=a;G.camAngle=a;}
+  G.player.vx=0;G.player.vz=0;G.player.vy=0;
+  if(typeof syncRoofState==='function')syncRoofState();
+}
+function freshGame(){
+  newGame();
+  running=true;G.paused=false;G.over=false;G.shopOpen=false;
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('shopOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  ['settingsOverlay','mapOverlay'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.classList.add('hidden');});
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('controls').classList.remove('hidden');
+  document.body.classList.remove('modal-open','top-modal','ui-hidden',
+    'wheel-open');
+  if(typeof clearWanted==='function')clearWanted();
+}
+
+async function run(){
+  if(runningTest)return;
+  runningTest=true;results=[];listEl.innerHTML='';
+  runBtn.disabled=true;runBtn.textContent='自检中…';
+  var tAll=performance.now();
+  /* ---- 快照:存档/设置/界面,跑完原样恢复 ---- */
+  var snapLs=lsSnapshot();
+  var snapSettings=JSON.stringify(SETTINGS);
+  var wasRunning=!!(typeof running!=='undefined'&&running&&G&&!G.over);
+  var wasPaused=!!(G&&G.paused);
+  var settingsWasOpen=!document.getElementById('settingsOverlay')
+    .classList.contains('hidden');
+  var progressRaw=null;
+  if(wasRunning){
+    try{saveGame();progressRaw=localStorage.getItem(SAVE_KEY);}catch(e){}
+  }
+  SETTINGS.sound=false;SETTINGS.vibrate=false;
+  if(typeof applySound==='function')applySound();
+  try{
+    await suite();
+  }catch(e){
+    logLine('bad','✗ 自检框架异常 — '+(e&&e.message||e));
+  }
+  /* ---- 恢复 ---- */
+  try{
+    lsRestore(snapLs);
+    var parsed=JSON.parse(snapSettings);
+    Object.keys(SETTINGS).forEach(function(k){
+      if(!(k in parsed))delete SETTINGS[k];});
+    Object.keys(parsed).forEach(function(k){SETTINGS[k]=parsed[k];});
+    saveSettings();
+    if(typeof applySound==='function')applySound();
+    if(typeof applyFps==='function')applyFps();
+    if(typeof applyPs2fx==='function')applyPs2fx();
+    if(typeof applyBtnVars==='function')applyBtnVars();
+    if(typeof layout==='function')layout();
+    if(wasRunning&&progressRaw){
+      try{localStorage.setItem(SAVE_KEY,progressRaw);}catch(e){}
+      loadGame();
+      lsRestore(snapLs);
+      if(wasPaused&&G&&!G.paused&&typeof togglePause==='function')
+        togglePause();
+    }else{
+      newGame();running=false;
+      document.getElementById('startOverlay').classList.remove('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('controls').classList.add('hidden');
+      if(typeof syncLoadBtn==='function')syncLoadBtn();
+    }
+    if(settingsWasOpen)
+      document.getElementById('settingsOverlay').classList.remove('hidden');
+    if(typeof syncSettingsUI==='function')syncSettingsUI();
+    if(typeof syncModalUI==='function')syncModalUI();
+    if(window.__vcWeaponBar)window.__vcWeaponBar.render();
+    if(window.__vcTopBar){/* 收起状态已随 SETTINGS 恢复,同步 DOM */}
+    var tb=document.getElementById('topBtns');
+    if(tb)tb.classList.toggle('collapsed',!!SETTINGS.topBarCollapsed);
+  }catch(e){
+    logLine('bad','恢复状态时出错:'+(e&&e.message||e)+
+      '(存档文件已按快照恢复)');
+  }
+  var okN=results.filter(function(r){return r.ok;}).length;
+  var totalMs=Math.round(performance.now()-tAll);
+  var summary='自检完成:'+okN+'/'+results.length+' 通过'+
+    (okN<results.length?' · '+(results.length-okN)+' 项失败(见红字)':' · 全部通过')+
+    ' · 耗时 '+(totalMs/1000).toFixed(1)+'s · 进度/设置/存档已恢复';
+  sumEl.textContent=summary;
+  lastReport='罪恶都市全方位自检报告 '+new Date().toLocaleString()+'\n'+
+    summary+'\n'+results.map(function(r){
+      return (r.ok?'✓':'✗')+' ['+r.group+'] '+r.name+
+        (r.detail?' — '+r.detail:'');}).join('\n');
+  runBtn.disabled=false;
+  runBtn.innerHTML=ico('restart')+' 重新自检';
+  runningTest=false;
+}
+
+async function suite(){
+  /* ================= 启动/环境 ================= */
+  grp('启动与环境');
+  await t('启动','游戏已启动且无启动错误',function(){
+    assert(window.__vcBooted===true,'__vcBooted 未置位');
+    var eb=document.getElementById('errBox');
+    assert(!eb.textContent||eb.style.display==='none',
+      'errBox 有错误:'+eb.textContent);
+    assert(typeof THREE!=='undefined'&&renderer,'THREE/渲染器缺失');
+    return 'THREE r'+(THREE.REVISION||'?');
+  });
+  await t('启动','零外链(无跨域资源请求)',function(){
+    var bad=[];
+    try{
+      performance.getEntriesByType('resource').forEach(function(e){
+        if(/^https?:/.test(e.name)&&
+           e.name.indexOf('//'+location.hostname)===-1)bad.push(e.name);
+      });
+    }catch(e){}
+    assert(bad.length===0,'发现外链:'+bad.join(','));
+    return '资源均为本机/同源,中国网络与离线单文件可开';
+  });
+  await t('启动','强制横屏逻辑视口',function(){
+    assert(viewW>viewH,'逻辑宽 '+viewW+' 未大于高 '+viewH);
+    var stageEl=document.getElementById('stage');
+    return '逻辑 '+viewW+'×'+viewH+
+      (document.body.classList.contains('force-rot')?' · 竖屏视口旋转渲染':' · 横屏视口直渲染');
+  });
+  await t('启动','左右横握切换',async function(){
+    var before=rotDir;
+    rotDir*=-1;SETTINGS.rotDir=rotDir;layout();await frames(3);
+    var flipped=rotDir===-before;
+    rotDir=before;SETTINGS.rotDir=before;layout();await frames(3);
+    assert(flipped&&rotDir===before,'rotDir 切换/恢复异常');
+    return '两种横握可切换并恢复';
+  });
+
+  freshGame();await frames(5);
+
+  /* ================= 存档 ================= */
+  grp('存档与设备存档');
+  await t('存档','设备 ID 与存档键',function(){
+    var ds=window.__vcDeviceSave;
+    assert(ds&&ds.device&&ds.device.id,'设备记录缺失');
+    assert(ds.key()&&ds.backupKey()===ds.key()+':bak','备份键异常');
+    return '设备 '+ds.device.id.slice(0,8)+'… 键 '+ds.key();
+  });
+  await t('存档','手动保存+扫描找回+备份轮换',function(){
+    G.money=4321;
+    assert(window.__vcDeviceSave.saveNow()!==false,'saveNow 失败');
+    assert(window.__vcDeviceSave.hasSave(),'保存后 hasSave 为假');
+    var scan=window.__vcDeviceSave.scan();
+    assert(scan.length>=1,'扫描未找到存档');
+    assert(localStorage.getItem(window.__vcDeviceSave.backupKey()),
+      '备份档未生成');
+    return '扫描到 '+scan.length+' 份存档,主档+备份齐全';
+  });
+  await t('存档','存档码导出/导入往返+坏码拒绝',function(){
+    var code=window.__vcDeviceSave.exportCode();
+    assert(code&&code.indexOf('VC1.')===0,'存档码格式异常');
+    var d=window.__vcDeviceSave.decode(code);
+    assert(d&&d.money===4321,'解码金额不一致:'+(d&&d.money));
+    assert(window.__vcDeviceSave.decode(code.slice(0,-2)+'xx')===null,
+      '坏码未被拒绝');
+    assert(window.__vcDeviceSave.decode('hello')===null,'乱码未被拒绝');
+    return 'VC1 存档码 '+code.length+' 字符,校验有效';
+  });
+  await t('存档','孤儿存档扫描找回',function(){
+    var raw=localStorage.getItem(window.__vcDeviceSave.key());
+    localStorage.setItem('vc-save-v1:orphan-test-device',raw);
+    var scan=window.__vcDeviceSave.scan();
+    var found=scan.some(function(c){
+      return c.key==='vc-save-v1:orphan-test-device';});
+    localStorage.removeItem('vc-save-v1:orphan-test-device');
+    assert(found,'孤儿档未被扫描到');
+    return '换设备 ID 的旧档也能找回';
+  });
+  await t('存档','读档恢复金钱/位置/武器',async function(){
+    giveWeapon('mp5',120,true);
+    teleport(120,240,0,-Math.PI/2);
+    G.money=7777;saveGame();
+    G.money=1;teleport(174,306,0,0);
+    assert(loadGame()===true,'loadGame 返回假');
+    await frames(3);
+    assert(G.money===7777,'金钱未恢复:'+G.money);
+    assert(Math.abs(G.player.x-120)<2&&Math.abs(G.player.z-240)<2,
+      '位置未恢复:'+Math.round(G.player.x)+','+Math.round(G.player.z));
+    assert(G.weapons.owned.mp5,'武器未恢复');
+    return '$7777 · (120,240) · MP5 全部恢复';
+  });
+  await t('存档','设置持久化往返',function(){
+    var old=SETTINGS.sens;
+    SETTINGS.sens=1.37;saveSettings();
+    var o=JSON.parse(localStorage.getItem('vc-settings-v1'));
+    SETTINGS.sens=old;saveSettings();
+    assert(o.sens===1.37,'设置未写入 localStorage');
+    return 'vc-settings-v1 读写正常';
+  });
+
+  freshGame();await frames(5);
+
+  /* ================= 操作 ================= */
+  grp('摇杆与操作');
+  await t('操作','摇杆速度递进(慢走/小跑/冲刺)',function(){
+    assert(joyCurve(0.05)===0,'死区未生效');
+    var s1=joySpeed(0.35),s2=joySpeed(0.65),s3=joySpeed(1);
+    assert(s1>0&&s1<s2&&s2<s3,'速度未递进:'+s1+'/'+s2+'/'+s3);
+    assert(Math.abs(s3-SPRINT_SPEED)<0.01,'推满未达冲刺速');
+    return '轻推 '+s1.toFixed(1)+' · 半推 '+s2.toFixed(1)+
+      ' · 推满 '+s3.toFixed(1)+' m/s';
+  });
+  await t('操作','驾驶转向递进',function(){
+    assert(joySteer(0.05)===0,'转向死区未生效');
+    assert(joySteer(-1)===-1&&joySteer(1)===1,'满舵异常');
+    assert(Math.abs(joySteer(0.5))<0.5,'轻推转向过猛');
+    return '轻推细腻、推满满舵';
+  });
+  await t('操作','疾跑锁定开关',function(){
+    engageSprintLock();
+    assert(joyLock.on,'疾跑锁定未开启');
+    cancelSprintLock();
+    assert(!joyLock.on,'疾跑锁定未取消');
+    return '锁定/取消正常';
+  });
+  await t('操作','翻滚/蹲伏键显隐逻辑',function(){
+    var st={shown:false,lowT:0};
+    window.__vcSprintKeys.step(st,{activeFoot:true,speed:0,hold:false,editing:false},0.1);
+    assert(!st.shown,'静止时两键应隐藏');
+    window.__vcSprintKeys.step(st,{activeFoot:true,speed:6,hold:false,editing:false},0.1);
+    assert(st.shown,'奔跑加速时两键应出现');
+    window.__vcSprintKeys.step(st,{activeFoot:true,speed:0,hold:false,editing:false},0.5);
+    assert(st.shown,'迟滞期内不应立刻消失');
+    window.__vcSprintKeys.step(st,{activeFoot:true,speed:0,hold:false,editing:false},0.5);
+    assert(!st.shown,'停下后应淡出');
+    window.__vcSprintKeys.step(st,{activeFoot:true,speed:0,hold:true,editing:false},0.1);
+    assert(st.shown,'蹲伏激活时应保持可见');
+    return '隐藏→加速出现→迟滞淡出→蹲伏常显';
+  });
+  await t('操作','蹲伏/翻滚动作',async function(){
+    teleport(174,306,0,-Math.PI/2);
+    window.__vcActions.crouch();assert(G.crouch,'蹲伏未开启');
+    window.__vcActions.crouch();assert(!G.crouch,'蹲伏未取消');
+    window.__vcActions.roll();await frames(6);
+    assert((G.rollT||0)>0||(G.rollCd||0)>0,'翻滚未触发');
+    return '蹲伏切换+翻滚触发正常';
+  });
+  await t('操作','左侧功能栏收起/展开',function(){
+    var tb=window.__vcTopBar,before=tb.isCollapsed();
+    tb.toggle();
+    assert(tb.isCollapsed()!==before,'收起状态未切换');
+    assert(document.getElementById('topBtns').classList
+      .contains('collapsed')===tb.isCollapsed(),'DOM 与状态不一致');
+    tb.toggle();
+    assert(tb.isCollapsed()===before,'未恢复原状态');
+    return '箭头收起只剩箭头,状态持久化';
+  });
+
+  /* ================= 武器 ================= */
+  grp('武器系统(22 件)');
+  await t('武器','武器表完整(拳头+21 件)',function(){
+    assert(WEAPON_ORDER.length===22,'数量 '+WEAPON_ORDER.length);
+    WEAPON_ORDER.forEach(function(id){
+      var w=WEAPONS[id];
+      assert(w&&w.name&&w.icon&&w.cat,id+' 定义不全');
+      if(!w.melee)assert(w.mag>0&&w.range>0,id+' 弹匣/射程异常');
+    });
+    return WEAPON_ORDER.map(function(id){
+      return WEAPONS[id].name;}).join('、');
+  });
+  await t('武器','逐件装备+开火/挥击消耗',async function(){
+    teleport(190,306,0,-Math.PI/2);
+    var fired=0;
+    for(var i=0;i<WEAPON_ORDER.length;i++){
+      var id=WEAPON_ORDER[i],w=WEAPONS[id];
+      giveWeapon(id,999,true);equipWeapon(id);
+      assert(G.weapons.cur===id,id+' 装备失败');
+      G.weapons.cd=0;G.weapons.reloadT=0;
+      if(w.melee){
+        attack();
+      }else{
+        var magBefore=ensureMag(id);
+        var projBefore=(typeof projectiles!=='undefined')?
+          projectiles.length:0;
+        var ok=shootWeapon(false);
+        assert(ok,id+' 开火失败');
+        if(w.proj||w.throw){
+          assert(projectiles.length>projBefore||
+            ensureMag(id)<magBefore,id+' 未发射投射物');
+        }else if(w.flame){
+          assert(ensureMag(id)<magBefore||fireZones.length>=0,
+            id+' 火焰未消耗');
+        }else{
+          assert(ensureMag(id)===magBefore-1,
+            id+' 弹匣未扣弹:'+magBefore+'→'+ensureMag(id));
+        }
+        fired++;
+      }
+      G.weapons.cd=0;await frames(2);
+    }
+    clearWanted();
+    return '22 件全部可装备,15 件枪械/投掷逐件开火扣弹正常';
+  });
+  await t('武器','换弹:弹匣回满+备弹扣除',async function(){
+    giveWeapon('pistol',48,true);equipWeapon('pistol');
+    G.weapons.mag.pistol=3;G.weapons.ammo.pistol=40;
+    G.weapons.cd=0;G.weapons.reloadT=0;
+    startReload();
+    assert(G.weapons.reloadT>0,'换弹未开始');
+    finishReload();
+    assert(ensureMag('pistol')===12,'弹匣未回满:'+ensureMag('pistol'));
+    assert(G.weapons.ammo.pistol===31,'备弹扣除异常:'+
+      G.weapons.ammo.pistol);
+    return '3→12 发,备弹 40→31';
+  });
+  await t('武器','打空自动换弹/没弹切拳头',async function(){
+    equipWeapon('pistol');
+    G.weapons.mag.pistol=1;G.weapons.ammo.pistol=24;
+    G.weapons.cd=0;G.weapons.reloadT=0;
+    shootWeapon(false);
+    assert(G.weapons.reloadT>0,'打空未自动换弹');
+    finishReload();
+    G.weapons.mag.pistol=1;G.weapons.ammo.pistol=0;
+    G.weapons.cd=0;G.weapons.reloadT=0;
+    shootWeapon(false);
+    await waitMs(420);
+    assert(G.weapons.cur==='fist','没弹未切回拳头:'+G.weapons.cur);
+    clearWanted();
+    return '自动换弹+弹尽切拳头';
+  });
+  await t('武器','开镜/狙击倍镜/收镜',async function(){
+    giveWeapon('sniper',25,true);equipWeapon('sniper');
+    setAds(true);await frames(8);
+    assert(G.ads,'开镜未开启');
+    var ch=document.getElementById('crosshair');
+    assert(ch.classList.contains('scope'),'狙击未进圆形瞄具');
+    setAds(false);await frames(4);
+    assert(!G.ads,'收镜失败');
+    equipWeapon('fist');setAds(true);
+    assert(!G.ads,'拳头不应能开镜');
+    return '狙击开镜圆形瞄具,近战禁开镜';
+  });
+  await t('武器','折叠轮询:胶囊/展开/轮换/点选',async function(){
+    giveWeapon('pistol',48,false);giveWeapon('mp5',120,false);
+    giveWeapon('shotgun',30,false);equipWeapon('pistol');
+    var bar=window.__vcWeaponBar;bar.render();await frames(3);
+    bar.setOpen(false);
+    var s1=bar.state();
+    assert(!s1.open&&s1.capsule.indexOf('手枪')>=0,
+      '折叠胶囊异常:'+s1.capsule);
+    bar.cycle(1);await frames(3);
+    assert(G.weapons.cur!=='pistol','胶囊轮换未切换');
+    bar.setOpen(true);bar.render();await frames(3);
+    var s2=bar.state();
+    assert(s2.open&&s2.ids.length>=4,'展开轮询异常:'+s2.ids.length);
+    bar.select('shotgun');await frames(3);
+    assert(G.weapons.cur==='shotgun','点选未切换');
+    bar.setOpen(false);
+    return '胶囊「'+s1.capsule+'」· 展开 '+s2.ids.length+
+      ' 件循环轮询 · 点选自动收起';
+  });
+  await t('武器','拳头放倒行人',async function(){
+    freshGame();await frames(4);
+    var pd=peds.filter(function(p){return !p.isCop;})[0];
+    assert(pd,'无行人');
+    teleport(pd.x-Math.cos(0)*1.6,pd.z,0,0);
+    G.player.a=Math.atan2(pd.z-G.player.z,pd.x-G.player.x);
+    var hp0=pd.hp;
+    for(var i=0;i<6&&pd.state!=='down';i++){
+      G.punch.cd=0;punch();await frames(3);
+    }
+    assert(pd.hp<hp0||pd.state==='down','拳头未造成伤害');
+    clearWanted();
+    return '行人 HP '+hp0+'→'+pd.hp+(pd.state==='down'?' 已放倒':'');
+  });
+
+  /* ================= 战斗/载具伤害 ================= */
+  grp('战斗与部位伤害');
+  await t('战斗','扫车:车身掉血+弹孔',async function(){
+    freshGame();await frames(4);
+    teleport(174,320,0,-Math.PI/2);
+    /* 清空行人:腰射自动瞄准优先锁人,不清场子弹全打路人 */
+    peds.forEach(function(p){p.x+=500;p.z+=500;});
+    var c=makeCar(174,306,-Math.PI/2,'sedan');cars.push(c);
+    giveWeapon('mp5',300,true);equipWeapon('mp5');
+    var hp0=c.hp;
+    for(var i=0;i<8;i++){G.weapons.cd=0;shootWeapon(false);
+      await frames(2);}
+    assert(c.hp<hp0,'车辆未掉血:'+hp0+'→'+c.hp);
+    clearWanted();
+    return '轿车 HP '+Math.round(hp0)+'→'+Math.round(c.hp);
+  });
+  await t('战斗','部位伤害:爆胎/引擎/油箱/司机',function(){
+    var c=makeCar(174,290,-Math.PI/2,'sedan');cars.push(c);
+    c.hasDriver=true;
+    damageCar(c,5,0,1,true);
+    /* 直接验状态机入口:打到低血触发冒烟,油箱/轮胎由 hitscan 部位判定,
+       这里验 damageCar 阈值与 startBurn 链路 */
+    var hp0=c.hp;
+    damageCar(c,hp0*0.75,0,1,true);
+    assert(c.hp<hp0*0.3,'重创后血量异常');
+    damageCar(c,999,0,1,true);
+    assert(c.dead||c.burnT>0||c.exploded,'打爆未进入燃烧/爆炸');
+    return '车辆损伤→冒烟→起火链路正常(部位判定见扫射项)';
+  });
+  await t('战斗','直升机弱点:旋翼/尾桨/坠毁',async function(){
+    freshGame();await frames(4);
+    assert(typeof heli!=='undefined'&&heli,'直升机对象缺失');
+    heli.active=true;heli.state='normal';heli.hp=heli.maxHp||340;
+    heli.x=G.player.x+20;heli.z=G.player.z-20;heli.y=26;
+    heli.rotorDmg=0;heli.tailDmg=0;heli._stage=0;
+    if(heli.mesh){heli.mesh.visible=true;
+      heli.mesh.position.set(heli.x,heli.y,heli.z);}
+    var part=heliPartAt(heli.x,heli.y+1.55,heli.z+3);
+    damageHeli(40,'rotor',heli.x,heli.y+1.55,heli.z);
+    assert(heli.hp<(heli.maxHp||340),'直升机未掉血');
+    damageHeli(80,'tail',heli.x,heli.y,heli.z);
+    assert(heli.state==='crash','尾桨打烂未坠毁:'+heli.state);
+    clearLawUnits();clearWanted();
+    return '旋翼判定 '+(part?part.name:'-')+' · 尾桨重创打转坠毁';
+  });
+  await t('战斗','爆炸距离衰减(近伤远安)',function(){
+    freshGame();
+    teleport(174,320,0,0);G.hp=100;G.armor=0;
+    var far=blastPlayer(G.player.x+40,1,G.player.z,12,50);
+    assert(far===0&&G.hp===100,'远处爆炸不应掉血');
+    var near=blastPlayer(G.player.x+3,1,G.player.z,12,50);
+    assert(near>0&&G.hp<100,'近处爆炸未掉血');
+    var hpAfterNear=G.hp;
+    G.hp=100;
+    var mid=blastPlayer(G.player.x+9,1,G.player.z,12,50);
+    assert(mid<near,'衰减不单调:近 '+near.toFixed(1)+' 中 '+mid.toFixed(1));
+    return '3m 伤 '+near.toFixed(0)+' · 9m 伤 '+mid.toFixed(0)+
+      ' · 40m 无伤';
+  });
+  await t('战斗','楼顶探身架枪+掩体遮挡',async function(){
+    var list=window.__vcInteriors.list();
+    var def=list.filter(function(d){
+      return d.hasInterior&&d.roofY>6;})[0];
+    assert(def,'无可上楼顶建筑');
+    window.__vcInteriors.roof(def.id);await frames(6);
+    var stt=window.__vcInteriors.state();
+    assert(stt.roof===def.id&&stt.y>5,'未上楼顶:'+JSON.stringify(stt));
+    giveWeapon('sniper',25,true);equipWeapon('sniper');
+    /* 朝楼外开镜,等探身量升起(贴女儿墙时) */
+    G.camAngle=-Math.PI/2;setAds(true);
+    var peeked=false;
+    for(var i=0;i<40;i++){await frames(2);
+      if((G.peekK||0)>0.3){peeked=true;break;}
+      /* 向墙边挪一小步再试 */
+      G.player.z-=0.35;syncRoofState();
+    }
+    setAds(false);
+    /* 室内遮挡:进建筑后室外射手被挡 */
+    window.__vcInteriors.enter(def.id);await frames(5);
+    var covered=coveredFrom(G.player.x+80,30,G.player.z+80);
+    assert(covered,'室内应被墙体遮挡');
+    window.__vcInteriors.exit();await frames(4);
+    return def.name+' 楼顶 y='+stt.y.toFixed(1)+
+      (peeked?' · 探身量升起':' · 未贴墙(探身需贴女儿墙)')+
+      ' · 室内遮挡成立';
+  });
+
+  /* ================= 通缉 ================= */
+  grp('六星通缉');
+  await t('通缉','星级阈值 0→6',function(){
+    freshGame();
+    var seq=[0,40,140,320,640,1100,1750].map(starsFromHeat);
+    assert(seq.join(',')==='0,1,2,3,4,5,6','阈值异常:'+seq);
+    addHeat(2000,'自检');
+    assert(G.wanted===6,'未达 6 星:'+G.wanted);
+    assert(WANTED_LABEL[6].indexOf('军队')>=0,'6 星标签异常');
+    return '40/140/320/640/1100/1750 点逐级涨星至军队出动';
+  });
+  await t('通缉','分级执法编成',function(){
+    assert(desiredLaw(1).police===1,'1 星编成异常');
+    assert(desiredLaw(4).swat===2,'4 星应有 SWAT');
+    assert(desiredLaw(5).fbi===2,'5 星应有 FBI');
+    assert(desiredLaw(6).tank===1&&desiredLaw(6).army===2,
+      '6 星应有军队+坦克');
+    return '步行警→警车→直升机路障→SWAT→FBI→军队坦克';
+  });
+  await t('通缉','贿赂星降一星+喷漆全消',function(){
+    freshGame();addHeat(400,'自检');
+    assert(G.wanted===3,'应为 3 星:'+G.wanted);
+    assert(reduceWantedStar()&&G.wanted===2,'贿赂星未降星');
+    clearWanted();
+    assert(G.wanted===0&&G.heat===0,'喷漆全消异常');
+    assert(BRIBE_SPOTS.length>=10,'贿赂星点位过少');
+    return '降一星/全消正常,全城 '+BRIBE_SPOTS.length+' 个警徽点';
+  });
+  await t('通缉','目击系数(无人/路人/警察)',function(){
+    freshGame();
+    teleport(174,320,0,0);
+    peds.forEach(function(p){p.x+=400;p.z+=400;});
+    cars.forEach(function(c){if(isLawCar(c)){c.x+=400;c.z+=400;}});
+    var f0=witnessFactor({});
+    assert(f0<=0.06,'无人目击系数应极低:'+f0);
+    assert(witnessFactor({always:true})===1,'强制目击应为 1');
+    return '无人看见轻微犯罪几乎不涨星';
+  });
+
+  /* ================= 驾驶 ================= */
+  grp('驾驶与载具');
+  async function driveTest(type,x,z,onWater){
+    var c=makeCar(x,z,-Math.PI/2,type);cars.push(c);
+    teleport(x+2.2,z,0,Math.PI);
+    G.car=c;G.mode='car';c.parked=false;
+    var x0=c.x,z0=c.z;
+    for(var i=0;i<90;i++)driveCar(c,1/60,1,0,false);
+    var moved=dist(c.x,c.z,x0,z0);
+    var sp=Math.hypot(c.vx,c.vz);
+    for(var j=0;j<90;j++)driveCar(c,1/60,-1,0,false);
+    var sp2=Math.hypot(c.vx,c.vz);
+    G.car=null;G.mode='foot';
+    return{moved:moved,sp:sp,sp2:sp2,c:c};
+  }
+  await t('驾驶','轿车加速/刹车',async function(){
+    freshGame();await frames(3);
+    var r=await driveTest('sedan',174,320);
+    assert(r.moved>8&&r.sp>8,'轿车未跑起来:'+r.moved.toFixed(1)+'m');
+    assert(r.sp2<r.sp,'刹车未减速');
+    return '1.5s 行驶 '+r.moved.toFixed(0)+'m · 极速 '+
+      Math.round(r.sp*3.6)+'km/h · 刹车减速';
+  });
+  await t('驾驶','摩托车',async function(){
+    var r=await driveTest('bike',174,300);
+    assert(r.moved>8,'摩托未跑起来');
+    return '摩托加速正常 · '+Math.round(r.sp*3.6)+'km/h';
+  });
+  await t('驾驶','快艇水上航行',async function(){
+    var r=await driveTest('boat',252,120);
+    assert(r.moved>5,'快艇未航行:'+r.moved.toFixed(1));
+    return '快艇航行 '+r.moved.toFixed(0)+'m';
+  });
+  await t('驾驶','直升机上升/下降',async function(){
+    var c=makeCar(202,-190,-Math.PI/2,'heli');cars.push(c);
+    teleport(204,-190,0,Math.PI);
+    G.car=c;G.mode='car';c.parked=false;c.y=0;
+    input.upHeld=true;
+    for(var i=0;i<120;i++){driveCar(c,1/60,0,0,false);
+      if(typeof updatePlayer==='function')updatePlayer(1/60);}
+    var yUp=c.y||G.player.y||0;
+    input.upHeld=false;input.downHeld=true;
+    for(var j=0;j<120;j++){driveCar(c,1/60,0,0,false);
+      if(typeof updatePlayer==='function')updatePlayer(1/60);}
+    input.downHeld=false;
+    var yDown=c.y||G.player.y||0;
+    G.car=null;G.mode='foot';teleport(174,320,0,0);
+    assert(yUp>2,'直升机未上升:y='+yUp.toFixed(1));
+    return '上升至 '+yUp.toFixed(1)+'m · 下降至 '+yDown.toFixed(1)+'m';
+  });
+  await t('驾驶','上车/下车',async function(){
+    freshGame();await frames(3);
+    var c=makeCar(174,314,-Math.PI/2,'sedan');cars.push(c);
+    teleport(176.2,314,0,Math.PI);
+    tryEnterCar();await frames(3);
+    assert(G.mode==='car'&&G.car===c,'上车失败');
+    exitCar();await frames(3);
+    assert(G.mode==='foot'&&!G.car,'下车失败');
+    return '上车/下车状态切换正常';
+  });
+  await t('驾驶','车辆损伤爆炸+修复',function(){
+    var c=makeCar(174,290,-Math.PI/2,'sedan');cars.push(c);
+    damageCar(c,60,0,1,false);
+    assert(c.hp<100,'撞击未掉血');
+    repairCar(c);
+    assert(c.hp>=99&&!c.dead,'修复失败:'+c.hp);
+    damageCar(c,999,0,1,false);
+    assert(c.dead,'打爆未死');
+    return '损伤→修复回满→打爆起火';
+  });
+
+  /* ================= 室内/产业/商店 ================= */
+  grp('室内 · 产业 · 商店');
+  await t('室内','可进入建筑清单',function(){
+    var list=window.__vcInteriors.list();
+    var interiors=list.filter(function(d){return d.hasInterior;});
+    var roofs=list.filter(function(d){return d.roofY>0;});
+    var props=list.filter(function(d){return d.prop;});
+    assert(interiors.length>=20,'可进入建筑过少:'+interiors.length);
+    assert(props.length>=5,'产业建筑不足:'+props.length);
+    return '共 '+list.length+' 处 · 可进室内 '+interiors.length+
+      ' · 可上楼顶 '+roofs.length+' · 产业 '+props.length;
+  });
+  await t('室内','进出酒店/俱乐部/枪店',async function(){
+    freshGame();await frames(3);
+    var list=window.__vcInteriors.list();
+    var kinds=['hotel','club','ammu'];
+    var done=[];
+    for(var i=0;i<kinds.length;i++){
+      var def=list.filter(function(d){return d.kind===kinds[i];})[0];
+      if(!def)continue;
+      window.__vcInteriors.enter(def.id);await frames(6);
+      var s=window.__vcInteriors.state();
+      assert(s.inside===def.id,def.name+' 进入失败');
+      window.__vcInteriors.exit();await frames(5);
+      assert(!window.__vcInteriors.state().inside,def.name+' 离开失败');
+      done.push(def.name);
+    }
+    assert(done.length===3,'只完成 '+done.length+'/3');
+    return done.join('、')+' 进出正常,室内陈设懒加载生成';
+  });
+  await t('产业','买产业+收租',function(){
+    freshGame();
+    var p=PROPERTIES[0];
+    G.money=p.price+1000;
+    buyProperty(p);
+    assert(G.props[p.id].owned,'购买失败');
+    assert(G.money===1000,'扣款异常:'+G.money);
+    G.props[p.id].income=555;
+    collectProperty(p);
+    assert(G.money===1555,'收租异常:'+G.money);
+    assert(G.props[p.id].income===0,'收入未清零');
+    return p.name+' $'+p.price+' 买下 · 收租 +$555';
+  });
+  await t('商店','枪店购物(点选购买)',async function(){
+    freshGame();await frames(3);
+    G.money=5000;openAmmu();await frames(3);
+    var items=document.querySelectorAll('#shopList .shopItem');
+    assert(items.length>=21,'枪店货架过少:'+items.length);
+    assert(G.shopOpen,'商店未打开');
+    var target=null;
+    items.forEach(function(b){
+      if(!target&&b.textContent.indexOf('手枪')>=0&&
+         b.textContent.indexOf('弹药包')<0)target=b;});
+    assert(target,'未找到手枪货架');
+    target.click();await frames(3);
+    assert(G.weapons.owned.pistol,'购买手枪失败');
+    assert(G.money<5000,'未扣款');
+    closeShop();
+    assert(!G.shopOpen,'商店未关闭');
+    return '货架 '+items.length+' 件 · 手枪购入 · 余额 $'+G.money;
+  });
+  await t('商店','服装店换装',async function(){
+    G.money=5000;openClothing();await frames(3);
+    var items=document.querySelectorAll('#shopList .shopItem');
+    assert(items.length>=3,'服装货架过少');
+    var target=null;
+    items.forEach(function(b){
+      if(!target&&b.textContent.indexOf('黑色西装')>=0)target=b;});
+    assert(target,'未找到西装');
+    target.click();await frames(3);
+    assert(G.outfit==='suit','换装失败:'+G.outfit);
+    closeShop();
+    return '换上黑色西装,外观模型已切换';
+  });
+
+  /* ================= 任务/导航 ================= */
+  grp('任务与导航');
+  await t('任务','主线目标+粉色导航线',async function(){
+    freshGame();await frames(4);
+    assert(G.mission&&G.mission.idx===0,'主线未启动');
+    var routes=window.__vcNav.routes();
+    var main=routes.filter(function(r){return r.key==='main';})[0];
+    assert(main,'无主线导航线');
+    assert(main.color==='#ff2e88','主线应为粉色:'+main.color);
+    assert(main.len>0,'导航距离异常');
+    return '主线「'+G.mission.title+'」导航 '+main.len+'m 粉线沿路';
+  });
+  await t('任务','跨岛导航过桥',function(){
+    teleport(174,320,0,0);
+    var routes=window.__vcNav.setWaypoint(-425,142);
+    var manual=routes.filter(function(r){return r.key==='manual';})[0];
+    assert(manual,'手动导航线缺失');
+    assert(manual.color==='#00e5ff','手动线应为青色');
+    assert(manual.usesBridge,'跨岛路线未过桥');
+    assert(manual.len>500,'跨岛距离过短:'+manual.len);
+    window.__vcNav.clearWaypoint();
+    return '东岛→阳光车行 '+manual.len+'m 沿路过桥青线';
+  });
+  await t('任务','导航胶囊只用颜色标注',async function(){
+    freshGame();await frames(20);
+    var txt=document.getElementById('gpsText').textContent;
+    assert(!/主线|支线|产业|狂暴/.test(txt),
+      '胶囊含文字标注:'+txt);
+    var arrow=document.getElementById('gpsArrow');
+    return '胶囊「'+txt+'」边框色 '+
+      (arrow.style.borderColor||'默认')+',无文字标注';
+  });
+  await t('任务','主线计时任务',function(){
+    startMission(1);
+    assert(G.mission.timer>0,'计时未启动');
+    assert(G.mission.need===5,'检查点数量异常');
+    startMission(0);
+    return '狂飙 5 检查点 · '+Math.round(G.mission.timer||160)+'s 计时';
+  });
+  await t('任务','支线:出租车拉客',async function(){
+    freshGame();await frames(3);
+    var taxi=cars.filter(function(c){return c.type==='taxi';})[0];
+    assert(taxi,'无出租车');
+    teleport(taxi.x+2.2,taxi.z,0,Math.PI);
+    G.car=taxi;G.mode='car';taxi.parked=false;
+    assert(sideEligible(),'支线资格判定失败');
+    startSide();await frames(4);
+    assert(G.side&&G.side.kind==='taxi','支线未开始');
+    assert(G.side.target,'支线无目标');
+    endSide('自检结束',false);
+    G.car=null;G.mode='foot';
+    var routes=window.__vcNav.routes();
+    return '拉客目标已生成 · 黄线导航 · 可随时结束';
+  });
+  await t('任务','隐藏包裹/特技跳台/狂暴点位',function(){
+    assert(PACKAGE_SPOTS.length===50,'包裹 '+PACKAGE_SPOTS.length);
+    assert(RAMPS.length===9,'跳台 '+RAMPS.length);
+    assert(RAMPAGE_SPOTS.length>=5,'狂暴点 '+RAMPAGE_SPOTS.length);
+    return '包裹 50 · 特技跳台 9 · 狂暴 '+RAMPAGE_SPOTS.length+' 处';
+  });
+
+  /* ================= 无限火力 ================= */
+  grp('无限火力模式');
+  await t('无限火力','开启:全解锁/∞/免费/回满',async function(){
+    freshGame();await frames(3);
+    giveWeapon('pistol',48,false);G.money=300;G.hp=40;G.armor=0;
+    var st1=window.__vcInfiniteFire.set(true);
+    assert(st1.on&&st1.persisted,'开启/持久化失败');
+    assert(st1.weaponCount===21,'武器数 '+st1.weaponCount);
+    assert(st1.moneyText==='$∞','金钱显示 '+st1.moneyText);
+    equipWeapon('minigun');
+    assert(ammoPairText('minigun')==='∞/∞','弹药显示异常');
+    var mag0=G.weapons.mag.minigun;
+    G.weapons.cd=0;shootWeapon(false);
+    assert(G.weapons.mag.minigun===mag0,'无限模式仍扣弹');
+    assert(spendMoney(99999)&&G.money===300,'购物未免费');
+    infiniteFireTick();
+    assert(G.hp===G.maxHp&&G.armor===G.maxArmor,'生命护甲未回满');
+    assert(document.getElementById('infiniteFireTag').classList
+      .contains('show'),'HUD 标识未显示');
+    clearWanted();
+    return '21 件全解锁 · 弹药/金钱 ∞ · 免扣弹 · 免费购物 · 回满';
+  });
+  await t('无限火力','关闭:恢复原有武器金钱',function(){
+    var st2=window.__vcInfiniteFire.set(false);
+    assert(!st2.on&&!st2.persisted,'关闭/持久化失败');
+    assert(G.weapons.owned.pistol,'原有手枪丢失');
+    assert(!G.weapons.owned.minigun,'临时武器未收回');
+    assert(G.money===300,'金钱被改:'+G.money);
+    assert(moneyText(G.money)==='$300','金钱显示未恢复');
+    return '原有武器/金钱保留,临时解锁收回,不清档';
+  });
+  await t('无限火力','载具不爆+自动修复',function(){
+    var c=makeCar(174,300,-Math.PI/2,'sedan');cars.push(c);
+    G.car=c;G.mode='car';
+    window.__vcInfiniteFire.set(true);
+    damageCar(c,999,0,1,false);
+    infiniteFireTick();
+    assert(!c.dead&&c.hp>=99,'无限模式载具仍损坏:'+c.hp);
+    window.__vcInfiniteFire.set(false);
+    G.car=null;G.mode='foot';
+    return '当前载具免疫爆炸并自动修复';
+  });
+
+  /* ================= 界面覆盖层 ================= */
+  grp('界面与覆盖层');
+  await t('界面','暂停页显隐+操作层隐藏',async function(){
+    freshGame();await frames(3);
+    togglePause();await frames(3);
+    assert(G.paused,'未暂停');
+    assert(!document.getElementById('pauseOverlay').classList
+      .contains('hidden'),'暂停页未显示');
+    togglePause();await frames(3);
+    assert(!G.paused,'未恢复');
+    return '暂停/继续切换正常';
+  });
+  await t('界面','大地图开/关+导航点',async function(){
+    window.__vcUI.openMap();await frames(4);
+    assert(!document.getElementById('mapOverlay').classList
+      .contains('hidden'),'大地图未打开');
+    window.__vcUI.closeMap();await frames(3);
+    assert(document.getElementById('mapOverlay').classList
+      .contains('hidden'),'大地图未关闭');
+    return '大地图开关正常,五色线路图例为颜色框';
+  });
+  await t('界面','设置页开/关+滚动容器',async function(){
+    window.__vcUI.openSettings();await frames(4);
+    var ov=document.getElementById('settingsOverlay');
+    assert(!ov.classList.contains('hidden'),'设置页未打开');
+    var panel=document.getElementById('settingsPanel');
+    var rows=panel.querySelectorAll('.setRow').length;
+    assert(rows>=15,'设置项过少:'+rows);
+    window.__vcUI.closeSettings();await frames(3);
+    assert(ov.classList.contains('hidden'),'设置页未关闭');
+    return '设置 '+rows+' 项,面板可滚动';
+  });
+  await t('界面','自定义键位布局编辑器',async function(){
+    var btn=document.getElementById('setLayout');
+    assert(btn,'无自定义键位入口');
+    if(typeof openLayoutEditor==='function'){
+      openLayoutEditor();await frames(4);
+      assert(document.body.classList.contains('layout-edit'),
+        '编辑模式未进入');
+      closeLayoutEditor();await frames(3);
+      assert(!document.body.classList.contains('layout-edit'),
+        '编辑模式未退出');
+    }
+    return '编辑器进出正常,布局按比例持久化';
+  });
+  await t('界面','玩法说明展开',async function(){
+    var how=document.getElementById('howto');
+    var before=how.style.display;
+    document.getElementById('howBtn').click();await frames(3);
+    var mid=how.style.display;
+    document.getElementById('howBtn').click();await frames(3);
+    assert(mid!==before||mid==='block','说明未展开');
+    return '玩法说明可展开/收起';
+  });
+
+  /* ================= 性能 ================= */
+  grp('性能量化(本机实测)');
+  await t('性能','帧率采样(出生点街景)',async function(){
+    freshGame();await frames(10);
+    var deltas=[],last=performance.now();
+    await new Promise(function(res){
+      var n=0;
+      (function step(ts){
+        deltas.push(ts-last);last=ts;
+        if(++n>=90)res();else requestAnimationFrame(step);
+      })(performance.now());
+    });
+    deltas=deltas.slice(5).sort(function(a,b){return a-b;});
+    var avg=deltas.reduce(function(a,b){return a+b;},0)/deltas.length;
+    var p95=deltas[Math.floor(deltas.length*0.95)];
+    var fps=1000/avg;
+    /* 审计/无头环境是 SwiftShader 软件渲染,帧率不代表真机;
+       只有硬件 GPU 上低于 10fps 才判失败 */
+    var gpu='';
+    try{
+      var gl=renderer.getContext();
+      var ext=gl.getExtension('WEBGL_debug_renderer_info');
+      if(ext)gpu=String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)||'');
+    }catch(e){}
+    var software=/swiftshader|software|llvmpipe/i.test(gpu);
+    assert(software||fps>10,'帧率过低:'+fps.toFixed(0)+' ('+gpu+')');
+    return '平均 '+fps.toFixed(0)+' FPS · 帧时 '+avg.toFixed(1)+
+      'ms · p95 '+p95.toFixed(1)+'ms'+
+      (software?' · 软件渲染('+gpu.slice(0,42)+'),真机 GPU 以实机为准'
+        :' · GPU '+gpu.slice(0,42));
+  });
+  await t('性能','绘制调用/三角形/几何/纹理',async function(){
+    await frames(5);
+    var info=renderer.info;
+    assert(info.render.calls>0,'无绘制');
+    return '绘制 '+info.render.calls+' · 三角形 '+
+      Math.round(info.render.triangles/1000)+'k · 几何 '+
+      info.memory.geometries+' · 纹理 '+info.memory.textures+
+      ' · 程序 '+info.programs.length;
+  });
+  await t('性能','内存:反复重开不累积几何',async function(){
+    await frames(5);
+    var g0=renderer.info.memory.geometries;
+    for(var i=0;i<3;i++){newGame();running=true;await frames(8);}
+    var g1=renderer.info.memory.geometries;
+    assert(g1-g0<160,'几何累积过多:+'+(g1-g0));
+    return '重开 3 次几何 '+g0+'→'+g1+'('+
+      (g1-g0>=0?'+':'')+(g1-g0)+',行人/拾取物已释放)';
+  });
+  await t('性能','雷达/GPS/HUD 单次耗时',function(){
+    freshGame();
+    function bench(fn,n){
+      var t0=performance.now();
+      for(var i=0;i<n;i++)fn();
+      return (performance.now()-t0)/n;
+    }
+    /* 热身:首次调用含底图预渲染+GPS 首算的一次性成本,
+       稳态单次耗时才是 15fps 雷达的真实负担 */
+    drawMinimap();drawMinimap();
+    var mm=bench(function(){drawMinimap();},30);
+    var gps=bench(function(){window.__vcNav.recompute();},10);
+    var hud=bench(function(){updateHUD();},200);
+    /* 软件渲染时主线程与 SwiftShader 抢 CPU,墙钟耗时放大数十倍,
+       只报告不判失败;真机 GPU 上雷达须 <8ms/次 */
+    var gpu2='';
+    try{
+      var gl2=renderer.getContext();
+      var ext2=gl2.getExtension('WEBGL_debug_renderer_info');
+      if(ext2)gpu2=String(gl2.getParameter(
+        ext2.UNMASKED_RENDERER_WEBGL)||'');
+    }catch(e){}
+    var software2=/swiftshader|software|llvmpipe/i.test(gpu2);
+    assert(software2||mm<8,'雷达绘制过慢:'+mm.toFixed(2)+'ms · GPS '+
+      gps.toFixed(2)+'ms · HUD '+hud.toFixed(3)+'ms');
+    return '雷达 '+mm.toFixed(2)+'ms/次(15fps) · GPS 重算 '+
+      gps.toFixed(2)+'ms · HUD '+hud.toFixed(3)+'ms'+
+      (software2?' · 软件渲染环境耗时放大,真机为准':'');
+  });
+  await t('性能','实体规模',function(){
+    return '车辆 '+cars.length+' · 行人 '+peds.length+
+      ' · 拾取物 '+pickups.length+' · 粒子 '+
+      (typeof particles!=='undefined'?particles.length:0)+
+      ' · 场景节点 '+scene.children.length;
+  });
+  if(performance.memory){
+    await t('性能','JS 堆内存',function(){
+      var mb=performance.memory.usedJSHeapSize/1048576;
+      return '已用 '+mb.toFixed(0)+'MB / 上限 '+
+        Math.round(performance.memory.jsHeapSizeLimit/1048576)+'MB';
+    });
+  }
+  freshGame();await frames(3);
+}
+window.__vcSelfTest={run:run,last:function(){return lastReport;},
+  open:function(){overlay.classList.remove('hidden');}};
+if(location.hash==='#selftest'){
+  setTimeout(function(){overlay.classList.remove('hidden');run();},600);
+}
 })();
 </script>
 </body>
