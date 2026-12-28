@@ -48,6 +48,10 @@
   #wantedTag.evade{color:#7dffc8}
   @keyframes starflash{from{opacity:1}to{opacity:.3}}
   #weapon{margin-top:5px;display:inline-block;background:rgba(20,6,40,.5);border:2px solid rgba(255,215,236,.9);border-radius:4px;box-shadow:2px 2px 0 rgba(0,0,0,.55);padding:3px 10px;font-size:14px;font-family:"PingFang SC",sans-serif;font-weight:800}
+  #infiniteFireTag{display:none;margin-top:5px;padding:3px 10px;border:2px solid #ffd83d;border-radius:999px;background:linear-gradient(90deg,rgba(255,90,46,.92),rgba(255,46,136,.92));box-shadow:2px 2px 0 rgba(0,0,0,.55),0 0 16px rgba(255,122,46,.65);color:#fff;font-size:13px;font-family:"PingFang SC",sans-serif;font-weight:900;letter-spacing:.08em}
+  #infiniteFireTag.show{display:inline-block}
+  #infiniteFireTag .ico{width:14px;height:14px}
+  #infiniteFirePauseBtn.infiniteOn{background:linear-gradient(180deg,#ff8a3d,#e0116b);border-color:#ffd83d;box-shadow:0 0 18px rgba(255,122,46,.55)}
   #carBar{display:none;margin-top:5px;font-size:13px;font-family:"PingFang SC",sans-serif;font-weight:800}
   #carBar .bar{display:inline-block;vertical-align:middle;width:104px;height:10px;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.85);border-radius:5px;overflow:hidden;margin-left:5px}
   #carFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd83d,#ff8a3d);transition:width .2s}
@@ -458,8 +462,9 @@
     <div id="stars"></div>
     <div id="wantedTag"></div>
     <div><span id="weapon"><span data-ico="fist"></span> 拳头</span></div>
+    <div><span id="infiniteFireTag" aria-label="无限火力模式已开启"><span data-ico="flame"></span> 无限火力 ∞</span></div>
     <div id="collectLine"></div>
-    <div id="carBar">车辆<span class="bar"><i id="carFill"></i></span></div>
+    <div id="carBar"><span id="carLabel">车辆</span><span class="bar"><i id="carFill"></i></span></div>
   </div>
   <div id="minimapWrap"><canvas id="minimap" width="224" height="224"></canvas></div>
   <div id="district"></div>
@@ -515,6 +520,7 @@
     <b><span data-ico="phone"></span> 横屏版：</b>画面已自动横屏，把手机<b>横过来握</b>就是电脑版宽屏视角，左手摇杆、右手油门刹车；如果画面上下反了，点屏幕顶部「换个方向」。<br>
     <b><span data-ico="joystick"></span> 操作（和平精英模板）：</b>左摇杆<b>浮动</b>：左半屏手指落哪摇杆出现在哪，小推慢走、推满跑，拖出范围底盘跟随手指，松开回左下角待命（设置可改固定/大小/透明度）；<b>疾跑锁定</b>：往正上方推满再上推，滑到上方疾跑图标上松手即自动疾跑，点一下摇杆取消。右下大键开火/拳头，环绕跳跃（贴车跑时变「翻越」）、换武器（长按出轮盘）；<b>翻滚/蹲伏两键平时隐藏，奔跑加速时才出现</b>（加速靠摇杆推满；蹲伏点按切换，蹲伏开着时保持可见方便取消，停下后自动淡出）；持枪出现<b>开镜</b>（拉近+准星+精度升+移速降；开镜后<b>拖动右半屏自由移动瞄点</b>，上下左右都能瞄，按住开火键滑动也能移瞄点，锁定只是辅助、准星偏开即脱离）和<b>换弹</b>（弹匣/备弹，打空自动换），底部武器栏点选切换。靠近车辆/商店/产业/存档点，右侧中部出情境按钮。<b>拖动右半屏</b>转视角，<b>双击右侧</b>回正镜头，<b>点雷达</b>开大地图。开车油门/刹车/手刹/下车/喇叭顺拇指，转向可切左右键。设置里能<b>自定义键位布局</b>拖按钮摆位置。电脑：WASD 移动驾驶、<b>E</b> 上下车、<b>F/J</b> 攻击（按住连发）、<b>Q</b> 换武器、<b>T</b> 互动/支线、<b>X</b> 探窗扫射、空格手刹/跳跃、Shift 奔跑、H 喇叭、R 电台、C 视角、M 大地图。<br>
     <b><span data-ico="pistol"></span> 武器系统：</b><b>Ammu-Nation 枪店</b>（雷达绿点）是完整军火库：近战（棒球棍/高尔夫球杆/砍刀/<b>武士刀</b>/电锯）、手枪（手枪/<b>左轮 Python</b>）、冲锋枪（Tec-9/乌兹/MP5）、步枪（鲁格/M4）、霰弹（霰弹枪/<b>连发 Spaz-12</b>）、狙击（<b>狙击步枪开镜高倍率</b>/PSG-1 连发狙）、投掷（<b>手雷/燃烧瓶</b>）、重武器（<b>火箭筒/火焰喷射器/加特林</b>），还有防弹衣、血包、组合包和按类弹药包。底部武器栏点选、长按「换武器」出轮盘、Q 轮换；腰射开火<b>自动瞄准</b>、开镜<b>自由瞄准</b>（可打车胎/远处物体，命中以准星为准），弹匣/备弹打空自动换弹、打光切回拳头。开车有冲锋枪时出现「探窗扫射」。扫车分部位：打轮胎爆胎、打引擎冒烟减速、打油箱漏油起火、打驾驶舱司机中弹停车，坦克装甲弹开子弹；警用直升机也能扫，旋翼/尾桨是弱点，打冒烟起火会打转坠毁。爆炸按距离与遮挡衰减，躲掩体后或隔着楼层只受冲击波。加特林移速大降，火箭/手雷小心别炸到自己。<br>
+    <b><span data-ico="flame"></span> 无限火力模式：</b>暂停页或设置里开关，状态会自动记住。开启后 <b>21 件武器全解锁</b>，弹药显示 <b>∞/∞</b> 且不用换弹；金钱显示 <b>$∞</b>，购物、喷漆、治疗、罚款和买产业都免费；生命与防弹衣自动回满，疾跑体力无限，当前驾驶的载具自动修复且不会爆炸。HUD 右上角有「无限火力 ∞」标识。关闭后恢复正常消耗，原有武器、弹药和金钱不会被清空；模式中免费买下的产业、服装和在枪店买下的武器会保留。<br>
     <b><span data-ico="taxi"></span> 支线任务：</b>上<b>出租车</b>拉客、<b>警车</b>抓贼（撞停/打爆逃犯车）、<b>救护车</b>送伤员去医院、<b>消防车</b>灭火、<b>披萨摩托</b>送外卖——上车后点「开始支线」，每单计时、连单奖励递增，可随时结束；每类做满 5 单给永久奖励（生命/防弹上限等）。特殊车辆停在医院、警局、马里布俱乐部等门口附近。<br>
     <b><span data-ico="package"></span> 隐藏包裹 + 特技跳跃：</b>双岛藏着 <b>50 个绿色包裹</b>，每收集 10 个奖励武器弹药；城里有 <b>9 处特技跳台</b>（黄黑斜坡），高速冲上飞跃触发慢动作，按飞行距离给特技奖金。<br>
     <b><span data-ico="building"></span> 买产业收租：</b>共 5 处:马里布俱乐部(Vice Point)、阳光车行(小哈瓦那南)、印刷厂(小哈瓦那北)、星鱼岛豪宅(中桥)、机场机库(Escobar 机场),门口光圈显示价格，够钱按互动键买下（进店到柜台也能买）；收入定时积累、光圈变金色后<b>进店到柜台/办公桌领取</b>；买下后还能接产业小任务赚钱。未购买也能先进去参观。<br>
@@ -536,6 +542,7 @@
   <div id="endSub"></div>
   <div id="pauseStats"></div>
   <button class="menuBtn" id="resumeBtn"><span data-ico="play"></span> 继续游戏</button>
+  <button class="menuBtn alt" id="infiniteFirePauseBtn" aria-pressed="false"><span data-ico="flame"></span> 无限火力：关</button>
   <button class="menuBtn alt" id="pauseLoadBtn"><span data-ico="save"></span> 读取存档（酒店存档点）</button>
   <button class="menuBtn alt" id="restartBtn"><span data-ico="restart"></span> 重新开始</button>
 </div>
@@ -866,14 +873,14 @@ var SETTINGS=(function(){
     sens:1,adsSens:1,btnScale:1,btnOpacity:0.92,vibrate:true,floatJoy:true,joyV:2,
     autoQuality:true,hintMode:'auto',ps2fx:true,
     joyScale:1,joyOpacity:0.9,steerMode:'joy',layout:{},layoutBarOpen:false,
-    topBarCollapsed:false};
+    topBarCollapsed:false,infiniteFire:false};
   try{
     var raw=localStorage.getItem('vc-settings-v1');
     if(raw){var o=JSON.parse(raw);
       if(o&&typeof o==='object'){
         if(o.rotDir===-1||o.rotDir===1)d.rotDir=o.rotDir;
         ['sound','fps','vibrate','floatJoy','autoQuality','layoutBarOpen','ps2fx',
-         'topBarCollapsed']
+         'topBarCollapsed','infiniteFire']
           .forEach(function(k){
           if(typeof o[k]==='boolean')d[k]=o[k];});
         /* 浮动摇杆改默认开:旧存档一次性迁移,迁移后以用户在设置里的选择为准 */
@@ -1011,7 +1018,8 @@ var unitPlane=new THREE.PlaneGeometry(1,1);
 var EL={};
 ['clock','money','hpNum','armorNum','stars','wantedTag','carFill','speedNum','driftTag','district',
  'missionTitle','missionSub','missionTimer','bustedWrap','bustedFill','interactHint',
- 'toast','fpsBtn','errBox','sideBar','collectLine','weapon'].forEach(function(id){EL[id]=document.getElementById(id);});
+ 'toast','fpsBtn','errBox','sideBar','collectLine','weapon','infiniteFireTag',
+ 'carLabel'].forEach(function(id){EL[id]=document.getElementById(id);});
 function setText(el,v){if(el._v!==v){el._v=v;el.textContent=v;}}
 function setStyle(el,prop,v){var k='_s_'+prop;if(el[k]!==v){el[k]=v;el.style[prop]=v;}}
 
@@ -3534,11 +3542,12 @@ function fBanner(F,x,z,ry,len){
 /* ---------- 各场所室内布局 ---------- */
 function actHeal(F,x,z,label,cost,amt){
   F.action(x,z,3.2,function(){
-    return ico('heart')+' '+label+(cost?' '+fmt$(cost):'');
+    return ico('heart')+' '+label+(cost?' '+priceText(cost):'');
   },function(){
     if(G.hp>=G.maxHp){hint('状态全满,不用治疗');return;}
-    if(cost&&G.money<cost){hint('钱不够,需要 '+fmt$(cost));sfx('fail');return;}
-    if(cost)G.money-=cost;
+    if(cost&&!canAfford(cost)){
+      hint('钱不够,需要 '+fmt$(cost));sfx('fail');return;}
+    spendMoney(cost);
     G.hp=clamp(G.hp+amt,0,G.maxHp);
     toast(ico('heart')+' '+label,'生命 +'+amt+' · 当前 '+Math.round(G.hp));
     sfx('pickup');updateHUD();
@@ -3548,7 +3557,7 @@ function actProp(F,def,x,z){
   if(!def.prop)return;
   F.action(x,z,3.4,function(){
     var p=propById(def.prop),st=G.props[def.prop];
-    if(!st.owned)return ico(p.icon)+' 买下'+p.name+' '+fmt$(p.price);
+    if(!st.owned)return ico(p.icon)+' 买下'+p.name+' '+priceText(p.price);
     if(st.income>=50)return ico('dollar')+' 领收入 '+fmt$(st.income);
     return ico(p.icon)+' 产业账本';
   },function(){
@@ -3667,14 +3676,17 @@ function buildKindInterior(F,def,pal){
     fCounter(F,hw-4.9,4.6,0,7,0x2e5a78,CREAM);
     F.npc(hw-6.2,4.6,0,{cop:true,skin:0xc98a5e,shirt:0x2e7d6b,pants:0x1d3557,hair:0x1c1c22},'stand');
     F.action(hw-3.3,4.6,3.4,function(){
-      return G.wanted>0?ico('badge')+' 缴罚款 '+fmt$(G.wanted*150)+' 消星'
+      return G.wanted>0?ico('badge')+' 缴罚款 '+
+        priceText(G.wanted*150)+' 消星'
         :ico('badge')+' VCPD 前台';
     },function(){
       if(G.wanted<=0){hint('VCPD 总部:没通缉就别在这晃悠');return;}
       var cost=G.wanted*150;
-      if(G.money<cost){hint('罚款要 '+fmt$(cost)+',你钱不够');sfx('fail');return;}
-      G.money-=cost;clearWanted();
-      toast(ico('badge')+' 罚款已缴','通缉解除 · -'+fmt$(cost));
+      if(!canAfford(cost)){
+        hint('罚款要 '+fmt$(cost)+',你钱不够');sfx('fail');return;}
+      spendMoney(cost);clearWanted();
+      toast(ico('badge')+' 罚款已缴',
+        '通缉解除 · '+(infiniteFireOn()?'无限金钱免费':'-'+fmt$(cost)));
       sfx('cash');updateHUD();
     });
     fDesk(F,-hw+3.6,-4.2,0);fDesk(F,-hw+3.6,1.2,0);
@@ -4064,12 +4076,14 @@ function propById(id){
   return null;
 }
 function buyProperty(p){
-  if(G.money<p.price){
+  if(!canAfford(p.price)){
     hint('钱不够!'+p.name+' 需要 '+fmt$(p.price)+',先做任务/支线赚钱');
     sfx('fail');return;
   }
-  G.money-=p.price;G.props[p.id].owned=true;G.props[p.id].timer=0;
-  toast(ico('building')+' 买下 '+p.name+'!','收入在室内柜台领取,记得进店收租');
+  spendMoney(p.price);G.props[p.id].owned=true;G.props[p.id].timer=0;
+  toast(ico('building')+' 买下 '+p.name+'!',
+    (infiniteFireOn()?'无限金钱免费买下 · ':'')+
+    '收入在室内柜台领取,记得进店收租');
   sfx('win');burst(p.x,p.z,0xffd83d,30);updateHUD();refreshContext();
 }
 function collectProperty(p){
@@ -5633,6 +5647,7 @@ function newGame(){
   var starter=makeCar(174.4,298,-Math.PI/2,'sedan',0x3fd0c9);
   starter.parked=true;cars.push(starter);
   startMission(0);
+  applyInfiniteFireMode();
   updateHUD();syncButtons();
 }
 
@@ -5819,6 +5834,7 @@ function makeRingMarker(x,z,color,r){
   beacon2.visible=false;scene.add(beacon2);
 })();
 function initExtras(){
+  resetInfiniteFireBase();
   G.maxHp=100;G.maxArmor=100;
   G.weapons={cur:'fist',owned:{fist:true},ammo:{},mag:{},cd:0,aimT:0,
     reloadT:0,reloadDur:0};
@@ -5834,6 +5850,160 @@ function initExtras(){
   if(typeof cancelSprintLock==='function')cancelSprintLock();
   input.fireHeld=false;input.driveByHeld=false;input.upHeld=false;input.downHeld=false;
 }
+/* ---------- 无限火力模式 ----------
+   开启时是覆盖在有限资源之上的一层:21 件武器临时全解锁,弹药/金钱
+   显示 ∞ 且不扣底层数值;生命/护甲回满,当前载具自动修复且不爆炸。
+   开启瞬间快照原有武器,关闭时按快照恢复(模式中在枪店免费买下、
+   包裹/狂暴等正式获得的武器会并入快照保留),已有弹药/金钱不清零。
+   存档也只写快照武器与有限数值,不把 ∞ 写进存档。 */
+var infiniteFireBase=null;
+function infiniteFireOn(){
+  return !!(typeof SETTINGS!=='undefined'&&SETTINGS.infiniteFire);
+}
+function cloneMap(o){
+  var r={};
+  if(o)Object.keys(o).forEach(function(k){r[k]=o[k];});
+  return r;
+}
+function infiniteFireBaseOwned(id){
+  if(!infiniteFireOn())
+    return !!(G&&G.weapons&&G.weapons.owned[id]);
+  return !!(infiniteFireBase&&infiniteFireBase.owned[id]);
+}
+function moneyText(n){return infiniteFireOn()?'$∞':fmt$(n);}
+function priceText(n){
+  return infiniteFireOn()&&n>0?'免费 ∞':fmt$(n);
+}
+function canAfford(cost){
+  return infiniteFireOn()||!cost||(G&&G.money>=cost);
+}
+function spendMoney(cost){
+  if(!cost||infiniteFireOn())return true;
+  if(!G||G.money<cost)return false;
+  G.money-=cost;return true;
+}
+function ammoPairText(id){
+  if(WEAPONS[id].melee)return WEAPONS[id].name;
+  if(infiniteFireOn())return '∞/∞';
+  return ensureMag(id)+'/'+(G.weapons.ammo[id]||0);
+}
+function ammoDetailText(id){
+  if(WEAPONS[id].melee)return '近战武器';
+  if(infiniteFireOn())return '弹匣 ∞/备弹 ∞';
+  return '弹匣 '+ensureMag(id)+'/备弹 '+(G.weapons.ammo[id]||0);
+}
+function infiniteFireProtectCar(c,force){
+  if(!infiniteFireOn()||!c||c.exploded)return false;
+  if(!force&&(!G||c!==G.car))return false;
+  c.dead=false;c.burnT=0;
+  repairCar(c);
+  return true;
+}
+function infiniteFireTick(){
+  if(!infiniteFireOn()||!G)return;
+  G.hp=G.maxHp||100;
+  G.armor=G.maxArmor||100;
+  if(G.weapons){G.weapons.reloadT=0;G.weapons.reloadDur=0;}
+  if(G.car)infiniteFireProtectCar(G.car);
+}
+function applyInfiniteFireMode(){
+  if(!G||!G.weapons)return infiniteFireOn();
+  var W=G.weapons;
+  if(infiniteFireOn()){
+    if(!infiniteFireBase){
+      infiniteFireBase={owned:cloneMap(W.owned),
+        cur:W.owned[W.cur]?W.cur:'fist'};
+      infiniteFireBase.owned.fist=true;
+    }
+    WEAPON_ORDER.forEach(function(id){W.owned[id]=true;});
+    infiniteFireTick();
+  }else if(infiniteFireBase){
+    W.owned=cloneMap(infiniteFireBase.owned);
+    W.owned.fist=true;
+    if(!W.owned[W.cur])
+      W.cur=W.owned[infiniteFireBase.cur]?infiniteFireBase.cur:'fist';
+    infiniteFireBase=null;
+    W.reloadT=0;W.reloadDur=0;
+    if(G.ads&&WEAPONS[W.cur].melee&&typeof setAds==='function')
+      setAds(false);
+  }
+  if(playerMesh)syncWeaponMesh();
+  syncButtons();updateHUD();
+  if(typeof running!=='undefined'&&running&&
+     typeof refreshContext==='function')refreshContext();
+  if(G.shopOpen&&typeof openShop==='function'){
+    if(openShop._title==='Ammu-Nation')openAmmu();
+    else if(openShop._title==='THREADS')openClothing();
+  }
+  if(G.paused&&typeof refreshPauseInfo==='function')refreshPauseInfo();
+  return infiniteFireOn();
+}
+function setInfiniteFire(on,announce){
+  on=!!on;
+  var changed=SETTINGS.infiniteFire!==on;
+  SETTINGS.infiniteFire=on;
+  saveSettings();
+  applyInfiniteFireMode();
+  try{window.dispatchEvent(new Event('vc-infinite-fire'));}catch(e){}
+  if(announce!==false&&changed&&typeof toast==='function'){
+    if(on)toast(ico('flame')+' 无限火力开启',
+      '21 件武器 · 弹药/金钱/生命/护甲/体力 ∞ · 载具不爆');
+    else toast(ico('flame')+' 无限火力关闭',
+      '恢复正常消耗 · 原有武器弹药保留');
+  }
+  return on;
+}
+function resetInfiniteFireBase(){infiniteFireBase=null;}
+function infiniteFireSaveWeapons(){
+  var W=G.weapons,owned=cloneMap(W.owned),cur=W.cur;
+  if(infiniteFireOn()&&infiniteFireBase){
+    owned=cloneMap(infiniteFireBase.owned);
+    if(!owned[cur])
+      cur=owned[infiniteFireBase.cur]?infiniteFireBase.cur:'fist';
+  }
+  owned.fist=true;
+  return{cur:cur,owned:owned,ammo:cloneMap(W.ammo),mag:cloneMap(W.mag),
+    cd:0,aimT:0,reloadT:0,reloadDur:0};
+}
+window.__vcInfiniteFire={
+  state:function(){
+    var W=G&&G.weapons,persisted=false;
+    try{
+      var raw=localStorage.getItem('vc-settings-v1');
+      persisted=!!(raw&&JSON.parse(raw).infiniteFire);
+    }catch(e){}
+    function countOwned(map,skipFist){
+      if(!map)return 0;
+      return WEAPON_ORDER.filter(function(id){
+        return (!skipFist||id!=='fist')&&map[id];}).length;
+    }
+    return{
+      on:infiniteFireOn(),persisted:persisted,
+      weaponCount:countOwned(W&&W.owned,true),
+      baseWeaponCount:infiniteFireBase?
+        countOwned(infiniteFireBase.owned,true):null,
+      cur:W?W.cur:null,
+      ammoText:W?ammoPairText(W.cur):null,
+      underlyingAmmo:W?(W.ammo[W.cur]||0):null,
+      underlyingMag:W&&W.mag&&W.mag[W.cur]!==undefined?
+        W.mag[W.cur]:null,
+      money:G?G.money:null,moneyText:G?moneyText(G.money):null,
+      hp:G?G.hp:null,maxHp:G?G.maxHp:null,
+      armor:G?G.armor:null,maxArmor:G?G.maxArmor:null,
+      stamina:infiniteFireOn()?'∞':'normal',
+      carHp:G&&G.car?G.car.hp:null,
+      carDead:G&&G.car?!!G.car.dead:null,
+      badgeVisible:!!(EL.infiniteFireTag&&
+        EL.infiniteFireTag.classList.contains('show'))
+    };
+  },
+  set:function(on){
+    setInfiniteFire(on,false);return this.state();
+  },
+  toggle:function(){
+    setInfiniteFire(!infiniteFireOn(),false);return this.state();
+  }
+};
 function spawnCollectibles(){
   PACKAGE_SPOTS.forEach(function(s,i){
     addPickup(s[0],s[1],'package');
@@ -5891,6 +6061,8 @@ function ensureMag(id){
   var W=G.weapons;
   if(!W.mag)W.mag={};
   if(WEAPONS[id].melee)return 0;
+  /* 无限火力:弹匣永远满格,但不拆分/消耗底层备弹 */
+  if(infiniteFireOn())return WEAPONS[id].mag||0;
   if(W.mag[id]===undefined){
     var take=Math.min(WEAPONS[id].mag||0,W.ammo[id]||0);
     W.mag[id]=take;W.ammo[id]=(W.ammo[id]||0)-take;
@@ -5899,15 +6071,20 @@ function ensureMag(id){
 }
 function totalAmmo(id){
   if(WEAPONS[id].melee)return 0;
+  if(infiniteFireOn())return Infinity;
   return ensureMag(id)+(G.weapons.ammo[id]||0);
 }
 function weaponLabel(){
   var w=curWeapon(),id=G.weapons.cur;
-  if(w.melee)return ico(w.icon)+' '+w.name;
-  return ico(w.icon)+' '+w.name+' · '+ensureMag(id)+'/'+(G.weapons.ammo[id]||0);
+  if(w.melee)return ico(w.icon)+' '+w.name+
+    (infiniteFireOn()?' · ∞':'');
+  return ico(w.icon)+' '+w.name+' · '+ammoPairText(id);
 }
 function giveWeapon(id,ammo,equip){
   G.weapons.owned[id]=true;
+  /* 正式获得的武器并入快照,关闭无限火力后仍保留 */
+  if(infiniteFireOn()&&infiniteFireBase)
+    infiniteFireBase.owned[id]=true;
   if(ammo)G.weapons.ammo[id]=(G.weapons.ammo[id]||0)+ammo;
   if(!WEAPONS[id].melee)ensureMag(id);
   if(equip!==false){G.weapons.cur=id;}
@@ -5918,6 +6095,11 @@ function startReload(){
   if(!G||G.mode!=='foot'&&G.mode!=='car')return false;
   var W=G.weapons,id=W.cur,w=curWeapon();
   if(w.melee||W.reloadT>0)return false;
+  if(infiniteFireOn()){
+    W.reloadT=0;W.reloadDur=0;
+    hint(ico('flame')+' 无限火力 · 无需换弹');
+    updateHUD();return false;
+  }
   if(ensureMag(id)>=(w.mag||0))return false;
   if((W.ammo[id]||0)<=0){hint('备弹没了——去 Ammu-Nation 补弹');return false;}
   W.reloadDur=w.reload||1.2;W.reloadT=W.reloadDur;
@@ -5926,7 +6108,9 @@ function startReload(){
 }
 function finishReload(){
   var W=G.weapons,id=W.cur,w=curWeapon();
-  if(w.melee)return;
+  if(w.melee||infiniteFireOn()){
+    W.reloadT=0;W.reloadDur=0;updateHUD();syncButtons();return;
+  }
   var need=(w.mag||0)-ensureMag(id);
   var take=Math.min(need,W.ammo[id]||0);
   W.mag[id]+=take;W.ammo[id]-=take;
@@ -5952,8 +6136,7 @@ function switchWeapon(){
   var i=owned.indexOf(G.weapons.cur);
   equipWeapon(owned[(i+1)%owned.length]);
   toast(ico(curWeapon().icon)+' '+curWeapon().name,
-    curWeapon().melee?'近战武器':
-    '弹匣 '+ensureMag(G.weapons.cur)+'/备弹 '+(G.weapons.ammo[G.weapons.cur]||0));
+    ammoDetailText(G.weapons.cur));
 }
 var weaponMesh=null;
 function syncWeaponMesh(){
@@ -6190,7 +6373,9 @@ function blastPlayer(x,y,z,radius,maxDmg){
     pl.kz=clamp((pl.kz||0)+Math.sin(ang)*str,-9,9);
   }
   hurtPlayer(dmg);
-  popup(cx,cz,ico('explosion')+' 爆炸冲击 -'+Math.round(dmg),'#ff8fa3',cy+1.3);
+  popup(cx,cz,ico('explosion')+(infiniteFireOn()?
+    ' 无限火力挡下爆炸':' 爆炸冲击 -'+Math.round(dmg)),
+    infiniteFireOn()?'#7dffc8':'#ff8fa3',cy+1.3);
   return dmg;
 }
 /* 扫射压制:弹着点附近路人抱头逃、警察/执法车乘员被压得停火 */
@@ -6313,7 +6498,8 @@ function shootWeapon(driveBy){
     return false;
   }
   if(w.flame||w.proj||w.throw)return specialAttack(driveBy);
-  W.mag[id]--;W.cd=w.cd;W.aimT=0.28;w._pierced=[];
+  if(!infiniteFireOn())W.mag[id]--;
+  W.cd=w.cd;W.aimT=0.28;w._pierced=[];
   vib(w.vib||13);
   var pl=G.player;
   var ox=pl.x,oz=pl.z,baseA;
@@ -6616,7 +6802,8 @@ function specialAttack(driveBy){
   if(freeAim&&!aim.td&&w.throw)
     aim.td=clamp(15+(G.aimPitch||0)*24,6,32);
   if(!driveBy)pl.a=aimA;
-  W.mag[id]--;W.cd=w.cd;W.aimT=0.3;
+  if(!infiniteFireOn())W.mag[id]--;
+  W.cd=w.cd;W.aimT=0.3;
   vib(w.vib||12);G.shake=Math.max(G.shake,w.kick||0.1);
   G.punch.t=0.3;G.punch.side=1;
   var mx=ox+Math.cos(aimA)*0.9,mz=oz+Math.sin(aimA)*0.9;
@@ -6889,6 +7076,7 @@ function popDoor(c,side){
   if(c===G.car)popup(c.x,c.z,ico('door')+' 车门撞掉了!','#ffd83d');
 }
 function damageCar(c,amt,dx,dz,bullet){
+  if(infiniteFireProtectCar(c))return;
   if(c.dead)return;
   if(bullet&&c.type==='tank')amt*=0.12;   /* Rhino 装甲:子弹基本无效 */
   c.hp-=amt;
@@ -6903,6 +7091,7 @@ function damageCar(c,amt,dx,dz,bullet){
   if(c.hp<=0)startBurn(c);
 }
 function startBurn(c){
+  if(infiniteFireProtectCar(c))return;
   if(c.dead||c.exploded)return;
   c.dead=true;c.burnT=c.type==='tank'?2.2:1.15;
   c.vx*=0.3;c.vz*=0.3;
@@ -6911,6 +7100,7 @@ function startBurn(c){
   if(c===G.car){hurtPlayer(16);toast(ico('flame')+' 车起火了！','快下车,要爆炸了!');}
 }
 function explodeCar(c){
+  if(infiniteFireProtectCar(c))return;
   if(c.exploded)return;
   c.exploded=true;c.dead=true;c.hp=Math.min(c.hp,0);
   if(c.bodyMat){c.bodyMat.color.setHex(0x17171c);c.bodyMat.emissive.setHex(0x000000);}
@@ -6938,11 +7128,13 @@ function explodeCar(c){
     var d=Math.sqrt(Math.pow(o.x-c.x,2)+
       Math.pow((o.y||0)+0.8-cy,2)+Math.pow(o.z-c.z,2));
     if(d<11.5){
-      o.hp-=68*Math.pow(1-d/11.5,0.7);
       var ang=Math.atan2(o.z-c.z,o.x-c.x);
       o.vx+=Math.cos(ang)*7;o.vz+=Math.sin(ang)*7;
-      if(o.hp<=0&&o.burnT<=0){o.burnT=rand(0.25,0.7);o.dead=true;
-        if(o.bodyMat)o.bodyMat.color.setHex(0x2c2c30);}
+      if(!infiniteFireProtectCar(o)){
+        o.hp-=68*Math.pow(1-d/11.5,0.7);
+        if(o.hp<=0&&o.burnT<=0){o.burnT=rand(0.25,0.7);o.dead=true;
+          if(o.bodyMat)o.bodyMat.color.setHex(0x2c2c30);}
+      }
     }
   });
   if(typeof heli!=='undefined'&&heli&&heli.active&&
@@ -6959,7 +7151,8 @@ function explodeCar(c){
 function openShop(title,sub,items,refresh){
   G.shopOpen=true;
   document.getElementById('shopTitle').textContent=title;
-  document.getElementById('shopSub').textContent=sub+' · 资产 '+fmt$(G.money);
+  document.getElementById('shopSub').textContent=
+    sub+' · 资产 '+moneyText(G.money);
   var list=document.getElementById('shopList');
   var overlay=document.getElementById('shopOverlay');
   /* 购买后刷新货架时保持滚动位置,不跳回顶部 */
@@ -6975,19 +7168,20 @@ function openShop(title,sub,items,refresh){
     }
     var b=document.createElement('button');
     b.className='shopItem'+(it.owned?' owned':'')+
-      ((G.money<it.price&&!it.owned)||it.disabled?' cant':'');
+      ((!canAfford(it.price)&&!it.owned)||it.disabled?' cant':'');
     b.innerHTML='<span>'+it.label+(it.sub?'<small>'+it.sub+'</small>':'')+
       '</span><span class="price">'+
-      (it.priceLabel||(it.owned?'已拥有':fmt$(it.price)))+'</span>';
+      (it.priceLabel||(it.owned?'已拥有':priceText(it.price)))+'</span>';
     b.addEventListener('click',function(){
       var subEl=document.getElementById('shopSub');
       if(it.disabled){sfx('fail');
-        subEl.innerHTML=ico('warn')+' '+it.disabled+' · 资产 '+fmt$(G.money);return;}
+        subEl.innerHTML=ico('warn')+' '+it.disabled+
+          ' · 资产 '+moneyText(G.money);return;}
       if(it.owned&&!it.rebuy){hint('已经有了');return;}
-      if(G.money<it.price){sfx('fail');
+      if(!canAfford(it.price)){sfx('fail');
         subEl.innerHTML=ico('warn')+' 钱不够!需要 '+fmt$(it.price)+
-          ' · 资产 '+fmt$(G.money);return;}
-      G.money-=it.price;
+          ' · 资产 '+moneyText(G.money);return;}
+      spendMoney(it.price);
       it.action();
       sfx('buy');updateHUD();
       if(refresh)refresh();
@@ -7013,22 +7207,26 @@ function openAmmu(){
     WEAPON_ORDER.forEach(function(id){
       var w=WEAPONS[id];
       if(w.cat!==cat.id||id==='fist')return;
-      var owned=!!G.weapons.owned[id];
+      var owned=infiniteFireBaseOwned(id);
       var status=owned
-        ?(w.melee?'已拥有 · 点击装备'
-          :'已拥有 · 弹匣 '+ensureMag(id)+'/备弹 '+(G.weapons.ammo[id]||0)+' · 点击装备')
-        :(w.melee?w.desc:w.desc+' · 附赠弹药 '+w.startAmmo);
+        ?('已拥有 · '+ammoDetailText(id)+' · 点击装备')
+        :infiniteFireOn()
+          ?('无限火力已解锁 · '+ammoDetailText(id)+
+            ' · 点击免费买下并装备,关闭模式后保留')
+          :(w.melee?w.desc:w.desc+' · 附赠弹药 '+w.startAmmo);
       items.push({label:ico(w.icon)+' '+w.name,
         sub:status+statBars(w),
         price:owned?0:w.price,owned:owned,rebuy:owned,
-        priceLabel:owned?'已拥有':fmt$(w.price),
+        priceLabel:owned?'已拥有':priceText(w.price),
         action:function(){
           if(owned){
             if(equipWeapon(id))toast(ico(w.icon)+' 装备 '+w.name,w.desc);
             else hint(w.name+' 没弹药了——买对应弹药包补弹');
           }else{
             giveWeapon(id,w.startAmmo||0);
-            toast(ico(w.icon)+' 买到 '+w.name,'Vice City 的规矩:有枪才有话语权');
+            toast(ico(w.icon)+' 买到 '+w.name,
+              infiniteFireOn()?'无限金钱免费买下 · 关闭模式后保留'
+                :'Vice City 的规矩:有枪才有话语权');
           }
         }});
     });
@@ -7058,12 +7256,14 @@ function openAmmu(){
   AMMO_PACKS.forEach(function(pack){
     var ownedIds=Object.keys(pack.amt).filter(function(id){
       return G.weapons.owned[id];});
-    var detail=ownedIds.length
+    var detail=infiniteFireOn()?'无限火力 · 弹药已无限,无需补弹'
+      :ownedIds.length
       ?ownedIds.map(function(id){
           return WEAPONS[id].name+' +'+pack.amt[id];}).join(' · ')
       :'先拥有该类武器才能补弹';
     items.push({label:ico('ammo')+' '+pack.label,sub:detail,price:pack.price,rebuy:true,
-      disabled:ownedIds.length?null:'还没有这类武器,先买枪',
+      disabled:infiniteFireOn()?'弹药已经无限'
+        :ownedIds.length?null:'还没有这类武器,先买枪',
       action:function(){
         ownedIds.forEach(function(id){
           G.weapons.ammo[id]=(G.weapons.ammo[id]||0)+pack.amt[id];
@@ -7394,7 +7594,9 @@ function hasSave(){
 function saveGame(){
   var data={
     money:G.money,hp:G.hp,armor:G.armor,maxHp:G.maxHp,maxArmor:G.maxArmor,
-    weapons:G.weapons,outfit:G.outfit,outfitsOwned:G.outfitsOwned,
+    weapons:infiniteFireSaveWeapons(),
+    infiniteFireCur:infiniteFireOn()?G.weapons.cur:null,
+    outfit:G.outfit,outfitsOwned:G.outfitsOwned,
     packages:G.packages,stunts:G.stunts,props:G.props,
     sideStats:G.sideStats,level:G.level,missionIdx:G.missionIdx,
     clockMin:G.clockMin,fireproof:G.fireproof,
@@ -7421,6 +7623,10 @@ function loadGame(){
   G.money=d.money;G.maxHp=d.maxHp||100;G.maxArmor=d.maxArmor||100;
   G.hp=clamp(d.hp||100,1,G.maxHp);G.armor=clamp(d.armor||0,0,G.maxArmor);
   G.weapons=d.weapons||G.weapons;
+  resetInfiniteFireBase();
+  var finiteCur=G.weapons.cur;
+  if(infiniteFireOn()&&WEAPONS[d.infiniteFireCur])
+    G.weapons.cur=d.infiniteFireCur;
   G.outfit=d.outfit||'hawaiian';G.outfitsOwned=d.outfitsOwned||{hawaiian:true};
   G.packages=d.packages||{};G.stunts=d.stunts||{};
   if(d.props)PROPERTIES.forEach(function(p){
@@ -7445,8 +7651,11 @@ function loadGame(){
   document.getElementById('hud').classList.remove('hidden');
   document.getElementById('controls').classList.remove('hidden');
   G.paused=false;running=true;
+  applyInfiniteFireMode();
+  if(infiniteFireBase&&infiniteFireBase.owned[finiteCur])
+    infiniteFireBase.cur=finiteCur;
   syncWeaponMesh();syncButtons();updateHUD();
-  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
+  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+moneyText(G.money));
   sfx('win');
   return true;
 }
@@ -7472,7 +7681,7 @@ function computeContext(){
     p=PROPERTIES[i];st=G.props[p.id];
     if(dist(px,pz,p.x,p.z)<7.5){
       if(!st.owned){
-        return{label:ico(p.icon)+' 买产业 '+fmt$(p.price),
+        return{label:ico(p.icon)+' 买产业 '+priceText(p.price),
           fn:(function(prop){return function(){buyProperty(prop);};})(p)};
       }
       if(st.income>=50){
@@ -7529,7 +7738,7 @@ function refreshContext(){
   db.classList.toggle('show',!!showDb);
   if(showDb){
     var lbl=ico('flame')+' 扫射 · '+WEAPONS[dbId].name+' '+
-      ensureMag(dbId)+'/'+(G.weapons.ammo[dbId]||0);
+      ammoPairText(dbId);
     if(db._label!==lbl){db._label=lbl;db.innerHTML=lbl;}
   }
 }
@@ -7610,6 +7819,7 @@ function landStunt(c){
 }
 /* ---------- 扩展系统总更新 ---------- */
 function updateExtras(dt){
+  infiniteFireTick();
   G.weapons.cd=Math.max(0,G.weapons.cd-dt);
   G.weapons.aimT=Math.max(0,G.weapons.aimT-dt);
   if(G.weapons.reloadT>0){
@@ -8131,7 +8341,7 @@ function shootAtPlayer(sx,sz,unit){
     return;
   }
   if(G.mode==='car'&&G.car){
-    G.car.hp-=spec.dmg*2.0;
+    if(!infiniteFireProtectCar(G.car))G.car.hp-=spec.dmg*2.0;
     burstY(G.car.x,(G.car.y||0)+1.0,G.car.z,0xffb347,5);
     G.shake=Math.max(G.shake,0.12);
     if(Math.random()<0.32)hurtPlayer(spec.dmg*0.45);
@@ -8379,7 +8589,7 @@ function updateRoadblock(dt){
   var rb=G.roadblock;
   if(rb){
     rb.t+=dt;
-    if(G.mode==='car'&&G.car&&!G.car.tireBlown&&
+    if(G.mode==='car'&&G.car&&!G.car.tireBlown&&!infiniteFireOn()&&
        dist(G.player.x,G.player.z,rb.x,rb.z)<6.8&&
        Math.hypot(G.car.vx,G.car.vz)>7){
       G.car.tireBlown=13;
@@ -8573,10 +8783,19 @@ function gameOver(died){
   cancelSprintLock();if(G.ads)setAds(false);G.vault=null;
   G.crouch=false;G.rollT=0;
   sfx(died?'fail':'wanted');stopEngine();
-  var loss=Math.min(G.money,died?200:100+G.wanted*75);
-  G.money-=loss;
+  var loss=infiniteFireOn()?0:
+    Math.min(G.money,died?200:100+G.wanted*75);
+  spendMoney(loss);
   if(!died&&G.weapons){
-    G.weapons.owned={fist:true};G.weapons.ammo={};G.weapons.mag={};G.weapons.cur='fist';
+    G.weapons.ammo={};G.weapons.mag={};G.weapons.cur='fist';
+    if(infiniteFireOn()){
+      /* 底层武器按原规则没收,无限火力层仍保持 21 件全解锁 */
+      if(infiniteFireBase){
+        infiniteFireBase.owned={fist:true};
+        infiniteFireBase.cur='fist';
+      }
+      WEAPON_ORDER.forEach(function(id){G.weapons.owned[id]=true;});
+    }else G.weapons.owned={fist:true};
   }
   if(G.side)endSide('被执法部门打断',true);
   if(G.rampage)G.rampage=null;
@@ -8584,12 +8803,17 @@ function gameOver(died){
   if(G.mission&&G.mission.idx===4)G.missionVoid=true;
   document.getElementById('bigWord2').textContent=died?'Wasted!':'Busted!';
   document.getElementById('endSub2').textContent=died
-    ?('你在医院醒来,医药费 '+fmt$(loss)+'。当前资产 '+fmt$(G.money))
-    :('VCPD 把你送进了局子,保释金 '+fmt$(loss)+
-      ',武器被没收——只剩拳头。当前资产 '+fmt$(G.money));
+    ?('你在医院醒来,医药费 '+
+      (infiniteFireOn()?'免费 ∞':fmt$(loss))+
+      '。当前资产 '+moneyText(G.money))
+    :('VCPD 把你送进了局子,保释金 '+
+      (infiniteFireOn()?'免费 ∞':fmt$(loss))+
+      (infiniteFireOn()?
+        ',底层武器被没收——无限火力仍全解锁。当前资产 '
+        :',武器被没收——只剩拳头。当前资产 ')+moneyText(G.money));
   document.getElementById('respawnBtn').innerHTML=died?ico('hospital')+' 出院再战':ico('unlock')+' 保释出狱';
   document.getElementById('endOverlay').classList.remove('hidden');
-  updateHUD();
+  syncWeaponMesh();syncButtons();updateHUD();
 }
 function respawn(){
   document.getElementById('endOverlay').classList.add('hidden');
@@ -8617,11 +8841,14 @@ function respawn(){
     return true;
   });
   toast(died?ico('hospital')+' 出院了':ico('unlock')+' 保释出狱',
-    died?'汤米可不会就这么认输':'武器没收,只剩拳头——重新来过');
+    died?'汤米可不会就这么认输':
+      infiniteFireOn()?'无限火力仍在,21 件武器全解锁'
+        :'武器没收,只剩拳头——重新来过');
   if(G.missionVoid){
     G.missionVoid=false;
     startMission(4);   /* 甩掉 VCPD 任务失败重开 */
   }
+  applyInfiniteFireMode();
   syncWeaponMesh();updateHUD();syncButtons();refreshContext();
 }
 /* ================= 输入(和平精英操作模板) ================= */
@@ -9155,8 +9382,7 @@ function updateWeaponHUD(){
   var dbId=G.mode==='car'?driveByWeapon():null;
   var txt=G.mode==='car'&&G.car
     ?(ico('car')+' '+carName(G.car)+(dbId
-      ?' · '+ico('flame')+WEAPONS[dbId].name+' '+ensureMag(dbId)+'/'+
-        (G.weapons.ammo[dbId]||0):''))
+      ?' · '+ico('flame')+WEAPONS[dbId].name+' '+ammoPairText(dbId):''))
     :weaponLabel();
   if(EL.weapon._v!==txt){EL.weapon._v=txt;EL.weapon.innerHTML=txt;}
   var col=ico('package')+' '+packageCount()+'/'+PACKAGE_SPOTS.length+
@@ -9387,6 +9613,7 @@ function tryEnterCar(){
   else if(c.parked)commitCrime(55,'偷车被看见了',{});
   c.ai=null;c.parked=false;
   G.car=c;G.mode='car';
+  infiniteFireProtectCar(c);
   if(wasTraffic||wasParked||isLawType(c))G.stats.carsStolen++;
   G.player.x=c.x;G.player.z=c.z;G.player.a=c.a;G.player.vx=G.player.vz=0;G.player.lean=0;
   G.camAngle=c.a;G.camIdle=0;
@@ -9524,6 +9751,10 @@ function collideBuildings(obj,r){
 }
 function hurtPlayer(dmg){
   if(G.over)return;
+  if(infiniteFireOn()){
+    G.hp=G.maxHp||100;G.armor=G.maxArmor||100;
+    updateHUD();return;
+  }
   if(G.armor>0){
     var absorbed=Math.min(G.armor,dmg*0.7);
     G.armor-=absorbed;dmg-=absorbed;
@@ -9658,7 +9889,9 @@ function driveCar(c,dt,throttle,steer,hand){
   var hit=Math.max(hit1,hit2,hit3);
   if(c===G.car&&hit>8.5)crashDamage(hit);
   else if(hit>10){damageCar(c,(hit-8)*1.6);burst(c.x,c.z,0xffb347,7);}
-  if(hit>13&&c.doors&&Math.random()<0.6)popDoor(c,Math.random()<0.5?0:1);
+  if(hit>13&&c.doors&&Math.random()<0.6&&
+     !(infiniteFireOn()&&c===G.car))
+    popDoor(c,Math.random()<0.5?0:1);
   if(c.hp<=0&&!c.dead)startBurn(c);
   if(c.hp<45&&!c.dead&&Math.random()<dt*13){
     spawnParticle(c.x+fx*c.len*0.34,1.0,c.z+fz*c.len*0.34,
@@ -10071,12 +10304,13 @@ function updatePlayer(dt){
     }
     /* 汽车冲进海里报废 */
     if(c.type!=='boat'&&c.type!=='heli'&&isWaterPos(c.x,c.z)&&!c.dead){
-      c.hp-=dt*34;
+      if(!infiniteFireProtectCar(c))c.hp-=dt*34;
       if(Math.random()<dt*8)
         spawnParticle(c.x,0.5,c.z,rand(-2,2),rand(1,2.6),rand(-2,2),
           0.6,1.1,0xbfefff,false);
-      hint(ico('wave')+' 车进水了!快倒出来!');
-      if(c.hp<=0){startBurn(c);exitCar();}
+      hint(ico('wave')+(infiniteFireOn()?
+        ' 车进水了!无限火力护车,快倒出来!':' 车进水了!快倒出来!'));
+      if(c.hp<=0&&!infiniteFireOn()){startBurn(c);exitCar();}
     }
     if(c.type==='boat'&&Math.hypot(c.vx,c.vz)>7&&Math.random()<dt*20)
       spawnParticle(c.x-Math.cos(c.a)*3.6,0.35,c.z-Math.sin(c.a)*3.6,
@@ -10145,9 +10379,11 @@ function updatePlayer(dt){
     if(G.crouch)targetSpeed=Math.min(targetSpeed,2.0);
     if(G.rollT>0)targetSpeed=Math.max(targetSpeed,6.4);
     if(isWaterPos(p.x,p.z)&&!G.inside&&!G.roof)targetSpeed=Math.min(targetSpeed,2.7);
-    /* 重武器压移速:加特林最明显,火箭筒/火焰/狙击次之 */
+    /* 重武器压移速:加特林最明显,火箭筒/火焰/狙击次之;
+       无限火力体力 ∞,持重武器也能全速疾跑 */
     var _cw=curWeapon();
-    if(_cw.moveSlow&&G.rollT<=0)targetSpeed*=_cw.moveSlow;
+    if(_cw.moveSlow&&G.rollT<=0&&!infiniteFireOn())
+      targetSpeed*=_cw.moveSlow;
     /* 开镜:移速压到慢走(倍率越高越慢),推满向前自动退出开镜全速跑 */
     if(G.ads){
       if(input.joyMag>0.95&&input.joyY<-0.8)setAds(false);
@@ -10344,24 +10580,29 @@ function updatePlayer(dt){
       if(watched){
         hint(ico('policeCar')+' 警察盯着呢!甩开视线再来喷漆');
         G.sprayCd=2.5;
-      }else if(G.money>=100){
-        G.money-=100;clearWanted();
+      }else if(canAfford(100)){
+        spendMoney(100);clearWanted();
         if(!isLawType(G.car)){
           G.car.color=pick(CAR_COLORS);
           G.car.bodyMat.color.setHex(G.car.color);
           G.car.bodyMat.emissive.setHex(G.car.color).multiplyScalar(0.14);
         }
         repairCar(G.car);
-        toast(ico('wrench')+" Pay 'n' Spray 完成！",'新颜色，新人生 · 通缉全消 -$100');
+        toast(ico('wrench')+" Pay 'n' Spray 完成！",
+          '新颜色，新人生 · 通缉全消 '+
+          (infiniteFireOn()?'免费 ∞':'-$100'));
         sfx('win');burst(p.x,p.z,0x00e5ff,24);
         G.sprayCd=8;updateHUD();
       }else{
         hint('喷漆需要 $100，你钱不够！');
         G.sprayCd=3;updateHUD();
       }
-    }else if((G.car.hp<70||G.car.tireBlown>0||G.car.tireFlat)&&G.money>=50){
-      G.money-=50;repairCar(G.car);
-      toast(ico('wrench')+' 车辆已修复','-$50');G.sprayCd=3;updateHUD();
+    }else if((G.car.hp<70||G.car.tireBlown>0||G.car.tireFlat)&&
+             canAfford(50)){
+      spendMoney(50);repairCar(G.car);
+      toast(ico('wrench')+' 车辆已修复',
+        infiniteFireOn()?'免费 ∞':'-$50');
+      G.sprayCd=3;updateHUD();
     }
   }
   var hintEl=EL.interactHint;
@@ -10691,9 +10932,13 @@ function updateHUD(){
         :ico('badge')+' '+WANTED_LABEL[G.wanted];
     }
   }
-  setText(EL.money,fmt$(G.money));
+  setText(EL.money,moneyText(G.money));
   setText(EL.hpNum,''+Math.ceil(clamp(G.hp,0,G.maxHp||100)));
   setText(EL.armorNum,''+Math.ceil(clamp(G.armor,0,G.maxArmor||100)));
+  if(EL.infiniteFireTag)
+    EL.infiniteFireTag.classList.toggle('show',infiniteFireOn());
+  if(EL.carLabel)
+    setText(EL.carLabel,infiniteFireOn()?'车辆 ∞':'车辆');
   updateWeaponHUD();
   if(G.car)setStyle(EL.carFill,'width',Math.round(clamp(G.car.hp,0,100))+'%');
 }
@@ -11223,28 +11468,34 @@ function frame(ts){
 requestAnimationFrame(frame);
 
 /* ================= 界面按钮 ================= */
+function refreshPauseInfo(){
+  if(!G)return;
+  document.querySelector('#pauseOverlay #endSub').innerHTML=
+    ico('dollar')+' 资产 '+moneyText(G.money)+' · '+ico('checkCircle')+
+    ' 完成任务 '+G.stats.missionsDone+
+    ' · '+ico('car')+' 抢车 '+G.stats.carsStolen+' · '+ico('fist')+
+    ' 放倒 '+(G.stats.kos||0)+
+    ' · '+ico('gauge')+' 极速 '+G.stats.topSpeed+' km/h';
+  document.getElementById('pauseStats').innerHTML=
+    (infiniteFireOn()?ico('flame')+
+      ' <b>无限火力 ∞</b> · 21 件武器 · 资源无限 · 载具不爆<br>':'')+
+    ico('package')+' 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+
+    ' · '+ico('ramp')+' 特技跳跃 '+stuntCount()+'/'+RAMPS.length+
+    ' · '+ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
+    ico('taxi')+' 出租 '+G.sideStats.taxi+' · '+ico('policeCar')+' 抓贼 '+G.sideStats.police+
+    ' · '+ico('ambulance')+' 救护 '+G.sideStats.ambulance+' · '+ico('fireTruck')+' 消防 '+G.sideStats.fire+
+    ' · '+ico('pizza')+' 披萨 '+G.sideStats.pizza+' 单<br>'+
+    ico('pistol')+' 武器 '+WEAPON_ORDER.filter(function(id){
+      return G.weapons.owned[id];}).map(function(id){
+      return WEAPONS[id].name;}).join('/')+
+    ' · '+ico(OUTFITS[G.outfit].icon)+' '+OUTFITS[G.outfit].name;
+}
 function togglePause(){
   if(!G||G.over||!running)return;
   G.paused=!G.paused;
   document.getElementById('pauseOverlay').classList.toggle('hidden',!G.paused);
   if(G.paused){
-    document.querySelector('#pauseOverlay #endSub').innerHTML=
-      ico('dollar')+' 资产 '+fmt$(G.money)+' · '+ico('checkCircle')+
-      ' 完成任务 '+G.stats.missionsDone+
-      ' · '+ico('car')+' 抢车 '+G.stats.carsStolen+' · '+ico('fist')+
-      ' 放倒 '+(G.stats.kos||0)+
-      ' · '+ico('gauge')+' 极速 '+G.stats.topSpeed+' km/h';
-    document.getElementById('pauseStats').innerHTML=
-      ico('package')+' 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+
-      ' · '+ico('ramp')+' 特技跳跃 '+stuntCount()+'/'+RAMPS.length+
-      ' · '+ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
-      ico('taxi')+' 出租 '+G.sideStats.taxi+' · '+ico('policeCar')+' 抓贼 '+G.sideStats.police+
-      ' · '+ico('ambulance')+' 救护 '+G.sideStats.ambulance+' · '+ico('fireTruck')+' 消防 '+G.sideStats.fire+
-      ' · '+ico('pizza')+' 披萨 '+G.sideStats.pizza+' 单<br>'+
-      ico('pistol')+' 武器 '+WEAPON_ORDER.filter(function(id){
-        return G.weapons.owned[id];}).map(function(id){
-        return WEAPONS[id].name;}).join('/')+
-      ' · '+ico(OUTFITS[G.outfit].icon)+' '+OUTFITS[G.outfit].name;
+    refreshPauseInfo();
     stopEngine();
   }
 }
@@ -11540,6 +11791,9 @@ function setRow(label,sub,ctlHtml){
     '<div class="setCtl">'+ctlHtml+'</div>';
   setPanel.appendChild(r);return r;
 }
+setRow(ico('flame')+' 无限火力模式',
+  '21 件武器全解锁 · 弹药/金钱/生命/护甲/体力 ∞ · 免换弹 · 购物喷漆产业免费 · 当前载具不爆;关闭恢复正常消耗,原有武器弹药保留',
+  '<button class="setBtn" id="setInfiniteFire"></button>');
 setRow(ico('palette')+' 画质档位','流畅关阴影保帧率 · 精美高清+远景(抗锯齿下次打开生效)',
   '<button class="setBtn" id="setQuality"></button>');
 setRow(ico('gear')+' 低帧自动降档','持续掉帧自动降一档并关阴影',
@@ -11570,7 +11824,17 @@ setRow(ico('camera')+' 视角模式','标准 / 远景 / 近景','<button class="
 
 function toggleBtn(id,val){var b=$(id);b.textContent=val?'开':'关';
   b.classList.toggle('on',!!val);}
+function syncInfiniteFirePauseBtn(){
+  var b=$('infiniteFirePauseBtn');
+  if(!b)return;
+  var on=!!SETTINGS.infiniteFire;
+  b.innerHTML=ico('flame')+' 无限火力：'+(on?'开 ∞':'关');
+  b.classList.toggle('infiniteOn',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+}
 function syncSettingsUI(){
+  toggleBtn('setInfiniteFire',SETTINGS.infiniteFire);
+  syncInfiniteFirePauseBtn();
   $('setQuality').textContent=QUALITY_PRESETS[SETTINGS.quality].label;
   $('setQuality').classList.add('on');
   toggleBtn('setAutoQ',SETTINGS.autoQuality);
@@ -11630,6 +11894,18 @@ function applyQuality(name,announce){
   if(announce)toast(ico('palette')+' 画质:'+Q.label,
     name==='smooth'?'阴影已关,帧率优先':name==='pretty'?'高清+远景+多粒子':'均衡之选');
 }
+$('setInfiniteFire').addEventListener('click',function(){
+  setInfiniteFire(!SETTINGS.infiniteFire);
+  syncSettingsUI();
+});
+window.__tapBind($('infiniteFirePauseBtn'),function(){
+  setInfiniteFire(!SETTINGS.infiniteFire);
+  syncSettingsUI();
+},{down:false});
+window.addEventListener('vc-infinite-fire',function(){
+  syncSettingsUI();
+});
+syncInfiniteFirePauseBtn();
 $('setQuality').addEventListener('click',function(){
   var order=['smooth','balanced','pretty'];
   applyQuality(order[(order.indexOf(SETTINGS.quality)+1)%3],true);
@@ -11691,7 +11967,8 @@ function closeSettings(keepState){
   }
   syncModalUI();
 }
-window.__tapBind($('settingsClose'),closeSettings,{down:false});
+window.__tapBind($('settingsClose'),function(){closeSettings();},
+  {down:false});
 
 /* 开始/暂停页新增入口 */
 var startSetBtn=mk('button','menuBtn alt',ico('gear')+' 设置');startSetBtn.id='settingsBtnStart';
@@ -11935,7 +12212,8 @@ function refreshWheel(){
   }
   wheelList.forEach(function(id){
     var w=WEAPONS[id];
-    var ammo=w.melee?'近战':(G?ensureMag(id)+'/'+(G.weapons.ammo[id]||0):'0/0');
+    var ammo=w.melee?(infiniteFireOn()?'∞':'近战')
+      :(G?ammoPairText(id):'0/0');
     var usable=w.melee||(G&&totalAmmo(id)>0);
     wheelItems[id].innerHTML='<span class="ic">'+ico(w.icon)+'</span>'+
       (wheelList.length<=16?'<span>'+w.name+'</span>':'')+
@@ -11947,8 +12225,7 @@ function refreshWheel(){
   if(center&&wheelSel&&WEAPONS[wheelSel]){
     var sw=WEAPONS[wheelSel];
     center.innerHTML=ico(sw.icon)+' '+sw.name+'<br><small>'+
-      (sw.melee?'近战武器':'弹匣 '+ensureMag(wheelSel)+
-        '/备弹 '+(G.weapons.ammo[wheelSel]||0))+'</small>';
+      ammoDetailText(wheelSel)+'</small>';
   }
 }
 function openWheel(){
@@ -12568,7 +12845,7 @@ function drawBigMap(){
   PROPERTIES.forEach(function(p){
     var st=G.props[p.id];
     icon(p.x,p.z,st.owned?(st.income>=50?'dollar':'building'):'house',24);
-    label(p.x,p.z+14,p.name+(st.owned?'':' '+fmt$(p.price)),'#ffe45e');
+    label(p.x,p.z+14,p.name+(st.owned?'':' '+priceText(p.price)),'#ffe45e');
   });
   /* 隐藏包裹(未收集)/特技点 */
   PACKAGE_SPOTS.forEach(function(s,i){
@@ -12614,7 +12891,7 @@ function drawBigMap(){
     ico('ramp')+' 特技跳跃 '+stuntCount()+'/'+RAMPS.length+'<br>'+
     ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
     ico('taxi')+' 支线共 '+sideTotal+' 单 · '+ico('checkCircle')+' 主线 '+G.stats.missionsDone+'<br>'+
-    ico('dollar')+' 资产 '+fmt$(G.money)+'<br>'+
+    ico('dollar')+' 资产 '+moneyText(G.money)+'<br>'+
     navRouteListHtml()+
     '<span style="color:#7df9ff">'+ico('pin')+' 点地图设导航点</span><br>'+
     ico('pistol')+'枪店 '+ico('shirt')+'服装 '+ico('save')+'存档 '+ico('spray')+'喷漆<br>'+
@@ -12789,6 +13066,10 @@ loadGame=function(){
     G.weapons.cur=owned[d.weapons.cur]?d.weapons.cur:'fist';
     G.weapons.cd=0;G.weapons.aimT=0;
   }
+  resetInfiniteFireBase();
+  var finiteCur=G.weapons.cur;
+  if(infiniteFireOn()&&WEAPONS[d.infiniteFireCur])
+    G.weapons.cur=d.infiniteFireCur;
   G.outfit=OUTFITS[d.outfit]?d.outfit:'hawaiian';
   G.outfitsOwned={hawaiian:true};
   if(d.outfitsOwned)Object.keys(OUTFITS).forEach(function(k){
@@ -12864,8 +13145,11 @@ loadGame=function(){
   $('controls').classList.remove('hidden');
   setUiHidden(false);
   G.paused=false;running=true;
+  applyInfiniteFireMode();
+  if(infiniteFireBase&&infiniteFireBase.owned[finiteCur])
+    infiniteFireBase.cur=finiteCur;
   syncWeaponMesh();syncButtons();updateHUD();recomputeGPS();
-  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
+  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+moneyText(G.money));
   sfx('win');
   return true;
 };
@@ -13670,8 +13954,8 @@ function renderWeaponBar(){
     var cls='wpSlot'+(G.weapons.cur===id?' cur':'')+
       (!w.melee&&totalAmmo(id)<=0?' empty':'');
     if(slot.btn.className!==cls)slot.btn.className=cls;
-    setText(slot.small,w.melee?w.name:
-      ensureMag(id)+'/'+(G.weapons.ammo[id]||0));
+    setText(slot.small,w.melee?
+      (infiniteFireOn()?'∞':w.name):ammoPairText(id));
   });
 }
 setInterval(renderWeaponBar,180);
@@ -14305,7 +14589,9 @@ function buildSaveData(){
   });
   return{
     money:G.money,hp:G.hp,armor:G.armor,maxHp:G.maxHp,maxArmor:G.maxArmor,
-    weapons:G.weapons,outfit:G.outfit,outfitsOwned:G.outfitsOwned,
+    weapons:infiniteFireSaveWeapons(),
+    infiniteFireCur:infiniteFireOn()?G.weapons.cur:null,
+    outfit:G.outfit,outfitsOwned:G.outfitsOwned,
     packages:G.packages,stunts:G.stunts,props:props,
     sideStats:G.sideStats,level:G.level,missionIdx:G.missionIdx,
     clockMin:G.clockMin,fireproof:G.fireproof,
