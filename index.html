@@ -524,8 +524,8 @@
     <b><span data-ico="explosion"></span> 车辆损伤：</b>撞击会变形、车门撞掉、轮胎打爆（操控变差），冒烟→起火→爆炸，爆炸会连锁伤人伤车，离远点！喷漆店/扳手可修复。<br>
     <b><span data-ico="save"></span> 存档 + 狂暴：</b>Ocean View 酒店门口旋转光盘处存档（金钱/武器/产业/包裹/位置全保存），开始界面和暂停页可读档。城里有 <b><span data-ico="skull"></span> 狂暴任务</b>骷髅图标，拾取后限时用指定武器放倒目标数拿奖金。血包/防弹衣散布全城，医院、警局、枪店门口有固定刷新点。<br>
     <b><span data-ico="star"></span> 六星通缉（原版机制）：</b>犯罪累积通缉点数涨星，被目击涨得多；1 星步行警棍逮捕→2 星开枪+警车→3 星直升机+路障钉刺→4 星 SWAT→5 星 FBI→6 星军队坦克。消星：Pay 'n' Spray $100 全消（被盯着不能用）、吃警徽贿赂星降一星、换衣服降一星、脱离视线等星闪烁消退。BUSTED 扣钱没收武器出警局，WASTED 出医院。<br>
-    <b><span data-ico="target"></span> 主线任务：</b>跟着粉色光柱走完汤米的崛起。高速贴身超车有险过奖励，手刹+转向漂移得分。<br>
-    <b><span data-ico="map"></span> 大地图/GPS/新操作：</b>暂停页开<b>大地图</b>看原版全图（东岛海滩狭长/西岛市中心·小哈瓦那·机场·港口，Leaf Links 高尔夫、Prawn 电影厂、星鱼岛豪宅，三座桥跨湾），点选设导航点，青线沿道路过桥引导（键盘 M）；<b>长按「武器」</b>出武器轮盘滑动选择，步行自动锁定目标带血条；左下新增<b>喇叭/回头看/蹲伏/翻滚</b>（键盘 V 回头、Ctrl 蹲伏、G 翻滚），油门刹车按住上下滑动调节力度，倒车自动转镜头。开始/暂停页有<b>设置</b>：画质三档、镜头/开镜灵敏度、按钮大小/透明度、浮动摇杆、震动，全部自动记住。<b>文字提示不常驻</b>：任务说明出现几秒自动淡出，雷达下方小胶囊看目标距离、点开看说明，左上<b><span data-ico="bulb"></span></b>随时唤出/隐藏，设置里可改常驻/关闭。
+    <b><span data-ico="target"></span> 主线任务：</b>跟着雷达/大地图上的粉色导航线与粉色光柱走完汤米的崛起；支线黄线、产业橙线、狂暴红线、手动导航青线可同时存在。高速贴身超车有险过奖励，手刹+转向漂移得分。<br>
+    <b><span data-ico="map"></span> 大地图/GPS/新操作：</b>暂停页开<b>大地图</b>看原版全图（东岛海滩狭长/西岛市中心·小哈瓦那·机场·港口，Leaf Links 高尔夫、Prawn 电影厂、星鱼岛豪宅，三座桥跨湾），点选设导航点；主线粉线、支线黄线、产业橙线、狂暴红线、手动导航青线全部沿道路过桥引导，雷达与大地图同步显示（键盘 M）；<b>长按「武器」</b>出武器轮盘滑动选择，步行自动锁定目标带血条；左下新增<b>喇叭/回头看/蹲伏/翻滚</b>（键盘 V 回头、Ctrl 蹲伏、G 翻滚），油门刹车按住上下滑动调节力度，倒车自动转镜头。开始/暂停页有<b>设置</b>：画质三档、镜头/开镜灵敏度、按钮大小/透明度、浮动摇杆、震动，全部自动记住。<b>文字提示不常驻</b>：任务说明出现几秒自动淡出，雷达下方小胶囊看目标距离、点开看说明，左上<b><span data-ico="bulb"></span></b>随时唤出/隐藏，设置里可改常驻/关闭。
   </div>
   <div class="fineprint">1986 · Vice City 横屏版 —— 非官方同人致敬小游戏</div>
 </div>
@@ -4170,7 +4170,7 @@ function startSide(){
   G.side={kind:kind,stage:0,timer:0,streak:0,grace:35,ped:null,car:null,
     target:null,fireHp:0,carRef:G.car};
   toast(ico(SIDE_DEF[kind].icon)+' '+SIDE_DEF[kind].name+' 开始',
-    '跟着黄色光柱走,连单奖励递增');
+    '跟着雷达黄线与黄色光柱走,连单奖励递增');
   sfx('checkpoint');
   nextSideJob();
   syncButtons();
@@ -4323,7 +4323,7 @@ function startPropJob(prop){
   if(G.propJob||G.side)return;
   var t=roadSpotFar(70,180);
   G.propJob={prop:prop,stage:0,target:{x:t.x,z:t.z},timer:155};
-  toast(ico(prop.icon)+' '+prop.name+' 任务',prop.jobText+'(黄色光柱)');
+  toast(ico(prop.icon)+' '+prop.name+' 任务',prop.jobText+'(雷达橙线+黄色光柱)');
   sfx('checkpoint');
 }
 function updatePropJob(dt){
@@ -4353,7 +4353,7 @@ function startRampage(pk){
   giveWeapon(pk.weapon,pk.weapon==='uzi'?220:pk.weapon==='shotgun'?40:0);
   G.rampage={t:105,need:pk.need,got:0,weapon:pk.weapon};
   toast(ico('skull')+' 狂暴任务!',
-    '105 秒内用'+w.name+'放倒 '+pk.need+' 人,奖励 $600');
+    '105 秒内用'+w.name+'放倒 '+pk.need+' 人,奖励 $600 · 雷达红线指最近目标');
   sfx('wanted');
   return true;
 }
@@ -4793,7 +4793,16 @@ function startMission(idx){
 function missionTarget(){
   var m=G.mission;if(!m)return null;
   if(m.idx===0)return{x:m.car.x,z:m.car.z};
-  if(m.idx===1||m.idx===3)return m.points[m.got]||null;
+  if(m.idx===1)return m.points[m.got]||null;
+  if(m.idx===3){
+    /* 收集关任意顺序:导航到剩余钞票里最近一包,捡掉一包立即换下一包 */
+    var best=null,bd=1e18;
+    m.points.forEach(function(pt){
+      var d=dist(pt.x,pt.z,G.player.x,G.player.z);
+      if(d<bd){bd=d;best=pt;}
+    });
+    return best;
+  }
   if(m.idx===2)return m.stage===0?m.pickup:m.drop;
   return SPRAY;
 }
@@ -8786,28 +8795,49 @@ function closeWheel(equip){
   btn.addEventListener('contextmenu',function(e){e.preventDefault();});
 })();
 
-/* ---------- P1 GPS:道路网 Dijkstra 路线 ---------- */
-var waypoint=null,GPS={pts:null,len:0,target:null,label:'',t:0};
-var GPS_NODES=null,GPS_ADJ=null;
+/* ---------- 任务导航:多线路沿路网 Dijkstra ----------
+   主线(粉)/支线(黄)/产业(橙)/狂暴(红)/手动导航点(青)各一条线,
+   可同时存在,任务线压在手动线之上;目标出现/切换/结束的下一帧
+   即重算(签名检测),玩家移动/偏离/移动目标靠周期重算,走过的
+   路段随重算消失。起终点先投影到道路段并插入路网再寻路,跨岛
+   必经三座桥,道路段不穿水不穿楼;离路的接入段(门口/人行道)
+   画虚线区分。GPS 保留为主线路镜像(小胶囊/图例兼容)。 */
+var waypoint=null;
+var GPS={pts:null,len:0,target:null,label:'',t:0,routes:[],primary:null,
+  origin:null,sig:'',lastAt:0};
+var GPS_NODES=null,GPS_ADJ=null,GPS_SEG_NODES=null;
+var NAV_STYLE={
+  main:{color:'#ff2e88',short:'主线',icon:'target',prio:40,draw:1},
+  side:{color:'#ffd83d',short:'支线',icon:'taxi',prio:20,draw:3},
+  prop:{color:'#ff8a3d',short:'产业',icon:'building',prio:30,draw:2},
+  rampage:{color:'#ff3b30',short:'狂暴',icon:'skull',prio:10,draw:4},
+  manual:{color:'#00e5ff',short:'导航',icon:'compass',prio:50,draw:0}
+};
 function buildGpsGraph(){
-  GPS_NODES=[];GPS_ADJ=[];
+  GPS_NODES=[];GPS_ADJ=[];GPS_SEG_NODES=[];
   var idMap={};
   function nid(x,z){
-    var k=Math.round(x)+','+Math.round(z);
+    var k=Math.round(x*10)+','+Math.round(z*10);
     if(idMap[k]===undefined){
       idMap[k]=GPS_NODES.length;
       GPS_NODES.push({x:x,z:z});GPS_ADJ.push([]);
     }
     return idMap[k];
   }
-  function edge(x1,z1,x2,z2){
-    if(Math.hypot(x2-x1,z2-z1)<2)return;
-    var a=nid(x1,z1),b=nid(x2,z2);
-    var w=Math.hypot(x2-x1,z2-z1);
-    GPS_ADJ[a].push({to:b,w:w});GPS_ADJ[b].push({to:a,w:w});
+  function edge(a,b,w,bridge){
+    if(a===b||w<0.4)return;
+    var i,found=false;
+    for(i=0;i<GPS_ADJ[a].length;i++)
+      if(GPS_ADJ[a][i].to===b){found=true;break;}
+    if(!found)GPS_ADJ[a].push({to:b,w:w,bridge:!!bridge});
+    found=false;
+    for(i=0;i<GPS_ADJ[b].length;i++)
+      if(GPS_ADJ[b][i].to===a){found=true;break;}
+    if(!found)GPS_ADJ[b].push({to:a,w:w,bridge:!!bridge});
   }
-  /* 每条线段收集其上的节点(端点+与其它线段交点),相邻连边 */
-  ROAD_SEGS.forEach(function(sg){
+  /* 每条道路段收集端点+与其它段的交点,按参数排序后相邻连边;
+     段内节点表留给起终点投影插入用 */
+  ROAD_SEGS.forEach(function(sg,si){
     var pts=[{x:sg.x0,z:sg.z0,t:0},{x:sg.x1,z:sg.z1,t:1}];
     ROAD_SEGS.forEach(function(o){
       if(o===sg)return;
@@ -8821,93 +8851,350 @@ function buildGpsGraph(){
       if(z<Math.min(sg.z0,sg.z1)-0.1||z>Math.max(sg.z0,sg.z1)+0.1)return;
       if(x<Math.min(o.x0,o.x1)-0.1||x>Math.max(o.x0,o.x1)+0.1)return;
       if(z<Math.min(o.z0,o.z1)-0.1||z>Math.max(o.z0,o.z1)+0.1)return;
-      var t=sg.len?Math.hypot(x-sg.x0,z-sg.z0)/sg.len:0;
-      pts.push({x:x,z:z,t:t});
+      var t=vertA?(z-sg.z0)/((sg.z1-sg.z0)||1):(x-sg.x0)/((sg.x1-sg.x0)||1);
+      pts.push({x:x,z:z,t:clamp(t,0,1)});
     });
     pts.sort(function(a,b){return a.t-b.t;});
-    for(var i=0;i<pts.length-1;i++)
-      edge(pts[i].x,pts[i].z,pts[i+1].x,pts[i+1].z);
-  });
-}
-function nearestNode(x,z){
-  if(!GPS_NODES)buildGpsGraph();
-  var bi=0,bd=1e18;
-  GPS_NODES.forEach(function(n,i){
-    var d=(n.x-x)*(n.x-x)+(n.z-z)*(n.z-z);
-    if(d<bd){bd=d;bi=i;}
-  });
-  return bi;
-}
-function routeAlongRoads(sx,sz,tx,tz){
-  if(!GPS_NODES)buildGpsGraph();
-  var s=nearestNode(sx,sz),t=nearestNode(tx,tz);
-  var distMap={},prev={},visited={};
-  distMap[s]=0;
-  while(true){
-    var best=-1,bd=1e18;
-    Object.keys(distMap).forEach(function(k){
-      if(!visited[k]&&distMap[k]<bd){bd=distMap[k];best=+k;}});
-    if(best<0)break;
-    visited[best]=true;
-    if(best===t)break;
-    GPS_ADJ[best].forEach(function(e){
-      var nd=bd+e.w;
-      if(distMap[e.to]===undefined||nd<distMap[e.to]){
-        distMap[e.to]=nd;prev[e.to]=best;
-      }
+    var clean=[];
+    pts.forEach(function(pt){
+      if(clean.length&&Math.abs(pt.t-clean[clean.length-1].t)<0.0001)return;
+      pt.id=nid(pt.x,pt.z);clean.push(pt);
     });
-  }
-  var path=[],k=t;
-  while(k!==undefined){path.unshift(GPS_NODES[k]);k=prev[k];}
-  var sProj=nearestRoadPoint(sx,sz),tProj=nearestRoadPoint(tx,tz);
-  var pts=[{x:sx,z:sz},sProj].concat(path).concat([tProj,{x:tx,z:tz}]);
-  pts=pts.filter(function(pt,i){
-    return i===0||dist(pt.x,pt.z,pts[i-1].x,pts[i-1].z)>1.5;});
-  var len=0;
-  for(var i=1;i<pts.length;i++)len+=dist(pts[i].x,pts[i].z,pts[i-1].x,pts[i-1].z);
-  return{pts:pts,len:len};
+    GPS_SEG_NODES[si]=clean;
+    for(var i=0;i<clean.length-1;i++)
+      edge(clean[i].id,clean[i+1].id,
+        dist(clean[i].x,clean[i].z,clean[i+1].x,clean[i+1].z),sg.bridge);
+  });
 }
-function gpsTarget(){
-  if(waypoint)return{x:waypoint.x,z:waypoint.z,label:'导航点'};
-  var st=(G.side&&G.side.target)?G.side.target:
-    (G.propJob?G.propJob.target:null);
-  if(st)return{x:st.x,z:st.z,label:'支线目标'};
-  var mt=missionTarget();
-  if(mt)return{x:mt.x,z:mt.z,label:'主线目标'};
-  return null;
+/* 接入点:把离路目标/玩家投影到道路;候选里优先不穿水不穿楼的 */
+function accessClear(x0,z0,x1,z1){
+  var d=dist(x0,z0,x1,z1);
+  if(d<3)return{water:false,building:false};
+  var steps=Math.min(40,Math.max(2,Math.ceil(d/3)));
+  var water=false,building=false;
+  for(var i=1;i<steps;i++){
+    var t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+    if(isWaterPos(x,z))water=true;
+    if(collideCheck(x,z,0.4))building=true;
+    if(water&&building)break;
+  }
+  return{water:water,building:building};
+}
+function roadAccess(x,z){
+  if(!GPS_NODES)buildGpsGraph();
+  var cands=[];
+  ROAD_SEGS.forEach(function(sg,si){
+    var r=distToSeg(x,z,sg);
+    cands.push({seg:si,x:r.x,z:r.z,t:r.t,d:r.d,bridge:!!sg.bridge});
+  });
+  cands.sort(function(a,b){return a.d-b.d;});
+  var near=cands[0];
+  if(near.d<9){near.clear=true;return near;}
+  var best=null,bestScore=1e18;
+  for(var i=0;i<cands.length&&i<12;i++){
+    var c=cands[i];
+    if(c.d>near.d+32||c.d>110)break;
+    var cl=accessClear(x,z,c.x,c.z);
+    c.clear=!cl.water&&!cl.building;
+    var score=c.d+(cl.water?80:0)+(cl.building?60:0);
+    if(score<bestScore){bestScore=score;best=c;}
+  }
+  return best||near;
+}
+function accessLinks(acc){
+  /* 投影点在段内相邻的两个路网节点(或正好压在节点上) */
+  var nodes=GPS_SEG_NODES[acc.seg],sg=ROAD_SEGS[acc.seg],links=[];
+  for(var i=0;i<nodes.length;i++){
+    if(Math.abs(nodes[i].t-acc.t)<0.0001){
+      links.push({to:nodes[i].id,w:0,bridge:!!sg.bridge});return links;
+    }
+    if(nodes[i].t>acc.t){
+      if(i>0)links.push({to:nodes[i-1].id,
+        w:Math.abs(acc.t-nodes[i-1].t)*sg.len,bridge:!!sg.bridge});
+      links.push({to:nodes[i].id,
+        w:Math.abs(nodes[i].t-acc.t)*sg.len,bridge:!!sg.bridge});
+      return links;
+    }
+  }
+  var last=nodes[nodes.length-1];
+  links.push({to:last.id,w:Math.abs(acc.t-last.t)*sg.len,
+    bridge:!!sg.bridge});
+  return links;
+}
+function simplifyPts(pts){
+  var out=[];
+  pts.forEach(function(pt){
+    if(out.length&&dist(pt.x,pt.z,out[out.length-1].x,
+      out[out.length-1].z)<1.2)return;
+    out.push(pt);
+    while(out.length>=3){
+      var a=out[out.length-3],b=out[out.length-2],c=out[out.length-1];
+      var cross=(b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x);
+      var dot=(b.x-a.x)*(c.x-b.x)+(b.z-a.z)*(c.z-b.z);
+      if(Math.abs(cross)<0.6&&dot>0)out.splice(out.length-2,1);
+      else break;
+    }
+  });
+  return out;
+}
+function routeAlongRoads(sx,sz,tx,tz,sAcc){
+  if(!GPS_NODES)buildGpsGraph();
+  sAcc=sAcc||roadAccess(sx,sz);
+  var tAcc=roadAccess(tx,tz);
+  var roadPts,usesBridge=false;
+  if(sAcc.seg===tAcc.seg){
+    roadPts=[{x:sAcc.x,z:sAcc.z},{x:tAcc.x,z:tAcc.z}];
+    usesBridge=!!ROAD_SEGS[sAcc.seg].bridge;
+  }else{
+    var N=GPS_NODES.length,SRC=N,DST=N+1;
+    var distArr=[],prev=[],prevBridge=[],done=[];
+    for(var i=0;i<N+2;i++){distArr[i]=1e18;prev[i]=-1;done[i]=false;}
+    distArr[SRC]=0;
+    var sLinks=accessLinks(sAcc),tLinks=accessLinks(tAcc);
+    var tLinkMap={};
+    tLinks.forEach(function(l){tLinkMap[l.to]=l;});
+    while(true){
+      var best=-1,bd=1e18;
+      for(var j=0;j<N+2;j++)
+        if(!done[j]&&distArr[j]<bd){bd=distArr[j];best=j;}
+      if(best<0||best===DST)break;
+      done[best]=true;
+      var edges=best===SRC?sLinks:(GPS_ADJ[best]||[]);
+      edges.forEach(function(e){
+        var nd=bd+e.w;
+        if(nd<distArr[e.to]){
+          distArr[e.to]=nd;prev[e.to]=best;prevBridge[e.to]=!!e.bridge;
+        }
+      });
+      if(best!==SRC&&tLinkMap[best]){
+        var nd2=bd+tLinkMap[best].w;
+        if(nd2<distArr[DST]){
+          distArr[DST]=nd2;prev[DST]=best;
+          prevBridge[DST]=!!tLinkMap[best].bridge;
+        }
+      }
+    }
+    var nodePath=[],k=prev[DST];
+    usesBridge=!!prevBridge[DST];
+    while(k!==undefined&&k>=0&&k!==SRC){
+      nodePath.unshift(GPS_NODES[k]);
+      if(prevBridge[k])usesBridge=true;
+      k=prev[k];
+    }
+    roadPts=[{x:sAcc.x,z:sAcc.z}].concat(nodePath)
+      .concat([{x:tAcc.x,z:tAcc.z}]);
+  }
+  roadPts=simplifyPts(roadPts);
+  var pts=simplifyPts([{x:sx,z:sz}].concat(roadPts).concat([{x:tx,z:tz}]));
+  var len=0;
+  for(var m=1;m<pts.length;m++)
+    len+=dist(pts[m].x,pts[m].z,pts[m-1].x,pts[m-1].z);
+  return{pts:pts,roadPts:roadPts,len:len,usesBridge:usesBridge,
+    sAccess:sAcc,tAccess:tAcc};
+}
+function rampageNavTarget(){
+  var best=null,bd=1e18;
+  peds.forEach(function(pd){
+    if(pd.isCop||pd.state==='down'||pd.state==='leave'||
+       pd.state==='wait'||pd.state==='clerk')return;
+    var d=dist(pd.x,pd.z,G.player.x,G.player.z);
+    if(d<bd){bd=d;best=pd;}
+  });
+  return best;
+}
+function sideNavLabel(s){
+  if(s.kind==='taxi')return s.stage===0?'支线·去接乘客':'支线·送乘客到目的地';
+  if(s.kind==='police')return '支线·撞停/打爆逃犯的车';
+  if(s.kind==='ambulance')return s.stage===0?'支线·去接伤员':'支线·送伤员去医院';
+  if(s.kind==='fire')return '支线·赶去灭火点';
+  return '支线·把披萨送到顾客手里';
+}
+function navRouteSpecs(){
+  var specs=[];
+  if(!G)return specs;
+  if(waypoint)specs.push({key:'manual',x:waypoint.x,z:waypoint.z,
+    label:'导航点',timer:0});
+  var mt=G.mission?missionTarget():null;
+  if(mt){
+    var m=G.mission,detail='';
+    if(m.idx===1)detail=' 检查点 '+(m.got+1)+'/'+m.need;
+    else if(m.idx===3)detail=' 钞票 '+(m.got+1)+'/'+m.need;
+    else if(m.idx===2)detail=m.stage===0?' 取货':' 送货';
+    else if(m.idx===4)detail=' 去喷漆消星';
+    specs.push({key:'main',x:mt.x,z:mt.z,
+      label:'主线·'+m.title+detail,timer:m.timer>0?m.timer:0});
+  }
+  if(G.propJob)specs.push({key:'prop',x:G.propJob.target.x,
+    z:G.propJob.target.z,icon:G.propJob.prop.icon,
+    label:'产业·'+G.propJob.prop.name+
+      (G.propJob.stage===0?' 办事':' 回产业交差'),
+    timer:G.propJob.timer});
+  if(G.side&&G.side.target)specs.push({key:'side',
+    x:G.side.target.x,z:G.side.target.z,
+    icon:SIDE_DEF[G.side.kind].icon,label:sideNavLabel(G.side),
+    timer:G.side.timer});
+  if(G.rampage){
+    var rp=rampageNavTarget();
+    if(rp)specs.push({key:'rampage',x:rp.x,z:rp.z,
+      label:'狂暴·最近目标 '+G.rampage.got+'/'+G.rampage.need,
+      timer:G.rampage.t});
+  }
+  specs.forEach(function(sp){
+    var st=NAV_STYLE[sp.key];
+    sp.color=st.color;sp.short=st.short;sp.prio=st.prio;sp.draw=st.draw;
+    if(!sp.icon)sp.icon=st.icon;
+  });
+  return specs;
+}
+function navSignature(specs){
+  return specs.map(function(sp){
+    var grid=(sp.key==='side'||sp.key==='rampage')?3:1;
+    return sp.key+':'+sp.label+':'+Math.round(sp.x/grid)+','+
+      Math.round(sp.z/grid);
+  }).join('|');
 }
 function recomputeGPS(){
   if(!G)return;
-  var t=gpsTarget();
-  GPS.target=t;
-  if(!t){GPS.pts=null;GPS.len=0;return;}
-  GPS.label=t.label;
-  var r=routeAlongRoads(G.player.x,G.player.z,t.x,t.z);
-  GPS.pts=r.pts;GPS.len=r.len;
+  var specs=navRouteSpecs();
+  var sAcc=roadAccess(G.player.x,G.player.z);
+  GPS.routes=specs.map(function(sp){
+    var r=routeAlongRoads(G.player.x,G.player.z,sp.x,sp.z,sAcc);
+    return{key:sp.key,label:sp.label,short:sp.short,color:sp.color,
+      icon:sp.icon,prio:sp.prio,draw:sp.draw,timer:sp.timer||0,
+      target:{x:sp.x,z:sp.z},pts:r.pts,roadPts:r.roadPts,len:r.len,
+      usesBridge:r.usesBridge,sAccess:r.sAccess,tAccess:r.tAccess};
+  });
+  GPS.primary=null;
+  GPS.routes.forEach(function(rt){
+    if(!GPS.primary||rt.prio<GPS.primary.prio)GPS.primary=rt;
+  });
+  /* 兼容旧引用:GPS 镜像主线路 */
+  if(GPS.primary){
+    GPS.pts=GPS.primary.pts;GPS.len=GPS.primary.len;
+    GPS.target=GPS.primary.target;GPS.label=GPS.primary.label;
+  }else{GPS.pts=null;GPS.len=0;GPS.target=null;GPS.label='';}
+  GPS.origin={x:G.player.x,z:G.player.z};
+  GPS.sig=navSignature(specs);
+  GPS.lastAt=(window.performance&&performance.now)?
+    performance.now()/1000:Date.now()/1000;
 }
-/* 小地图叠加 GPS 路线 */
+function ensureGPSFresh(active){
+  if(!G)return;
+  var specs=navRouteSpecs();
+  var sig=navSignature(specs);
+  var now=(window.performance&&performance.now)?
+    performance.now()/1000:Date.now()/1000;
+  var moved=!GPS.origin||
+    dist(G.player.x,G.player.z,GPS.origin.x,GPS.origin.z)>3;
+  if(sig!==GPS.sig||moved||(active&&now-GPS.lastAt>0.55))
+    recomputeGPS();
+}
+function gpsTarget(){
+  var p=GPS.primary;
+  return p?{x:p.target.x,z:p.target.z,label:p.label}:null;
+}
+function routeDisplayPts(rt){
+  if(!rt||!rt.pts||rt.pts.length<2)return rt?rt.pts:[];
+  /* 线头钉在玩家当前位置,走过的路段不再画 */
+  return[{x:G.player.x,z:G.player.z}].concat(rt.pts.slice(1));
+}
+function routeRemainingLen(rt){
+  var pts=routeDisplayPts(rt),len=0;
+  for(var i=1;i<pts.length;i++)
+    len+=dist(pts[i].x,pts[i].z,pts[i-1].x,pts[i-1].z);
+  return len;
+}
+function navRouteListHtml(){
+  if(!GPS.routes.length)return '';
+  var sorted=GPS.routes.slice().sort(function(a,b){return a.prio-b.prio;});
+  return sorted.map(function(rt){
+    return '<span style="color:'+rt.color+'">●</span> '+rt.label+
+      ' 沿路 <b>'+Math.round(routeRemainingLen(rt))+'m</b><br>';
+  }).join('');
+}
+/* 只读导航快照(实测/排查用,不改变游戏状态) */
+window.__vcNav={
+  routes:function(){
+    ensureGPSFresh(false);
+    return GPS.routes.map(function(rt){
+      return{key:rt.key,label:rt.label,color:rt.color,
+        target:{x:rt.target.x,z:rt.target.z},
+        len:Math.round(routeRemainingLen(rt)),
+        usesBridge:rt.usesBridge,
+        pts:routeDisplayPts(rt).map(function(p){
+          return{x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10};}),
+        roadPts:rt.roadPts.map(function(p){
+          return{x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10};})};
+    });
+  },
+  recompute:function(){recomputeGPS();return this.routes();},
+  setWaypoint:function(x,z){waypoint={x:x,z:z};recomputeGPS();
+    return this.routes();},
+  clearWaypoint:function(){waypoint=null;recomputeGPS();
+    return this.routes();}
+};
+/* 雷达叠加全部导航线+目标标记(压在底图与旧标记之上) */
 var _drawMinimap=drawMinimap;
 drawMinimap=function(){
+  ensureGPSFresh(!!(G&&running&&!G.paused&&!G.over));
   _drawMinimap();
-  if(!G||!GPS.pts||GPS.pts.length<2)return;
+  if(!G||!GPS.routes.length)return;
   var S=224,cx=S/2,cy=S/2,scale=0.92,a=G.camAngle;
   var fx=Math.cos(a),fz=Math.sin(a),rx=-fz,rz=fx;
   function mx(wx,wz){var dx=wx-G.player.x,dz=wz-G.player.z;
     return cx+(dx*rx+dz*rz)*scale;}
   function my(wx,wz){var dx=wx-G.player.x,dz=wz-G.player.z;
     return cy-(dx*fx+dz*fz)*scale;}
+  var ordered=GPS.routes.slice().sort(function(x,y){return x.draw-y.draw;});
   mmx.save();
   mmx.beginPath();mmx.arc(cx,cy,cx-2,0,7);mmx.clip();
-  mmx.strokeStyle='rgba(0,229,255,.92)';mmx.lineWidth=5;
   mmx.lineJoin='round';mmx.lineCap='round';
-  mmx.shadowColor='rgba(0,229,255,.8)';mmx.shadowBlur=6;
-  mmx.beginPath();
-  GPS.pts.forEach(function(p,i){
-    if(i===0)mmx.moveTo(mx(p.x,p.z),my(p.x,p.z));
-    else mmx.lineTo(mx(p.x,p.z),my(p.x,p.z));
+  ordered.forEach(function(rt){
+    var pts=routeDisplayPts(rt);
+    if(pts.length<2)return;
+    function stroke(width,style,dash){
+      mmx.strokeStyle=style;mmx.lineWidth=width;
+      mmx.setLineDash(dash||[]);
+      mmx.beginPath();
+      pts.forEach(function(p,i){
+        if(i===0)mmx.moveTo(mx(p.x,p.z),my(p.x,p.z));
+        else mmx.lineTo(mx(p.x,p.z),my(p.x,p.z));
+      });
+      mmx.stroke();mmx.setLineDash([]);
+    }
+    stroke(8,'rgba(10,6,28,.88)');            /* 深色描边 */
+    stroke(4.6,rt.color);                     /* 任务色线 */
+    mmx.lineDashOffset=-((G.time*22)%14);
+    stroke(1.5,'rgba(255,255,255,.92)',[5,9]);/* 白色流向虚线 */
+    mmx.lineDashOffset=0;
   });
-  mmx.stroke();
+  /* 目标标记:彩色环+白线图标,远目标钳在雷达边缘指方向 */
+  ordered.forEach(function(rt){
+    var x=mx(rt.target.x,rt.target.z),y=my(rt.target.x,rt.target.z);
+    var dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy),max=cx-17;
+    if(d>max){x=cx+dx/d*max;y=cy+dy/d*max;}
+    var pulse=11+Math.sin(G.time*6)*1.6;
+    mmx.fillStyle=rt.color;
+    mmx.globalAlpha=0.30;
+    mmx.beginPath();mmx.arc(x,y,pulse+3,0,7);mmx.fill();
+    mmx.globalAlpha=1;
+    mmx.fillStyle='rgba(10,6,28,.78)';
+    mmx.beginPath();mmx.arc(x,y,10.5,0,7);mmx.fill();
+    mmx.strokeStyle=rt.color;mmx.lineWidth=2.6;
+    mmx.beginPath();mmx.arc(x,y,10.5,0,7);mmx.stroke();
+    drawIco(mmx,rt.icon,x,y,14,'#fff',2);
+  });
+  /* 玩家箭头重画在线头之上 */
+  mmx.fillStyle='#fff';mmx.strokeStyle='#111';mmx.lineWidth=2;
+  mmx.beginPath();
+  mmx.moveTo(cx,cy-13);mmx.lineTo(cx-8,cy+9);mmx.lineTo(cx,cy+4);
+  mmx.lineTo(cx+8,cy+9);mmx.closePath();mmx.fill();mmx.stroke();
   mmx.restore();
+  var nx=cx+(-Math.cos(a))*(cx-15),ny=cy+(Math.sin(a))*(cx-15);
+  mmx.fillStyle='#fff';mmx.font='900 17px sans-serif';
+  mmx.textAlign='center';mmx.textBaseline='middle';
+  mmx.strokeStyle='rgba(0,0,0,.75)';mmx.lineWidth=4;
+  mmx.strokeText('N',nx,ny);mmx.fillText('N',nx,ny);
 };
 var gpsArrow=mk('div');gpsArrow.id='gpsArrow';
 gpsArrow.innerHTML='<span class="arr">'+ico('arrowUp')+'</span><span id="gpsText"></span>';
@@ -8936,7 +9223,7 @@ mapOverlay.innerHTML=
  '<div class="mapBtnRow">'+
  '<button class="menuBtn alt" id="mapClear">'+ico('compass')+' 清除导航点</button>'+
  '<button class="menuBtn" id="mapClose">'+ico('check')+' 关闭地图</button></div>'+
- '<div class="fineprint">点地图任意位置设导航点,GPS 沿道路引导 · 青线为路线</div>';
+ '<div class="fineprint">点地图设手动导航点(青线) · 主线粉线 / 支线黄线 / 产业橙线 / 狂暴红线沿道路过桥引导</div>';
 stage.appendChild(mapOverlay);
 var bigMap=$('bigMap'),bmx=bigMap.getContext('2d');
 var MAP={x0:-990,x1:470,z0:-540,z1:540};
@@ -9020,16 +9307,23 @@ function drawBigMap(){
   g.fillText('Ocean Beach',mapX(112),mapY(392));
   g.fillText('Washington Beach',mapX(92),mapY(8));
   g.fillText('Vice Point',mapX(112),mapY(-340));
-  /* GPS 路线 */
-  if(GPS.pts&&GPS.pts.length>1){
-    g.strokeStyle='rgba(0,229,255,.95)';g.lineWidth=5.5;
-    g.lineJoin='round';g.shadowColor='rgba(0,229,255,.85)';g.shadowBlur=8;
-    g.beginPath();
-    GPS.pts.forEach(function(p,i){
-      if(i===0)g.moveTo(mapX(p.x),mapY(p.z));
-      else g.lineTo(mapX(p.x),mapY(p.z));});
-    g.stroke();g.shadowBlur=0;
-  }
+  /* 全部导航线:手动青线垫底,任务线在上,深色描边+白流向虚线 */
+  GPS.routes.slice().sort(function(a,b){return a.draw-b.draw;})
+  .forEach(function(rt){
+    if(!rt.pts||rt.pts.length<2)return;
+    function stroke(width,style,dash){
+      g.strokeStyle=style;g.lineWidth=width;g.lineJoin='round';
+      g.lineCap='round';g.setLineDash(dash||[]);
+      g.beginPath();
+      rt.pts.forEach(function(p,i){
+        if(i===0)g.moveTo(mapX(p.x),mapY(p.z));
+        else g.lineTo(mapX(p.x),mapY(p.z));});
+      g.stroke();g.setLineDash([]);
+    }
+    stroke(9,'rgba(10,6,28,.88)');
+    stroke(5.5,rt.color);
+    stroke(1.7,'rgba(255,255,255,.92)',[7,9]);
+  });
   function icon(x,z,name,size){
     /* 白线图标+深色底盘,浅色陆地上也可辨 */
     var sz=size||21,ix=mapX(x),iy=mapY(z);
@@ -9074,11 +9368,19 @@ function drawBigMap(){
   BRIBE_SPOTS.forEach(function(s){
     drawIco(g,'star',mapX(s[0]),mapY(s[1]),17,'#ffd83d',2,true);
   });
-  /* 目标与导航点 */
-  var mt=missionTarget();
-  if(mt){icon(mt.x,mt.z,'target',26);label(mt.x,mt.z-15,'主线','#ff9dc4');}
-  if(waypoint){icon(waypoint.x,waypoint.z,'compass',27);
-    label(waypoint.x,waypoint.z-16,'导航点','#7df9ff');}
+  /* 全部任务/导航目标标记:彩色环+白线图标+标签 */
+  GPS.routes.slice().sort(function(a,b){return a.draw-b.draw;})
+  .forEach(function(rt,ri){
+    var ix=mapX(rt.target.x),iy=mapY(rt.target.z);
+    g.fillStyle=rt.color;g.globalAlpha=0.28;
+    g.beginPath();g.arc(ix,iy,17,0,7);g.fill();g.globalAlpha=1;
+    g.fillStyle='rgba(10,6,28,.82)';
+    g.beginPath();g.arc(ix,iy,13,0,7);g.fill();
+    g.strokeStyle=rt.color;g.lineWidth=3;
+    g.beginPath();g.arc(ix,iy,13,0,7);g.stroke();
+    drawIco(g,rt.icon,ix,iy,17,'#fff',2);
+    label(rt.target.x,rt.target.z-17-(ri%3)*11,rt.short,rt.color);
+  });
   /* 玩家箭头 */
   var px=mapX(G.player.x),py=mapY(G.player.z);
   var ang=Math.atan2(Math.sin(G.player.a),Math.cos(G.player.a));
@@ -9099,7 +9401,7 @@ function drawBigMap(){
     ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
     ico('taxi')+' 支线共 '+sideTotal+' 单 · '+ico('checkCircle')+' 主线 '+G.stats.missionsDone+'<br>'+
     ico('dollar')+' 资产 '+fmt$(G.money)+'<br>'+
-    (GPS.target?ico('compass')+' '+GPS.label+' 沿路 <b>'+Math.round(GPS.len)+'m</b><br>':'')+
+    navRouteListHtml()+
     '<span style="color:#7df9ff">'+ico('pin')+' 点地图设导航点</span><br>'+
     ico('pistol')+'枪店 '+ico('shirt')+'服装 '+ico('save')+'存档 '+ico('spray')+'喷漆<br>'+
     ico('hospital')+'医院 '+ico('badge')+'警局 '+ico('store')+'商店<br>'+
@@ -9162,7 +9464,7 @@ bigMap.addEventListener('pointerdown',function(e){
   fx=clamp(fx,0,1);fy=clamp(fy,0,1);
   waypoint={x:MAP.x0+fx*(MAP.x1-MAP.x0),z:MAP.z0+fy*(MAP.z1-MAP.z0)};
   recomputeGPS();drawBigMap();
-  toast(ico('compass')+' 导航点已设','沿道路 '+Math.round(GPS.len)+' 米 · 关地图跟着青线走');
+  toast(ico('compass')+' 导航点已设','青线沿道路引导,任务线同时保留 · 关地图跟着线走');
   sfx('checkpoint');vibrate(20);
 });
 
@@ -9641,31 +9943,36 @@ function patchTick(ts){
       tireMarks.splice(i,1);
     }
   }
-  /* GPS 周期重算 + 引导箭头 + 到达清除 */
-  _gpsAcc+=dt;
-  if(active&&_gpsAcc>0.8){_gpsAcc=0;recomputeGPS();}
+  /* 导航线实时更新:目标切换/玩家移动/偏离即重算,手动点到达清除 */
+  ensureGPSFresh(active);
   if(waypoint&&active&&
      dist(G.player.x,G.player.z,waypoint.x,waypoint.z)<9){
     waypoint=null;recomputeGPS();
     toast(ico('compass')+' 到达导航点','Vice City 尽在掌握');sfx('checkpoint');
   }
-  /* 距离+导航合并小胶囊(雷达下方):沿路距离优先,目标已近/无路线时
-     显示直线距离;带任务倒计时,点按展开/收起任务说明 */
-  var gpsFar=!!(GPS.target&&GPS.pts&&GPS.pts.length>1&&GPS.len>14);
-  var capShow=active&&(gpsFar||
+  /* 距离+导航合并小胶囊(雷达下方):显示主线路(狂暴/支线/产业/
+     主线优先于手动导航),沿路距离+该任务倒计时,点按展开说明 */
+  var primary=GPS.primary;
+  var primaryLen=primary?routeRemainingLen(primary):0;
+  var capShow=active&&(primary||
     (G.mission&&SETTINGS.hintMode!=='always'));
   if(capShow){
-    var tgt=GPS.target||gpsTarget(),next=null;
-    if(gpsFar){
-      for(var pi=0;pi<GPS.pts.length;pi++){
-        if(dist(GPS.pts[pi].x,GPS.pts[pi].z,G.player.x,G.player.z)>13){
-          next=GPS.pts[pi];break;}
+    var next=null;
+    if(primary){
+      var dpts=routeDisplayPts(primary);
+      for(var pi=1;pi<dpts.length;pi++){
+        if(dist(dpts[pi].x,dpts[pi].z,G.player.x,G.player.z)>11){
+          next=dpts[pi];break;}
       }
-      if(!next)next=GPS.target;
-    }else next=tgt;
+      if(!next)next=primary.target;
+    }
     setStyle(gpsArrow,'display','flex');
     if(!patchTick._arr){patchTick._arr=gpsArrow.querySelector('.arr');
       patchTick._gpsText=$('gpsText');patchTick._missionEl=$('mission');}
+    if(primary){
+      setStyle(gpsArrow,'borderColor',primary.color);
+      setStyle(patchTick._arr,'color',primary.color);
+    }
     if(next){
       var bearing=Math.atan2(next.z-G.player.z,next.x-G.player.x);
       var diff=angDiff(bearing,G.camAngle);
@@ -9673,22 +9980,14 @@ function patchTick(ts){
       setStyle(patchTick._arr,'transform',
         'rotate('+Math.round(diff*180/Math.PI)+'deg)');
     }else setStyle(patchTick._arr,'display','none');
-    var timer=(G.mission&&G.mission.timer>0)?
-      Math.ceil(G.mission.timer):0,txt;
-    if(gpsFar){
-      var lab=GPS.label.indexOf('导航')>=0?'导航':
-        GPS.label.indexOf('支线')>=0?'支线':'主线';
-      /* 倒计时出现时省掉标签,胶囊宽度不越过雷达右侧竖排按钮 */
-      txt=(timer?'':lab+' ')+Math.round(GPS.len)+'m';
-    }else if(tgt)
-      txt=Math.round(dist(G.player.x,G.player.z,tgt.x,tgt.z))+'m';
+    var timer=(primary&&primary.timer>0)?Math.ceil(primary.timer):0,txt;
+    if(primary)txt=primary.short+' '+Math.round(primaryLen)+'m';
     else txt=G.wanted>0?'通缉x'+G.wanted:'目标';
     if(timer)txt+=' · '+timer+'s';
     if(G.mission&&SETTINGS.hintMode!=='always')
       txt+=patchTick._missionEl.classList.contains('hintShow')?' ▾':' ▸';
     setText(patchTick._gpsText,txt);
-    gpsArrow.classList.toggle('low',
-      !!(G.mission&&G.mission.timer>0&&G.mission.timer<12));
+    gpsArrow.classList.toggle('low',!!(timer&&timer<12));
   }else setStyle(gpsArrow,'display','none');
   updateLock();
 }
