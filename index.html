@@ -523,7 +523,7 @@
     <b><span data-ico="shirt"></span> 换衣服：</b>服装店可换花衬衫/黑色西装/运动装/粉色西装，外观真的变；没被警察盯着时换装能<b>降一星通缉</b>。<br>
     <b><span data-ico="bike"></span> 摩托/快艇/直升机：</b>摩托在 Ocean Drive 和阳光车行附近，按住「翘头」能翘头行驶；快艇停在东部海面/港口/星鱼岛码头，游过去上船，可环双岛航行；直升机停在东北角停机坪和西岛 Escobar 机场，「上升/下降」按钮控制高度。开车冲进海里车会报废。<br>
     <b><span data-ico="explosion"></span> 车辆损伤：</b>撞击会变形、车门撞掉、轮胎打爆（操控变差），冒烟→起火→爆炸，爆炸会连锁伤人伤车，离远点！喷漆店/扳手可修复。<br>
-    <b><span data-ico="save"></span> 存档 + 狂暴：</b>Ocean View 酒店门口旋转光盘处存档（金钱/武器/产业/包裹/位置全保存），开始界面和暂停页可读档；存档按设备分开存（每台手机/电脑各一份、互不覆盖），设置里「设备存档」可手动保存、导出/导入存档码跨设备接着玩，关键进度还会自动存到本机。城里有 <b><span data-ico="skull"></span> 狂暴任务</b>骷髅图标，拾取后限时用指定武器放倒目标数拿奖金。血包/防弹衣散布全城，医院、警局、枪店门口有固定刷新点。<br>
+    <b><span data-ico="save"></span> 存档 + 狂暴：</b>Ocean View 酒店门口旋转光盘处存档（金钱/武器/产业/包裹/位置全保存），开始界面和暂停页可读档；存档按设备分开存（每台手机/电脑各一份、互不覆盖），设置里「设备存档」可手动保存、导出/导入存档码跨设备接着玩，关键进度自动存到本机并留备份;存档不见了先打开设置「设备存档」,找回的存档可一键恢复。城里有 <b><span data-ico="skull"></span> 狂暴任务</b>骷髅图标，拾取后限时用指定武器放倒目标数拿奖金。血包/防弹衣散布全城，医院、警局、枪店门口有固定刷新点。<br>
     <b><span data-ico="star"></span> 六星通缉（原版机制）：</b>犯罪累积通缉点数涨星，被目击涨得多；1 星步行警棍逮捕→2 星开枪+警车→3 星直升机+路障钉刺→4 星 SWAT→5 星 FBI→6 星军队坦克。消星：Pay 'n' Spray $100 全消（被盯着不能用）、吃警徽贿赂星降一星、换衣服降一星、脱离视线等星闪烁消退。BUSTED 扣钱没收武器出警局，WASTED 出医院。<br>
     <b><span data-ico="target"></span> 主线任务：</b>跟着雷达/大地图上的粉色导航线与粉色光柱走完汤米的崛起；支线黄线、产业橙线、狂暴红线、手动导航青线可同时存在。高速贴身超车有险过奖励，手刹+转向漂移得分。<br>
     <b><span data-ico="map"></span> 大地图/GPS/新操作：</b>暂停页开<b>大地图</b>看原版全图（东岛海滩狭长/西岛市中心·小哈瓦那·机场·港口，Leaf Links 高尔夫、Prawn 电影厂、星鱼岛豪宅，三座桥跨湾），点选设导航点；主线粉线、支线黄线、产业橙线、狂暴红线、手动导航青线全部沿道路过桥引导，雷达与大地图同步显示（键盘 M）；<b>长按「武器」</b>出武器轮盘滑动选择，步行自动锁定目标带血条；左下新增<b>喇叭/回头看/蹲伏/翻滚</b>（键盘 V 回头、Ctrl 蹲伏、G 翻滚），油门刹车按住上下滑动调节力度，倒车自动转镜头。开始/暂停页有<b>设置</b>：画质三档、镜头/开镜灵敏度、按钮大小/透明度、浮动摇杆、震动，全部自动记住。<b>文字提示不常驻</b>：任务说明出现几秒自动淡出，雷达下方小胶囊看目标距离、点开看说明，左上<b><span data-ico="bulb"></span></b>随时唤出/隐藏，设置里可改常驻/关闭。
@@ -865,13 +865,15 @@ var SETTINGS=(function(){
   var d={rotDir:1,sound:true,fps:true,camMode:0,quality:'balanced',
     sens:1,adsSens:1,btnScale:1,btnOpacity:0.92,vibrate:true,floatJoy:true,joyV:2,
     autoQuality:true,hintMode:'auto',ps2fx:true,
-    joyScale:1,joyOpacity:0.9,steerMode:'joy',layout:{},layoutBarOpen:false};
+    joyScale:1,joyOpacity:0.9,steerMode:'joy',layout:{},layoutBarOpen:false,
+    topBarCollapsed:false};
   try{
     var raw=localStorage.getItem('vc-settings-v1');
     if(raw){var o=JSON.parse(raw);
       if(o&&typeof o==='object'){
         if(o.rotDir===-1||o.rotDir===1)d.rotDir=o.rotDir;
-        ['sound','fps','vibrate','floatJoy','autoQuality','layoutBarOpen','ps2fx']
+        ['sound','fps','vibrate','floatJoy','autoQuality','layoutBarOpen','ps2fx',
+         'topBarCollapsed']
           .forEach(function(k){
           if(typeof o[k]==='boolean')d[k]=o[k];});
         /* 浮动摇杆改默认开:旧存档一次性迁移,迁移后以用户在设置里的选择为准 */
@@ -10920,6 +10922,8 @@ var style=mk('style');style.textContent=[
 "text-shadow:1px 1px 3px #000;white-space:nowrap;overflow:hidden;",
 "font-variant-numeric:tabular-nums}",
 "#gpsArrow .arr{display:inline-block;font-size:12.5px;color:#00e5ff}",
+"#gpsDot{width:9px;height:9px;border-radius:50%;background:#00e5ff;flex:none;",
+"border:1.5px solid rgba(255,255,255,.85)}",
 "#gpsArrow:active{background:rgba(255,46,136,.8)}",
 "#gpsArrow.low{border-color:#ff5252;color:#ffb3b3;",
 "animation:starflash .4s infinite alternate}",
@@ -11769,9 +11773,12 @@ function routeRemainingLen(rt){
 function navRouteListHtml(){
   if(!GPS.routes.length)return '';
   var sorted=GPS.routes.slice().sort(function(a,b){return a.prio-b.prio;});
+  /* 线路清单只用颜色框标注,不写文字说明,只留距离 */
   return sorted.map(function(rt){
-    return '<span style="color:'+rt.color+'">●</span> '+rt.label+
-      ' 沿路 <b>'+Math.round(routeRemainingLen(rt))+'m</b><br>';
+    return '<span style="display:inline-block;width:26px;height:11px;'+
+      'border-radius:3px;border:1.5px solid rgba(255,255,255,.8);'+
+      'background:'+rt.color+';vertical-align:middle"></span> '+
+      '<b>'+Math.round(routeRemainingLen(rt))+'m</b><br>';
   }).join('');
 }
 /* 只读导航快照(实测/排查用,不改变游戏状态) */
@@ -11859,7 +11866,8 @@ drawMinimap=function(){
   mmx.strokeText('N',nx,ny);mmx.fillText('N',nx,ny);
 };
 var gpsArrow=mk('div');gpsArrow.id='gpsArrow';
-gpsArrow.innerHTML='<span class="arr">'+ico('arrowUp')+'</span><span id="gpsText"></span>';
+gpsArrow.innerHTML='<span class="arr">'+ico('arrowUp')+'</span>'+
+  '<span id="gpsDot"></span><span id="gpsText"></span>';
 gpsArrow.setAttribute('role','button');
 gpsArrow.setAttribute('aria-label','当前目标距离,点开看任务说明');
 gpsArrow.title='点开/收起任务说明';
@@ -11885,7 +11893,7 @@ mapOverlay.innerHTML=
  '<div class="mapBtnRow">'+
  '<button class="menuBtn alt" id="mapClear">'+ico('compass')+' 清除导航点</button>'+
  '<button class="menuBtn" id="mapClose">'+ico('check')+' 关闭地图</button></div>'+
- '<div class="fineprint">点地图设手动导航点(青线) · 主线粉线 / 支线黄线 / 产业橙线 / 狂暴红线沿道路过桥引导</div>';
+ '<div class="fineprint">点地图设导航点 <span style="display:inline-block;width:22px;height:10px;border-radius:3px;border:1.5px solid rgba(255,255,255,.8);background:#ff2e88;vertical-align:middle;margin:0 3px"></span><span style="display:inline-block;width:22px;height:10px;border-radius:3px;border:1.5px solid rgba(255,255,255,.8);background:#ffd83d;vertical-align:middle;margin:0 3px"></span><span style="display:inline-block;width:22px;height:10px;border-radius:3px;border:1.5px solid rgba(255,255,255,.8);background:#ff8a3d;vertical-align:middle;margin:0 3px"></span><span style="display:inline-block;width:22px;height:10px;border-radius:3px;border:1.5px solid rgba(255,255,255,.8);background:#ff3b30;vertical-align:middle;margin:0 3px"></span><span style="display:inline-block;width:22px;height:10px;border-radius:3px;border:1.5px solid rgba(255,255,255,.8);background:#00e5ff;vertical-align:middle;margin:0 3px"></span></div>';
 stage.appendChild(mapOverlay);
 var bigMap=$('bigMap'),bmx=bigMap.getContext('2d');
 var MAP={x0:-990,x1:470,z0:-540,z1:540};
@@ -12047,7 +12055,6 @@ function drawBigMap(){
     g.strokeStyle=rt.color;g.lineWidth=3;
     g.beginPath();g.arc(ix,iy,13,0,7);g.stroke();
     drawIco(g,rt.icon,ix,iy,17,'#fff',2);
-    label(rt.target.x,rt.target.z-17-(ri%3)*11,rt.short,rt.color);
   });
   /* 玩家箭头 */
   var px=mapX(G.player.x),py=mapY(G.player.z);
@@ -12651,10 +12658,18 @@ function patchTick(ts){
     }
     setStyle(gpsArrow,'display','flex');
     if(!patchTick._arr){patchTick._arr=gpsArrow.querySelector('.arr');
-      patchTick._gpsText=$('gpsText');patchTick._missionEl=$('mission');}
+      patchTick._gpsText=$('gpsText');patchTick._missionEl=$('mission');
+      patchTick._gpsDot=$('gpsDot');}
     if(primary){
       setStyle(gpsArrow,'borderColor',primary.color);
       setStyle(patchTick._arr,'color',primary.color);
+      if(patchTick._gpsDot){
+        setStyle(patchTick._gpsDot,'display','block');
+        setStyle(patchTick._gpsDot,'backgroundColor',primary.color);}
+    }else{
+      setStyle(gpsArrow,'borderColor','#00e5ff');
+      if(patchTick._gpsDot)
+        setStyle(patchTick._gpsDot,'display','none');
     }
     if(next){
       var bearing=Math.atan2(next.z-G.player.z,next.x-G.player.x);
@@ -12664,11 +12679,13 @@ function patchTick(ts){
         'rotate('+Math.round(diff*180/Math.PI)+'deg)');
     }else setStyle(patchTick._arr,'display','none');
     var timer=(primary&&primary.timer>0)?Math.ceil(primary.timer):0,txt;
-    if(primary)txt=primary.short+' '+Math.round(primaryLen)+'m';
-    else txt=G.wanted>0?'通缉x'+G.wanted:'目标';
-    if(timer)txt+=' · '+timer+'s';
+    /* 只用框/色点颜色区分线路,不写主线/支线等文字,只留距离+倒计时 */
+    if(primary)txt=Math.round(primaryLen)+'m';
+    else txt=G.wanted>0?'★'+G.wanted:'';
+    if(timer)txt+=(txt?' · ':'')+timer+'s';
     if(G.mission&&SETTINGS.hintMode!=='always')
-      txt+=patchTick._missionEl.classList.contains('hintShow')?' ▾':' ▸';
+      txt+=(txt?' ':'')+
+        (patchTick._missionEl.classList.contains('hintShow')?'▾':'▸');
     setText(patchTick._gpsText,txt);
     gpsArrow.classList.toggle('low',!!(timer&&timer<12));
   }else setStyle(gpsArrow,'display','none');
@@ -13532,28 +13549,106 @@ document.addEventListener('click',function(e){
 </script>
 <script>
 /* ============================================================
-   设备存档:每台设备一份独立存档,互不覆盖
-   - 首次打开生成设备 ID + 识别设备类型,存档 key 带设备 ID
-     (vc-save-v1:<设备ID>),同设备下次打开自动读自己的档;
-   - 旧版全局存档 vc-save-v1 自动迁移为本机设备存档,不丢失;
-   - 设置页「设备存档」区:本机信息/手动保存/删除(二次确认)/
-     导出存档码(复制备份)+导入存档码(校验+二次确认后覆盖),
-     手机↔电脑可接着玩;
-   - 自动存档:主线完成、每 45 秒、切后台/关页面时静默存到
-     本机设备存档(酒店光盘存档照常,同样存进本机档)。
-   存档在本机浏览器 localStorage,清缓存会丢,导出码可备份。
+   设备存档 v2:防丢加固
+   旧版丢档根因:
+   1) 存档 key 带设备 ID(vc-save-v1:<ID>),设备记录
+      vc-device-v1 一旦丢失/损坏/被清,新 ID 生成后旧存档
+      成孤儿 key,界面只查新 key,显示「没有存档」;
+   2) 点「开始游戏」进新局后,每 45 秒/切后台/关页面的
+      静默自动存档会把旧进度直接覆盖成新局状态;
+   3) 只有一个存档 key,写坏/被清/读档失败无任何回退,
+      旧全局存档迁移后即删除,又少一条退路;
+   4) 换域名/换浏览器/清缓存时 localStorage 本就隔离,
+      旧档不在新环境里,只能靠存档码搬运(设置里导出)。
+   加固:
+   - 启动扫描全部 vc-save* key(主/备份/旧全局镜像/孤儿
+     设备档),主档缺失/损坏或有更新的档时自动找回恢复;
+   - 设备记录丢失时优先沿用存档里记的设备 ID,不再换 ID,
+     设备记录本身也存一份备份 key;
+   - 双备份轮换:写新档前旧主档退为备份 key,另同步旧
+     全局 key 作镜像;写入后回读校验,失败回滚旧档;
+   - 自动存档防覆盖:新局进度远低于已有存档、且本局未
+     读档/未确认重开时,静默自动存暂停并提示一次,
+     手动保存/酒店存档不受限(显式操作照常覆盖,旧档
+     仍退为备份可恢复);
+   - 读档失败自动回退备份/找回档重试;
+   - 设置页列出全部找回的存档(按内容去重),可一键恢复;
+   - 删除本机存档清掉全部 vc-save* key,防找回逻辑复活;
+   - 申请 navigator.storage.persist() 降低被回收概率。
    ============================================================ */
 (function(){
 "use strict";
-var DEV_KEY='vc-device-v1',LEGACY_KEY='vc-save-v1';
+var DEV_KEY='vc-device-v1',DEV_BAK='vc-device-v1:bak',
+  LEGACY_KEY='vc-save-v1';
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
 function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 function $(id){return document.getElementById(id);}
 var MISSION_TITLES=['初到罪恶都市','Ocean Drive 狂飙','马里布俱乐部',
   '星鱼岛收钱','甩掉 VCPD'];
+try{
+  if(navigator.storage&&navigator.storage.persist)
+    navigator.storage.persist();
+}catch(e){}
 
-/* ---------- 设备识别 ---------- */
+/* ---------- 存档解析/进度评分/全量扫描 ---------- */
+function parseSave(raw){
+  if(!raw)return null;
+  var d;
+  try{d=JSON.parse(raw);}catch(e){return null;}
+  if(!d||typeof d!=='object'||Array.isArray(d))return null;
+  if(!isFinite(d.money)||!isFinite(d.x)||!isFinite(d.z))return null;
+  return d;
+}
+function countTrue(o){
+  if(!o||typeof o!=='object')return 0;
+  return Object.keys(o).filter(function(k){return o[k];}).length;
+}
+function progressScore(d){
+  if(!d)return -1;
+  var s=0;
+  s+=(isFinite(d.missionIdx)?d.missionIdx:0)*1000;
+  s+=(isFinite(d.level)?d.level:1)*100;
+  s+=countTrue(d.packages)*10+countTrue(d.stunts)*10;
+  if(d.props)Object.keys(d.props).forEach(function(k){
+    if(d.props[k]&&d.props[k].owned)s+=80;});
+  if(d.sideStats)Object.keys(d.sideStats).forEach(function(k){
+    if(isFinite(d.sideStats[k]))s+=Math.min(d.sideStats[k],200);});
+  if(d.weapons)s+=countTrue(d.weapons.owned)*15;
+  s+=Math.min(isFinite(d.money)?d.money:0,200000)/2000;
+  return s;
+}
+function scanSaves(){
+  var out=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||k.indexOf('vc-save')!==0)continue;
+      var raw=lsGet(k),d=parseSave(raw);
+      if(!d)continue;
+      out.push({key:k,raw:raw,data:d,
+        savedAt:isFinite(d.savedAt)?d.savedAt:0,
+        score:progressScore(d)});
+    }
+  }catch(e){}
+  out.sort(function(a,b){
+    if(b.savedAt!==a.savedAt)return b.savedAt-a.savedAt;
+    return b.score-a.score;
+  });
+  return out;
+}
+function allSaveKeys(){
+  var out=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf('vc-save')===0)out.push(k);
+    }
+  }catch(e){}
+  return out;
+}
+
+/* ---------- 设备识别(记录丢失时沿用存档里的 ID) ---------- */
 function detectDevice(){
   var ua=navigator.userAgent||'',type='电脑浏览器';
   if(/iPhone/i.test(ua))type='iPhone';
@@ -13584,28 +13679,84 @@ function genId(){
 var device=null;
 try{device=JSON.parse(lsGet(DEV_KEY)||'null');}catch(e){device=null;}
 if(!device||typeof device!=='object'||!device.id){
-  device={id:genId(),name:detectDevice(),createdAt:Date.now()};
-  lsSet(DEV_KEY,JSON.stringify(device));
-}else if(!device.name){
-  device.name=detectDevice();lsSet(DEV_KEY,JSON.stringify(device));
+  try{device=JSON.parse(lsGet(DEV_BAK)||'null');}catch(e){device=null;}
 }
+var bootScan=scanSaves();
+var adoptedSave=null;
+if(!device||typeof device!=='object'||!device.id){
+  var adopted=null;
+  for(var bi=0;bi<bootScan.length;bi++){
+    if(bootScan[bi].data.deviceId){adopted=bootScan[bi].data;break;}
+  }
+  adoptedSave=adopted;
+  device={id:adopted?adopted.deviceId:genId(),
+    name:(adopted&&adopted.deviceName)||detectDevice(),
+    createdAt:Date.now()};
+}
+if(!device.name)device.name=detectDevice();
+lsSet(DEV_KEY,JSON.stringify(device));
+lsSet(DEV_BAK,JSON.stringify(device));
 /* 存档 key 切到本机设备:saveGame/loadGame/hasSave 全走这个 key */
 SAVE_KEY=LEGACY_KEY+':'+device.id;
-/* 旧全局存档迁移为本机存档(迁移后删旧 key,防删档后旧档复活) */
-(function migrateLegacy(){
-  var legacy=lsGet(LEGACY_KEY);
-  if(!legacy)return;
-  if(lsGet(SAVE_KEY)){lsDel(LEGACY_KEY);return;}
-  if(lsSet(SAVE_KEY,legacy))lsDel(LEGACY_KEY);
+var BAK_KEY=SAVE_KEY+':bak';
+
+/* ---------- 写入:备份轮换 + 回读校验 + 镜像 ---------- */
+function writeAll(raw,prevRaw){
+  if(prevRaw&&prevRaw!==raw&&parseSave(prevRaw))
+    lsSet(BAK_KEY,prevRaw);           /* 旧主档退为备份 */
+  if(!lsSet(SAVE_KEY,raw))return false;
+  if(lsGet(SAVE_KEY)!==raw){          /* 回读校验失败回滚 */
+    if(prevRaw&&parseSave(prevRaw))lsSet(SAVE_KEY,prevRaw);
+    return false;
+  }
+  lsSet(LEGACY_KEY,raw);              /* 旧全局 key 作镜像 */
+  return true;
+}
+/* 启动找回:主档缺失/损坏,或有更新的孤儿/备份档,自动恢复 */
+var recoveredInfo=null;
+(function bootRecover(){
+  if(!bootScan.length)return;
+  var mainRaw=lsGet(SAVE_KEY),main=parseSave(mainRaw);
+  var best=bootScan[0];
+  if(!main){
+    if(writeAll(best.raw,null))
+      recoveredInfo={from:best.key,data:best.data,
+        reason:mainRaw?'主存档损坏':'主存档缺失'};
+    return;
+  }
+  var mainAt=isFinite(main.savedAt)?main.savedAt:0;
+  if(best.key!==SAVE_KEY&&best.savedAt>mainAt+2000){
+    if(writeAll(best.raw,mainRaw))
+      recoveredInfo={from:best.key,data:best.data,
+        reason:'找回更新的存档'};
+    return;
+  }
+  if(adoptedSave&&!recoveredInfo)
+    recoveredInfo={from:SAVE_KEY,data:adoptedSave,
+      reason:'设备记录丢失,已沿用原存档'};
+  /* 主档即最新:补齐镜像与备份,以后丢任一 key 都能找回 */
+  if(lsGet(LEGACY_KEY)!==mainRaw)lsSet(LEGACY_KEY,mainRaw);
+  if(!parseSave(lsGet(BAK_KEY)))lsSet(BAK_KEY,mainRaw);
 })();
+
+var _hasSave=hasSave;
+hasSave=function(){
+  if(parseSave(lsGet(SAVE_KEY)))return true;
+  return scanSaves().length>0;
+};
 function syncLoadBtn(){
   var lb=$('loadBtn');
-  if(lb)lb.classList.toggle('hidden',!hasSave());
+  if(!lb)return;
+  lb.classList.toggle('hidden',!hasSave());
+  if(recoveredInfo)
+    lb.innerHTML=ico('save')+' 读取存档（已找回）';
 }
 syncLoadBtn();
 
 /* ---------- 写档(手动/自动共用,字段与酒店存档一致) ---------- */
-var autoSaveOff=false;   /* 删档后暂停自动存,防刚删的档被自动存复活 */
+var autoSaveOff=false;    /* 删档后暂停自动存,防刚删的档复活 */
+var allowOverwrite=false; /* 本局已读档/确认重开/手动存过才放行覆盖 */
+var guardToastShown=false;
 function buildSaveData(){
   var props={};
   PROPERTIES.forEach(function(p){
@@ -13627,9 +13778,22 @@ function buildSaveData(){
 }
 function writeSave(silent){
   if(!G||!running||G.over)return false;
-  var ok=false;
-  try{ok=lsSet(SAVE_KEY,JSON.stringify(buildSaveData()));}catch(e){ok=false;}
+  var data=buildSaveData(),raw=JSON.stringify(data);
+  var prevRaw=lsGet(SAVE_KEY),prev=parseSave(prevRaw);
+  /* 防覆盖:新局进度远低于已有存档且未读档/未确认重开时,
+     静默自动存暂停,旧进度不被新局冲掉 */
+  if(silent&&!allowOverwrite&&prev&&
+     progressScore(prev)>progressScore(data)+30){
+    if(!guardToastShown){
+      guardToastShown=true;
+      toast(ico('save')+' 自动存档已暂停',
+        '旧存档进度更高,已保护不覆盖;读档接着玩,或设置里手动保存');
+    }
+    return false;
+  }
+  var ok=writeAll(raw,prevRaw);
   if(ok){
+    if(!silent)allowOverwrite=true;
     syncLoadBtn();
     if(!silent){
       toast(ico('save')+' 已保存到本机','设备 '+device.name+' · '+device.id);
@@ -13641,7 +13805,51 @@ function writeSave(silent){
   refreshDevSave();
   return ok;
 }
-/* 自动存档:主线完成即存 + 定时 + 切后台/关页面 */
+/* 酒店存档点(显式操作):照常覆盖,但旧档退备份+同步镜像 */
+var _saveGame2=saveGame;
+saveGame=function(){
+  var prevRaw=lsGet(SAVE_KEY);
+  _saveGame2();
+  var raw=lsGet(SAVE_KEY);
+  if(parseSave(raw)&&raw!==prevRaw){
+    if(prevRaw&&parseSave(prevRaw))lsSet(BAK_KEY,prevRaw);
+    lsSet(LEGACY_KEY,raw);
+    allowOverwrite=true;
+    syncLoadBtn();refreshDevSave();
+  }
+};
+/* 读档:主档读不了先找回,失败再回退备份/其他找回档重试 */
+var _loadGame=loadGame;
+loadGame=function(){
+  if(!parseSave(lsGet(SAVE_KEY))){
+    var cands=scanSaves();
+    if(cands.length&&writeAll(cands[0].raw,null)){
+      recoveredInfo={from:cands[0].key,data:cands[0].data,
+        reason:'读档时找回'};
+      toast(ico('save')+' 已找回存档','从备份恢复,正在读档');
+    }
+  }
+  var ok=_loadGame();
+  if(ok){
+    allowOverwrite=true;autoSaveOff=false;
+    syncLoadBtn();refreshDevSave();
+    return true;
+  }
+  var rest=scanSaves(),cur=lsGet(SAVE_KEY);
+  for(var i=0;i<rest.length;i++){
+    if(rest[i].raw===cur)continue;
+    if(!writeAll(rest[i].raw,cur))continue;
+    if(_loadGame()){
+      allowOverwrite=true;autoSaveOff=false;
+      toast(ico('save')+' 已用备份存档恢复','主存档读不了,已切换到备份');
+      syncLoadBtn();refreshDevSave();
+      return true;
+    }
+    cur=lsGet(SAVE_KEY);
+  }
+  return false;
+};
+/* 自动存档:主线完成即存 + 定时 + 切后台/关页面(均走防覆盖) */
 var _completeMission=completeMission;
 completeMission=function(){
   _completeMission();
@@ -13657,8 +13865,13 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pagehide',function(){
   if(!autoSaveOff)writeSave(true);
 });
-/* 重新开始/开始游戏/读档后恢复自动存档 */
-['startBtn','restartBtn','loadBtn','pauseLoadBtn'].forEach(function(id){
+/* 重新开始=确认重开,放行自动存覆盖;开始/读档只恢复自动存,
+   新局覆盖旧进度仍被防覆盖拦下 */
+var restartBtnEl=$('restartBtn');
+if(restartBtnEl)restartBtnEl.addEventListener('click',function(){
+  autoSaveOff=false;allowOverwrite=true;
+});
+['startBtn','loadBtn','pauseLoadBtn'].forEach(function(id){
   var b=$(id);
   if(b)b.addEventListener('click',function(){autoSaveOff=false;});
 });
@@ -13681,13 +13894,10 @@ function decodeSave(code){
   var d;
   try{d=JSON.parse(decodeURIComponent(escape(atob(m[1]))));}
   catch(e){return null;}
-  if(!d||typeof d!=='object'||Array.isArray(d))return null;
-  if(!isFinite(d.money)||!isFinite(d.x)||!isFinite(d.z))return null;
-  return d;
+  return parseSave(JSON.stringify(d))?d:null;
 }
 function saveSummary(d){
-  var pkgs=d.packages?Object.keys(d.packages)
-    .filter(function(k){return d.packages[k];}).length:0;
+  var pkgs=countTrue(d.packages);
   var mi=Math.floor(clamp(isFinite(d.missionIdx)?d.missionIdx:0,0,4));
   var lv=Math.floor(clamp(isFinite(d.level)?d.level:1,1,99));
   return fmt$(d.money)+' · 主线 Lv.'+lv+'「'+MISSION_TITLES[mi]+'」'+
@@ -13698,6 +13908,12 @@ function fmtSavedAt(ts){
   var d=new Date(ts),p=function(n){return (n<10?'0':'')+n;};
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+
     p(d.getHours())+':'+p(d.getMinutes());
+}
+function sourceLabel(key){
+  if(key===BAK_KEY)return '备份档';
+  if(key===LEGACY_KEY)return '镜像档';
+  if(key===SAVE_KEY)return '本机档';
+  return '找回档 '+key.replace('vc-save-v1:','').replace(/:bak$/,' 备份');
 }
 
 /* ---------- 设置页「设备存档」区 ---------- */
@@ -13726,7 +13942,12 @@ style.textContent=[
 ".devNameRow{display:flex;gap:8px;align-items:center;margin:4px 0}",
 ".devNameRow input{flex:1;min-width:0}",
 ".devNameRow span{font-size:12.5px;font-weight:800;color:#cfe6ff;",
-"white-space:nowrap}"
+"white-space:nowrap}",
+".devRecoverRow{display:flex;align-items:center;gap:8px;margin:5px 0;",
+"font-size:12.5px;font-weight:700;color:#e8f4ff;line-height:1.5}",
+".devRecoverRow .grow{flex:1;min-width:0}",
+".devRecoverRow .setBtn{flex:none;padding:6px 14px}",
+"#devRecover h4{margin:8px 0 2px;font-size:13.5px;color:#7dffc8}"
 ].join("\n");
 document.head.appendChild(style);
 
@@ -13744,49 +13965,111 @@ sec.innerHTML=
  '<button class="setBtn" id="devExport">导出存档码</button>'+
  '<button class="setBtn danger" id="devDelete">删除本机存档</button>'+
  '</div>'+
+ '<div id="devRecover"></div>'+
  '<textarea id="devCode" rows="3" spellcheck="false" '+
  'placeholder="导出后存档码出现在这里(自动复制);导入时把另一台设备的存档码粘贴到这里"></textarea>'+
  '<div class="devBtns">'+
  '<button class="setBtn" id="devImport">导入存档码</button>'+
  '<button class="setBtn" id="devCopy">复制存档码</button>'+
  '</div>'+
- '<div class="devNote">每台设备一份独立存档,互不覆盖,下次打开自动读本机的档。'+
- '存档保存在本机浏览器里,清缓存或换浏览器会丢——导出存档码发到另一台设备粘贴导入,'+
+ '<div class="devNote">每台设备一份独立存档,互不覆盖,下次打开自动读本机的档,'+
+ '并留一份备份+镜像:主档丢了或损坏会自动找回,新局也不会冲掉旧进度。'+
+ '存档保存在本机浏览器里,清缓存或换浏览器/换网址会丢——导出存档码发到另一台设备粘贴导入,'+
  '就能手机↔电脑接着玩,也可当备份。主线完成、定时和切后台时会自动存到本机。'+
  '</div>';
 panel.appendChild(sec);
 
-var devInfo=$('devInfo'),devName=$('devName'),devCode=$('devCode');
+var devInfo=$('devInfo'),devName=$('devName'),devCode=$('devCode'),
+  devRecover=$('devRecover');
 devName.value=device.name;
 devName.addEventListener('change',function(){
   var v=devName.value.trim().slice(0,24);
   if(!v){devName.value=device.name;return;}
-  device.name=v;lsSet(DEV_KEY,JSON.stringify(device));
+  device.name=v;
+  lsSet(DEV_KEY,JSON.stringify(device));
+  lsSet(DEV_BAK,JSON.stringify(device));
   refreshDevSave();
   toast(ico('save')+' 设备名已改',device.name+' · '+device.id);
 });
+var recoverList=[];
 function refreshDevSave(){
   if(!devInfo)return;
-  var raw=lsGet(SAVE_KEY),d=null;
-  if(raw){try{d=JSON.parse(raw);}catch(e){d=null;}}
-  var head='设备 ID <b></b> · ';
-  devInfo.innerHTML=head;
+  var raw=lsGet(SAVE_KEY),d=parseSave(raw);
+  var bak=parseSave(lsGet(BAK_KEY));
+  devInfo.innerHTML='设备 ID <b></b> · ';
   devInfo.querySelector('b').textContent=device.id;
   var tail=document.createElement('span');
-  if(d&&isFinite(d.money)){
+  if(d){
     tail.textContent='本机存档:'+saveSummary(d)+
-      ' · 保存于 '+fmtSavedAt(d.savedAt);
+      ' · 保存于 '+fmtSavedAt(d.savedAt)+
+      (bak?' · 备份 '+fmtSavedAt(bak.savedAt):' · 暂无备份');
   }else{
-    tail.textContent=raw?'本机存档已损坏,可删除后重新开始'
+    tail.textContent=raw?'本机主存档已损坏,可从下方找回档恢复'
       :'本机暂无存档,进游戏后自动存/手动保存';
   }
   devInfo.appendChild(tail);
+  if(recoveredInfo){
+    var rec=document.createElement('div');
+    rec.textContent='已自动找回存档('+recoveredInfo.reason+'):'
+      +saveSummary(recoveredInfo.data)
+      +' · 保存于 '+fmtSavedAt(recoveredInfo.data.savedAt);
+    devInfo.appendChild(rec);
+  }
+  /* 找回清单:全部 vc-save* 去重,除当前主档外都可恢复 */
+  recoverList=[];
+  var seen={};
+  if(raw)seen[raw]=true;
+  scanSaves().forEach(function(c){
+    if(seen[c.raw])return;
+    seen[c.raw]=true;
+    recoverList.push(c);
+  });
+  devRecover.innerHTML='';
+  if(recoverList.length){
+    var h=document.createElement('h4');
+    h.textContent='找回的存档(点恢复切换过去)';
+    devRecover.appendChild(h);
+    recoverList.forEach(function(c,i){
+      var row=document.createElement('div');
+      row.className='devRecoverRow';
+      var grow=document.createElement('span');
+      grow.className='grow';
+      grow.textContent=sourceLabel(c.key)+':'+saveSummary(c.data)+
+        ' · '+fmtSavedAt(c.data.savedAt);
+      var btn=document.createElement('button');
+      btn.className='setBtn';btn.textContent='恢复';
+      btn.setAttribute('data-recover',String(i));
+      row.appendChild(grow);row.appendChild(btn);
+      devRecover.appendChild(row);
+    });
+  }
   var canSave=!!(G&&running&&!G.over);
   $('devSaveNow').disabled=!canSave;
   $('devSaveNow').textContent=canSave?'手动保存':'手动保存(进游戏后可用)';
-  $('devExport').disabled=!raw;
-  $('devDelete').disabled=!raw;
+  $('devExport').disabled=!hasSave();
+  $('devDelete').disabled=!allSaveKeys().length;
 }
+devRecover.addEventListener('click',function(e){
+  var btn=e.target&&e.target.closest?
+    e.target.closest('[data-recover]'):null;
+  if(!btn)return;
+  var c=recoverList[parseInt(btn.getAttribute('data-recover'),10)];
+  if(!c)return;
+  armButton(btn,'恢复',function(){
+    if(!writeAll(c.raw,lsGet(SAVE_KEY))){
+      toast(ico('save')+' 恢复失败','浏览器不让存,本机存档未改动');
+      return;
+    }
+    autoSaveOff=false;allowOverwrite=true;
+    recoveredInfo={from:c.key,data:c.data,reason:'手动恢复'};
+    syncLoadBtn();refreshDevSave();
+    toast(ico('checkCircle')+' 存档已恢复',saveSummary(c.data));
+    loadGame();
+  });
+  if(btn._armed)
+    toast(ico('save')+' 将切换到找回档',
+      saveSummary(c.data)+' · 再点一次确认');
+});
 /* 设置页打开时刷新本机存档信息 */
 var settingsOverlayEl=$('settingsOverlay');
 if(settingsOverlayEl&&window.MutationObserver){
@@ -13834,6 +14117,10 @@ $('devSaveNow').addEventListener('click',function(){
 });
 $('devExport').addEventListener('click',function(){
   var raw=lsGet(SAVE_KEY);
+  if(!parseSave(raw)){
+    var cands=scanSaves();
+    raw=cands.length?cands[0].raw:null;
+  }
   if(!raw){toast(ico('save')+' 本机暂无存档','进游戏存一次再导出');return;}
   devCode.value=encodeSave(raw);
   copyCode();
@@ -13848,11 +14135,12 @@ $('devImport').addEventListener('click',function(){
     return;
   }
   armButton(btn,'导入存档码',function(){
-    if(!lsSet(SAVE_KEY,JSON.stringify(d))){
+    if(!writeAll(JSON.stringify(d),lsGet(SAVE_KEY))){
       toast(ico('save')+' 导入失败','浏览器不让存,本机存档未改动');
       return;
     }
-    autoSaveOff=false;syncLoadBtn();refreshDevSave();
+    autoSaveOff=false;allowOverwrite=true;
+    syncLoadBtn();refreshDevSave();
     toast(ico('checkCircle')+' 导入成功',saveSummary(d));
     devCode.value='';
     loadGame();
@@ -13863,23 +14151,84 @@ $('devImport').addEventListener('click',function(){
 });
 $('devDelete').addEventListener('click',function(){
   armButton(this,'删除本机存档',function(){
-    lsDel(SAVE_KEY);
-    autoSaveOff=true;syncLoadBtn();refreshDevSave();
+    /* 主/备份/镜像/孤儿档全清,防启动找回把删掉的档复活 */
+    allSaveKeys().forEach(lsDel);
+    autoSaveOff=true;allowOverwrite=false;recoveredInfo=null;
+    syncLoadBtn();refreshDevSave();
     toast(ico('save')+' 本机存档已删除',
       '自动存档已暂停,手动保存或重新开始后恢复');
   });
 });
 
-/* 供自检/探针:设备与存档码往返 */
+/* 供自检/探针:设备、扫描找回与存档码往返 */
 window.__vcDeviceSave={
   device:device,
   key:function(){return SAVE_KEY;},
+  backupKey:function(){return BAK_KEY;},
   hasSave:function(){return hasSave();},
-  saveNow:function(){autoSaveOff=false;return writeSave(true);},
+  scan:function(){
+    return scanSaves().map(function(c){
+      return{key:c.key,savedAt:c.savedAt,score:Math.round(c.score),
+        summary:saveSummary(c.data)};});
+  },
+  recovered:function(){return recoveredInfo;},
+  saveNow:function(){
+    autoSaveOff=false;allowOverwrite=true;return writeSave(true);},
   exportCode:function(){
-    var raw=lsGet(SAVE_KEY);return raw?encodeSave(raw):null;},
+    var raw=lsGet(SAVE_KEY);
+    if(!parseSave(raw)){
+      var cands=scanSaves();
+      raw=cands.length?cands[0].raw:null;
+    }
+    return raw?encodeSave(raw):null;},
   decode:decodeSave,
   refresh:refreshDevSave
+};
+})();
+
+/* ============================================================
+   左侧声音/视角功能栏可收起:竖排栏(暂停/声音/视角/电台/
+   提示)顶部加小箭头,点按收起只剩箭头不挡画面,再点展开;
+   状态存 SETTINGS.topBarCollapsed 持久化。栏在 #stage 内,
+   左右横握旋转时箭头与按钮一起转,两种握法都正常。
+   ============================================================ */
+(function(){
+"use strict";
+var bar=document.getElementById('topBtns');
+if(!bar)return;
+var st=document.createElement('style');
+st.textContent=[
+"#topBtns .iconBtn{transition:opacity .22s ease,transform .22s ease}",
+"#topBarToggle{width:30px;height:30px;align-self:center;opacity:.75}",
+"#topBarToggle .ico{width:16px;height:16px;transition:transform .22s ease}",
+"#topBtns.collapsed .iconBtn:not(#topBarToggle){display:none!important}",
+"#topBtns.collapsed #topBarToggle{opacity:.55}",
+"#topBtns.collapsed #topBarToggle .ico{transform:rotate(180deg)}"
+].join("\n");
+document.head.appendChild(st);
+var btn=document.createElement('button');
+btn.className='iconBtn';btn.id='topBarToggle';
+btn.innerHTML=ico('arrowUp');
+btn.title='收起/展开功能栏';
+bar.insertBefore(btn,bar.firstChild);
+function apply(){
+  var c=!!SETTINGS.topBarCollapsed;
+  bar.classList.toggle('collapsed',c);
+  btn.setAttribute('aria-expanded',c?'false':'true');
+  btn.setAttribute('aria-label',
+    c?'展开声音视角功能栏':'收起声音视角功能栏');
+}
+apply();
+function toggle(){
+  SETTINGS.topBarCollapsed=!SETTINGS.topBarCollapsed;
+  saveSettings();apply();
+}
+/* 只绑 click:__tapBind 的 pointerdown+click 双路在主线程卡顿
+   时去重窗口(650ms)会过期,一次点按触发两次切换互相抵消 */
+btn.addEventListener('click',toggle);
+window.__vcTopBar={
+  toggle:toggle,
+  isCollapsed:function(){return !!SETTINGS.topBarCollapsed;}
 };
 })();
 </script>
