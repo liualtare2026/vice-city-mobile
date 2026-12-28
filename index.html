@@ -75,6 +75,29 @@
   #topBtns{position:absolute;top:calc(10px + var(--sat));left:12px;display:flex;gap:8px;pointer-events:none}
   .iconBtn{width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(10,6,28,.5);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto}
   .iconBtn:active{background:rgba(255,46,136,.75)}
+  /* 极简白线图标:统一尺寸/对齐,颜色跟随文字(按下高亮自动变色) */
+  .ico{display:inline-block;width:1.12em;height:1.12em;flex:none;
+    vertical-align:-0.18em;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+  .iconBtn .ico{width:20px;height:20px}
+  .ctlBtn .ic .ico,.peBtn .ic .ico{width:22px;height:22px}
+  .ctlBtn.big .ic .ico{width:27px;height:27px}
+  .extraBtn .ic .ico{width:21px;height:21px}
+  .wpSlot .ic .ico{width:22px;height:22px}
+  #weaponBar.many .wpSlot .ic .ico{width:18px;height:18px}
+  .wheelItem .ic .ico{width:23px;height:23px}
+  .pillBtn .ico{width:17px;height:17px}
+  .menuBtn .ico{width:20px;height:20px}
+  .shopItem .ico,.shopCat .ico{width:18px;height:18px;color:#ffd7ec}
+  .setRow .ico{width:17px;height:17px;color:#ffd7ec}
+  #howto .ico{width:16px;height:16px}
+  #vitals .ico{width:17px;height:17px}
+  #stars .ico{width:19px;height:19px;vertical-align:-0.12em}
+  #weapon .ico,#collectLine .ico,#wantedTag .ico{width:14px;height:14px}
+  #sideBar .ico{width:14px;height:14px}
+  #gpsArrow .arr .ico{width:13px;height:13px;display:block}
+  #mapSide .ico{width:15px;height:15px}
+  #pauseStats .ico{width:15px;height:15px}
+  .steerBtn .ico{width:26px;height:26px}
 
   /* ===== 手机控件 ===== */
   #controls{position:absolute;inset:0;z-index:9;pointer-events:none}
@@ -300,11 +323,12 @@
       pointer-events:auto!important}
     .steerBtn{width:calc(var(--btn)*1.3*var(--btnScale,1));
       height:calc(var(--btn)*1.3*var(--btnScale,1))}
-    /* 任务字幕在武器栏上方,不挡视野也不压武器栏 */
-    #mission{bottom:calc(118px + var(--sab));width:min(520px,calc(var(--lw)*0.44))}
-    #missionTitle{font-size:clamp(15px,calc(var(--lh)*0.046),19px)}
-    #missionSub{font-size:clamp(13px,calc(var(--lh)*0.04),16px)}
-    #missionTimer{font-size:16px}
+    /* 任务字幕:小字贴武器栏上方(距离/导航已收进雷达下方小胶囊),
+       不再占画面中央与下方操作区,出现几秒自动淡出 */
+    #mission{bottom:calc(62px + var(--sab));width:min(460px,calc(var(--lw)*0.4))}
+    #missionTitle{font-size:clamp(13px,calc(var(--lh)*0.038),15px)}
+    #missionSub{font-size:clamp(11px,calc(var(--lh)*0.032),12.5px);line-height:1.3}
+    #missionTimer{font-size:13px}
     #district{display:block;bottom:calc(182px + var(--sab));
       font-size:clamp(28px,calc(var(--lh)*0.08),42px)}
     #interactHint{bottom:calc(230px + var(--sab))}
@@ -422,18 +446,18 @@
 
 <div id="hud" class="hidden">
   <div id="topBtns">
-    <button class="iconBtn" id="pauseBtn" aria-label="暂停">⏸</button>
-    <button class="iconBtn" id="soundBtn" aria-label="声音">🔊</button>
-    <button class="iconBtn" id="camBtn" aria-label="视角">🎥</button>
-    <button class="iconBtn" id="radioBtn" aria-label="电台">📻</button>
+    <button class="iconBtn" id="pauseBtn" aria-label="暂停" data-ico="pause"></button>
+    <button class="iconBtn" id="soundBtn" aria-label="声音" data-ico="sound"></button>
+    <button class="iconBtn" id="camBtn" aria-label="视角" data-ico="video"></button>
+    <button class="iconBtn" id="radioBtn" aria-label="电台" data-ico="radio"></button>
   </div>
   <div id="stats">
     <div id="clock">18:40</div>
     <div id="money">$500</div>
-    <div id="vitals"><span class="hp">♥ <span id="hpNum">100</span></span>&nbsp;&nbsp;<span class="ar">🛡 <span id="armorNum">0</span></span></div>
+    <div id="vitals"><span class="hp"><span data-ico="heart"></span> <span id="hpNum">100</span></span>&nbsp;&nbsp;<span class="ar"><span data-ico="shield"></span> <span id="armorNum">0</span></span></div>
     <div id="stars"></div>
     <div id="wantedTag"></div>
-    <div><span id="weapon">👊 拳头</span></div>
+    <div><span id="weapon"><span data-ico="fist"></span> 拳头</span></div>
     <div id="collectLine"></div>
     <div id="carBar">车辆<span class="bar"><i id="carFill"></i></span></div>
   </div>
@@ -451,23 +475,23 @@
     <div id="joySprintIcon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="31" cy="7.5" r="4.4" fill="currentColor" stroke="none"/><path d="M28 13.5 L21 23.5"/><path d="M25.5 16.5 L32 20.5 L36.5 17"/><path d="M25.5 16.5 L19.5 20 L15 16.5"/><path d="M21 23.5 L29.5 26 L26.5 34.5"/><path d="M21 23.5 L14.5 29.5 L8 30.5"/></svg></div>
     <div id="joyKnob"></div>
   </div>
-  <button class="peBtn steerBtn" id="steerL" aria-label="左转">◀</button>
-  <button class="peBtn steerBtn" id="steerR" aria-label="右转">▶</button>
+  <button class="peBtn steerBtn" id="steerL" aria-label="左转" data-ico="chevL"></button>
+  <button class="peBtn steerBtn" id="steerR" aria-label="右转" data-ico="chevR"></button>
   <div id="interactHint"></div>
   <div id="crosshair"><i></i></div>
   <div id="weaponBar" aria-label="武器快捷栏"></div>
   <div id="btns">
-    <button class="ctlBtn brake" id="brakeBtn" aria-label="刹车" style="display:none"><span class="ic">🛑</span><span>刹车</span></button>
-    <button class="ctlBtn big" id="btnB"><span class="ic">🚗</span><span>上车</span></button>
-    <button class="ctlBtn" id="btnC"><span class="ic">⬆</span><span>跳跃</span></button>
-    <button class="ctlBtn big punch" id="btnD" aria-label="拳头攻击"><span class="ic">👊</span><span>拳头</span></button>
-    <button class="peBtn" id="aimBtn" aria-label="开镜瞄准"><span class="ic">◎</span><span>开镜</span></button>
-    <button class="peBtn" id="reloadBtn" aria-label="换弹"><span class="ic">↻</span><span>换弹</span></button>
+    <button class="ctlBtn brake" id="brakeBtn" aria-label="刹车" style="display:none"><span class="ic" data-ico="brake"></span><span>刹车</span></button>
+    <button class="ctlBtn big" id="btnB"><span class="ic" data-ico="car"></span><span>上车</span></button>
+    <button class="ctlBtn" id="btnC"><span class="ic" data-ico="jump"></span><span>跳跃</span></button>
+    <button class="ctlBtn big punch" id="btnD" aria-label="拳头攻击"><span class="ic" data-ico="fist"></span><span>拳头</span></button>
+    <button class="peBtn" id="aimBtn" aria-label="开镜瞄准"><span class="ic" data-ico="aim"></span><span>开镜</span></button>
+    <button class="peBtn" id="reloadBtn" aria-label="换弹"><span class="ic" data-ico="reload"></span><span>换弹</span></button>
   </div>
   <div id="sideBtns">
     <button class="pillBtn gold" id="btnCtx" aria-label="互动"></button>
-    <button class="pillBtn" id="btnDriveBy" aria-label="探窗扫射">🔥 扫射</button>
-    <button class="pillBtn alt show" id="btnWeapon" aria-label="切换武器">🔫 武器</button>
+    <button class="pillBtn" id="btnDriveBy" aria-label="探窗扫射"><span data-ico="flame"></span>扫射</button>
+    <button class="pillBtn alt show" id="btnWeapon" aria-label="切换武器"><span data-ico="pistol"></span>武器</button>
   </div>
 </div>
 
@@ -475,33 +499,33 @@
   <div id="shopTitle">Ammu-Nation</div>
   <div id="shopSub"></div>
   <div id="shopList"></div>
-  <button class="menuBtn alt" id="shopClose">✖ 离开</button>
+  <button class="menuBtn alt" id="shopClose"><span data-ico="close"></span> 离开</button>
 </div>
 
 <div class="overlay" id="startOverlay">
   <div class="logoSub">1986 · 佛罗里达 · 欢迎来到</div>
   <h1 class="logo">罪恶都市</h1>
   <div class="logoEn">VICE CITY</div>
-  <p class="tagline">🌴 双岛罪恶都市：Ocean Drive 的落日、跨湾大桥、星鱼岛豪宅和 Escobar 机场——汤米·维赛迪刚下飞机，这座城迟早是他的。</p>
+  <p class="tagline"><span data-ico="palm"></span> 双岛罪恶都市：Ocean Drive 的落日、跨湾大桥、星鱼岛豪宅和 Escobar 机场——汤米·维赛迪刚下飞机，这座城迟早是他的。</p>
   <div class="spacerFlex"></div>
-  <button class="menuBtn" id="startBtn">▶ 开始游戏</button>
-  <button class="menuBtn alt hidden" id="loadBtn">💾 读取存档</button>
-  <button class="menuBtn alt" id="howBtn">🎮 玩法说明</button>
+  <button class="menuBtn" id="startBtn"><span data-ico="play"></span> 开始游戏</button>
+  <button class="menuBtn alt hidden" id="loadBtn"><span data-ico="save"></span> 读取存档</button>
+  <button class="menuBtn alt" id="howBtn"><span data-ico="gamepad"></span> 玩法说明</button>
   <div id="howto">
-    <b>📱 横屏版：</b>画面已自动横屏，把手机<b>横过来握</b>就是电脑版宽屏视角，左手摇杆、右手油门刹车；如果画面上下反了，点屏幕顶部「换个方向」。<br>
-    <b>🕹️ 操作（和平精英模板）：</b>左摇杆<b>浮动</b>：左半屏手指落哪摇杆出现在哪，小推慢走、推满跑，拖出范围底盘跟随手指，松开回左下角待命（设置可改固定/大小/透明度）；<b>疾跑锁定</b>：往正上方推满再上推，滑到上方疾跑图标上松手即自动疾跑，点一下摇杆取消。右下大键开火/拳头，环绕跳跃（贴车跑时变「翻越」）、换武器（长按出轮盘）；<b>翻滚/蹲伏两键平时隐藏，奔跑加速时才出现</b>（加速靠摇杆推满；蹲伏点按切换，蹲伏开着时保持可见方便取消，停下后自动淡出）；持枪出现<b>开镜</b>（拉近+准星+精度升+移速降；开镜后<b>拖动右半屏自由移动瞄点</b>，上下左右都能瞄，按住开火键滑动也能移瞄点，锁定只是辅助、准星偏开即脱离）和<b>换弹</b>（弹匣/备弹，打空自动换），底部武器栏点选切换。靠近车辆/商店/产业/存档点，右侧中部出情境按钮。<b>拖动右半屏</b>转视角，<b>双击右侧</b>回正镜头，<b>点雷达</b>开大地图。开车油门/刹车/手刹/下车/喇叭顺拇指，转向可切左右键。设置里能<b>自定义键位布局</b>拖按钮摆位置。电脑：WASD 移动驾驶、<b>E</b> 上下车、<b>F/J</b> 攻击（按住连发）、<b>Q</b> 换武器、<b>T</b> 互动/支线、<b>X</b> 探窗扫射、空格手刹/跳跃、Shift 奔跑、H 喇叭、R 电台、C 视角、M 大地图。<br>
-    <b>🔫 武器系统：</b><b>Ammu-Nation 枪店</b>（雷达绿点）是完整军火库：近战（棒球棍/高尔夫球杆/砍刀/<b>武士刀</b>/电锯）、手枪（手枪/<b>左轮 Python</b>）、冲锋枪（Tec-9/乌兹/MP5）、步枪（鲁格/M4）、霰弹（霰弹枪/<b>连发 Spaz-12</b>）、狙击（<b>狙击步枪开镜高倍率</b>/PSG-1 连发狙）、投掷（<b>手雷/燃烧瓶</b>）、重武器（<b>火箭筒/火焰喷射器/加特林</b>），还有防弹衣、血包、组合包和按类弹药包。底部武器栏点选、长按「换武器」出轮盘、Q 轮换；腰射开火<b>自动瞄准</b>、开镜<b>自由瞄准</b>（可打车胎/远处物体，命中以准星为准），弹匣/备弹打空自动换弹、打光切回拳头。开车有冲锋枪时出现「🔥 探窗扫射」。加特林移速大降，火箭/手雷小心别炸到自己。<br>
-    <b>🚕 支线任务：</b>上<b>出租车</b>拉客、<b>警车</b>抓贼（撞停/打爆逃犯车）、<b>救护车</b>送伤员去医院、<b>消防车</b>灭火、<b>披萨摩托</b>送外卖——上车后点「开始支线」，每单计时、连单奖励递增，可随时结束；每类做满 5 单给永久奖励（生命/防弹上限等）。特殊车辆停在医院、警局、马里布俱乐部等门口附近。<br>
-    <b>📦 隐藏包裹 + 特技跳跃：</b>双岛藏着 <b>50 个绿色包裹</b>，每收集 10 个奖励武器弹药；城里有 <b>9 处特技跳台</b>（黄黑斜坡），高速冲上飞跃触发慢动作，按飞行距离给特技奖金。<br>
-    <b>🏢 买产业收租：</b>共 5 处:马里布俱乐部(Vice Point)、阳光车行(小哈瓦那南)、印刷厂(小哈瓦那北)、星鱼岛豪宅(中桥)、机场机库(Escobar 机场),门口光圈显示价格，够钱按互动键买下，之后门口定时生成收入光圈领取；买下后还能接产业小任务赚钱。<br>
-    <b>🏪 抢商店：</b>持枪去<b>便利店/五金店</b>门口按「抢劫商店」，店员举手、钞票一把把蹦出来，捡完快跑——会涨通缉星，店员还可能报警或掏枪反抗。<br>
-    <b>👔 换衣服：</b>服装店可换花衬衫/黑色西装/运动装/粉色西装，外观真的变；没被警察盯着时换装能<b>降一星通缉</b>。<br>
-    <b>🏍️ 摩托/快艇/直升机：</b>摩托在 Ocean Drive 和阳光车行附近，按住「翘头」能翘头行驶；快艇停在东部海面/港口/星鱼岛码头，游过去上船，可环双岛航行；直升机停在东北角停机坪和西岛 Escobar 机场，「上升/下降」按钮控制高度。开车冲进海里车会报废。<br>
-    <b>💥 车辆损伤：</b>撞击会变形、车门撞掉、轮胎打爆（操控变差），冒烟→起火→爆炸，爆炸会连锁伤人伤车，离远点！喷漆店/扳手可修复。<br>
-    <b>💾 存档 + 狂暴：</b>Ocean View 酒店门口旋转光盘处存档（金钱/武器/产业/包裹/位置全保存），开始界面和暂停页可读档。城里有 <b>💀 狂暴任务</b>骷髅图标，拾取后限时用指定武器放倒目标数拿奖金。血包/防弹衣散布全城，医院、警局、枪店门口有固定刷新点。<br>
-    <b>⭐ 六星通缉（原版机制）：</b>犯罪累积通缉点数涨星，被目击涨得多；1 星步行警棍逮捕→2 星开枪+警车→3 星直升机+路障钉刺→4 星 SWAT→5 星 FBI→6 星军队坦克。消星：Pay 'n' Spray $100 全消（被盯着不能用）、吃⭐警徽贿赂星降一星、换衣服降一星、脱离视线等星闪烁消退。BUSTED 扣钱没收武器出警局，WASTED 出医院。<br>
-    <b>🎯 主线任务：</b>跟着粉色光柱走完汤米的崛起。高速贴身超车有险过奖励，手刹+转向漂移得分。<br>
-    <b>🗺️ 大地图/GPS/新操作：</b>暂停页开<b>大地图</b>看原版全图（东岛海滩狭长/西岛市中心·小哈瓦那·机场·港口，Leaf Links 高尔夫、Prawn 电影厂、星鱼岛豪宅，三座桥跨湾），点选设导航点，青线沿道路过桥引导（键盘 M）；<b>长按「🔫武器」</b>出武器轮盘滑动选择，步行自动锁定目标带血条；左下新增<b>喇叭/回头看/蹲伏/翻滚</b>（键盘 V 回头、Ctrl 蹲伏、G 翻滚），油门刹车按住上下滑动调节力度，倒车自动转镜头。开始/暂停页有<b>设置</b>：画质三档、镜头/开镜灵敏度、按钮大小/透明度、浮动摇杆、震动，全部自动记住。<b>文字提示不常驻</b>：任务说明出现几秒自动淡出，底部<b>📍胶囊</b>看目标距离、点开看说明，左上<b>💡</b>随时唤出/隐藏，设置里可改常驻/关闭。
+    <b><span data-ico="phone"></span> 横屏版：</b>画面已自动横屏，把手机<b>横过来握</b>就是电脑版宽屏视角，左手摇杆、右手油门刹车；如果画面上下反了，点屏幕顶部「换个方向」。<br>
+    <b><span data-ico="joystick"></span> 操作（和平精英模板）：</b>左摇杆<b>浮动</b>：左半屏手指落哪摇杆出现在哪，小推慢走、推满跑，拖出范围底盘跟随手指，松开回左下角待命（设置可改固定/大小/透明度）；<b>疾跑锁定</b>：往正上方推满再上推，滑到上方疾跑图标上松手即自动疾跑，点一下摇杆取消。右下大键开火/拳头，环绕跳跃（贴车跑时变「翻越」）、换武器（长按出轮盘）；<b>翻滚/蹲伏两键平时隐藏，奔跑加速时才出现</b>（加速靠摇杆推满；蹲伏点按切换，蹲伏开着时保持可见方便取消，停下后自动淡出）；持枪出现<b>开镜</b>（拉近+准星+精度升+移速降；开镜后<b>拖动右半屏自由移动瞄点</b>，上下左右都能瞄，按住开火键滑动也能移瞄点，锁定只是辅助、准星偏开即脱离）和<b>换弹</b>（弹匣/备弹，打空自动换），底部武器栏点选切换。靠近车辆/商店/产业/存档点，右侧中部出情境按钮。<b>拖动右半屏</b>转视角，<b>双击右侧</b>回正镜头，<b>点雷达</b>开大地图。开车油门/刹车/手刹/下车/喇叭顺拇指，转向可切左右键。设置里能<b>自定义键位布局</b>拖按钮摆位置。电脑：WASD 移动驾驶、<b>E</b> 上下车、<b>F/J</b> 攻击（按住连发）、<b>Q</b> 换武器、<b>T</b> 互动/支线、<b>X</b> 探窗扫射、空格手刹/跳跃、Shift 奔跑、H 喇叭、R 电台、C 视角、M 大地图。<br>
+    <b><span data-ico="pistol"></span> 武器系统：</b><b>Ammu-Nation 枪店</b>（雷达绿点）是完整军火库：近战（棒球棍/高尔夫球杆/砍刀/<b>武士刀</b>/电锯）、手枪（手枪/<b>左轮 Python</b>）、冲锋枪（Tec-9/乌兹/MP5）、步枪（鲁格/M4）、霰弹（霰弹枪/<b>连发 Spaz-12</b>）、狙击（<b>狙击步枪开镜高倍率</b>/PSG-1 连发狙）、投掷（<b>手雷/燃烧瓶</b>）、重武器（<b>火箭筒/火焰喷射器/加特林</b>），还有防弹衣、血包、组合包和按类弹药包。底部武器栏点选、长按「换武器」出轮盘、Q 轮换；腰射开火<b>自动瞄准</b>、开镜<b>自由瞄准</b>（可打车胎/远处物体，命中以准星为准），弹匣/备弹打空自动换弹、打光切回拳头。开车有冲锋枪时出现「探窗扫射」。加特林移速大降，火箭/手雷小心别炸到自己。<br>
+    <b><span data-ico="taxi"></span> 支线任务：</b>上<b>出租车</b>拉客、<b>警车</b>抓贼（撞停/打爆逃犯车）、<b>救护车</b>送伤员去医院、<b>消防车</b>灭火、<b>披萨摩托</b>送外卖——上车后点「开始支线」，每单计时、连单奖励递增，可随时结束；每类做满 5 单给永久奖励（生命/防弹上限等）。特殊车辆停在医院、警局、马里布俱乐部等门口附近。<br>
+    <b><span data-ico="package"></span> 隐藏包裹 + 特技跳跃：</b>双岛藏着 <b>50 个绿色包裹</b>，每收集 10 个奖励武器弹药；城里有 <b>9 处特技跳台</b>（黄黑斜坡），高速冲上飞跃触发慢动作，按飞行距离给特技奖金。<br>
+    <b><span data-ico="building"></span> 买产业收租：</b>共 5 处:马里布俱乐部(Vice Point)、阳光车行(小哈瓦那南)、印刷厂(小哈瓦那北)、星鱼岛豪宅(中桥)、机场机库(Escobar 机场),门口光圈显示价格，够钱按互动键买下，之后门口定时生成收入光圈领取；买下后还能接产业小任务赚钱。<br>
+    <b><span data-ico="store"></span> 抢商店：</b>持枪去<b>便利店/五金店</b>门口按「抢劫商店」，店员举手、钞票一把把蹦出来，捡完快跑——会涨通缉星，店员还可能报警或掏枪反抗。<br>
+    <b><span data-ico="shirt"></span> 换衣服：</b>服装店可换花衬衫/黑色西装/运动装/粉色西装，外观真的变；没被警察盯着时换装能<b>降一星通缉</b>。<br>
+    <b><span data-ico="bike"></span> 摩托/快艇/直升机：</b>摩托在 Ocean Drive 和阳光车行附近，按住「翘头」能翘头行驶；快艇停在东部海面/港口/星鱼岛码头，游过去上船，可环双岛航行；直升机停在东北角停机坪和西岛 Escobar 机场，「上升/下降」按钮控制高度。开车冲进海里车会报废。<br>
+    <b><span data-ico="explosion"></span> 车辆损伤：</b>撞击会变形、车门撞掉、轮胎打爆（操控变差），冒烟→起火→爆炸，爆炸会连锁伤人伤车，离远点！喷漆店/扳手可修复。<br>
+    <b><span data-ico="save"></span> 存档 + 狂暴：</b>Ocean View 酒店门口旋转光盘处存档（金钱/武器/产业/包裹/位置全保存），开始界面和暂停页可读档。城里有 <b><span data-ico="skull"></span> 狂暴任务</b>骷髅图标，拾取后限时用指定武器放倒目标数拿奖金。血包/防弹衣散布全城，医院、警局、枪店门口有固定刷新点。<br>
+    <b><span data-ico="star"></span> 六星通缉（原版机制）：</b>犯罪累积通缉点数涨星，被目击涨得多；1 星步行警棍逮捕→2 星开枪+警车→3 星直升机+路障钉刺→4 星 SWAT→5 星 FBI→6 星军队坦克。消星：Pay 'n' Spray $100 全消（被盯着不能用）、吃警徽贿赂星降一星、换衣服降一星、脱离视线等星闪烁消退。BUSTED 扣钱没收武器出警局，WASTED 出医院。<br>
+    <b><span data-ico="target"></span> 主线任务：</b>跟着粉色光柱走完汤米的崛起。高速贴身超车有险过奖励，手刹+转向漂移得分。<br>
+    <b><span data-ico="map"></span> 大地图/GPS/新操作：</b>暂停页开<b>大地图</b>看原版全图（东岛海滩狭长/西岛市中心·小哈瓦那·机场·港口，Leaf Links 高尔夫、Prawn 电影厂、星鱼岛豪宅，三座桥跨湾），点选设导航点，青线沿道路过桥引导（键盘 M）；<b>长按「武器」</b>出武器轮盘滑动选择，步行自动锁定目标带血条；左下新增<b>喇叭/回头看/蹲伏/翻滚</b>（键盘 V 回头、Ctrl 蹲伏、G 翻滚），油门刹车按住上下滑动调节力度，倒车自动转镜头。开始/暂停页有<b>设置</b>：画质三档、镜头/开镜灵敏度、按钮大小/透明度、浮动摇杆、震动，全部自动记住。<b>文字提示不常驻</b>：任务说明出现几秒自动淡出，雷达下方小胶囊看目标距离、点开看说明，左上<b><span data-ico="bulb"></span></b>随时唤出/隐藏，设置里可改常驻/关闭。
   </div>
   <div class="fineprint">1986 · Vice City 横屏版 —— 非官方同人致敬小游戏</div>
 </div>
@@ -510,21 +534,186 @@
   <div id="bigWord">Paused</div>
   <div id="endSub"></div>
   <div id="pauseStats"></div>
-  <button class="menuBtn" id="resumeBtn">▶ 继续游戏</button>
-  <button class="menuBtn alt" id="pauseLoadBtn">💾 读取存档（酒店存档点）</button>
-  <button class="menuBtn alt" id="restartBtn">↻ 重新开始</button>
+  <button class="menuBtn" id="resumeBtn"><span data-ico="play"></span> 继续游戏</button>
+  <button class="menuBtn alt" id="pauseLoadBtn"><span data-ico="save"></span> 读取存档（酒店存档点）</button>
+  <button class="menuBtn alt" id="restartBtn"><span data-ico="restart"></span> 重新开始</button>
 </div>
 
 <div class="overlay hidden" id="endOverlay">
   <div id="bigWord2" style="font-family:'Snell Roundhand','Brush Script MT','Segoe Script','PingFang SC',cursive;font-weight:400;font-size:clamp(56px,15vw,118px);font-weight:900;color:#ffb7d9;text-shadow:3px 4px 0 rgba(60,0,50,.85),0 0 42px rgba(255,46,136,.75);line-height:1">Busted!</div>
   <div id="endSub2" style="font-size:16.5px;font-weight:700;margin:10px 0 8px;text-shadow:1px 2px 5px #000;max-width:520px;line-height:1.55"></div>
-  <button class="menuBtn" id="respawnBtn">🔓 保释出狱</button>
+  <button class="menuBtn" id="respawnBtn"><span data-ico="unlock"></span> 保释出狱</button>
 </div>
 
-<button id="rotBtn" aria-label="切换横屏方向">🔄 画面反了？换个方向</button>
+<button id="rotBtn" aria-label="切换横屏方向"><span data-ico="rotate"></span> 画面反了？换个方向</button>
 <button id="fpsBtn" aria-label="帧率显示开关" title="点一下收起/展开帧率">-- FPS</button>
 </div><!-- /#stage -->
 
+<script>
+/* ===== 极简白线图标库:全游戏统一 inline SVG 线条图标 =====
+   24x24 网格、线宽 1.8、圆角端点、currentColor(按下高亮自动变色);
+   同一份路径数据供 DOM 的 ico() 与画布的 drawIco()(雷达/大地图/
+   拾取光圈)共用,保证风格一致;零外链,不用 emoji 当图标。 */
+(function(){
+"use strict";
+function C(x,y,r){return 'M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+(2*r)+
+  ' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0';}
+var ICONS={
+/* 基础操作 */
+pause:'M8 5v14M16 5v14',
+play:'M8 5l11 7-11 7z',
+sound:'M4 9v6h4l5 4V5L8 9H4zM16.5 9.5a3.6 3.6 0 0 1 0 5M19 7a7 7 0 0 1 0 10',
+mute:'M4 9v6h4l5 4V5L8 9H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
+camera:'M3 8a2 2 0 0 1 2-2h2l2-2.5h6L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'+C(12,12.5,3.4),
+video:'M3 7h12v10H3zM15 10.5l6-3.5v10l-6-3.5',
+radio:'M5 10L19 4M3 10h18v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z'+C(8,15,2.2)+'M13.5 13.2H18M13.5 16.8H18',
+bulb:'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.1 2.2h-5c0-.9-.4-1.6-1.1-2.2A6 6 0 0 1 12 3z',
+gear:'M12 2.8l1.2 2.7 2.9-1 1 2.9 3 .3-.6 3 2.5 1.7-1.8 2.4 1.8 2.4-2.5 1.7.6 3-3 .3-1 2.9-2.9-1L12 21.2l-1.2-2.7-2.9 1-1-2.9-3-.3.6-3L2 15.6l1.8-2.4L2 10.8l2.5-1.7-.6-3 3-.3 1-2.9 2.9 1z'+C(12,12,3),
+map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+rotate:'M20 12a8 8 0 1 1-2.3-5.6M20 3v4.5h-4.5',
+close:'M6 6l12 12M18 6L6 18',
+check:'M4.5 12.5l5 5L19.5 7',
+checkCircle:C(12,12,8.5)+'M8.5 12.5l2.5 2.5 4.5-5',
+restart:'M4 12a8 8 0 1 0 2.3-5.6M4 3v4.5h4.5',
+save:'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v5h8V3M8 21v-7h8v7',
+ungamepad:'M7.5 7h9A5.5 5.5 0 0 1 22 12.5c0 2.5-2 4.5-4.4 4.5-1.4 0-2.6-.6-3.4-1.6H9.8c-.8 1-2 1.6-3.4 1.6C4 17 2 15 2 12.5A5.5 5.5 0 0 1 7.5 7zM8 10v5M5.5 12.5h5'+C(16,11,1.1)+C(18.8,13.8,1.1),
+phone:'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2',
+joystick:'M12 12V6'+C(12,4.8,2.3)+'M5 21l1.5-6a3 3 0 0 1 2.9-2.2h5.2A3 3 0 0 1 17.5 15L19 21z',
+sliders:'M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1'+C(16,7,2)+C(10,12,2)+C(18,17,2),
+palette:'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3.5 3H15a2.5 2.5 0 0 0-1.8 4c.5.6.2 2-1.2 2z'+C(7.5,10.5,0.5)+C(12,7.5,0.5)+C(16.5,10.5,0.5),
+tv:'M3 6h18v12H3zM9 21h6',
+chart:'M4 20V10M10 20V4M16 20v-8M21 20H3',
+vibrate:'M9 4h6v16H9zM5 8v8M19 8v8M2.5 10v4M21.5 10v4',
+eye:'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'+C(12,12,3),
+button:C(12,12,8)+C(12,12,3),
+clock:C(12,12,8.5)+'M12 7.5V12l3 2',
+warn:'M12 4L2.8 20h18.4zM12 10v4.5'+C(12,17.2,0.4),
+star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
+heart:'M12 20.5S4 15.3 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.5-8 10.7-8 10.7z',
+shield:'M12 3l7 2.5v5.5c0 4.8-3 8.3-7 10-4-1.7-7-5.2-7-10V5.5z',
+badge:'M12 3l2.2 2.6 3.4-.4.7 3.3 3 1.7-1.6 3 1.6 3-3 1.7-.7 3.3-3.4-.4L12 23.4l-2.2-2.6-3.4.4-.7-3.3-3-1.7 1.6-3-1.6-3 3-1.7.7-3.3 3.4.4z'+C(12,12,3),
+target:C(12,12,8.5)+C(12,12,5)+C(12,12,1.2),
+compass:C(12,12,8.5)+'M15.5 8.5l-2 5-5 2 2-5z',
+pin:'M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 12 3.5 6.5 6.5 0 0 1 18.5 10C18.5 15.4 12 21 12 21z'+C(12,10,2.4),
+trophy:'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3.2 4M17 5h3a3 3 0 0 1-3.2 4M12 14v3M8.5 20.5h7M10 17h4l.7 3.5H9.3z',
+crown:'M4 18L3 8l5.5 4L12 5l3.5 7L21 8l-1 10zM4.5 21h15',
+flag:'M5 21V4c4-2 7 2 11 0v9c-4 2-7-2-11 0',
+bolt:'M13 2.5L4.5 13.5H11L9.5 21.5 19 10h-6.5z',
+money:'M3 7h18v10H3z'+C(12,12,3)+'M6 10.5h.01M18 13.5h.01',
+dollar:C(12,12,8.5)+'M12 6.5v11M15 9.2c-.6-1-1.7-1.4-3-1.4-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.2 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5',
+package:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+skull:'M12 3a8 8 0 0 1 8 8c0 3-1.6 5-4 6v3.5H8V17c-2.4-1-4-3-4-6a8 8 0 0 1 8-8z'+C(9,11.5,1.3)+C(15,11.5,1.3)+'M12 14.5v2M10 20.5v-2M14 20.5v-2',
+bandage:'M4.5 9.5l10-5 5 10-10 5z'+C(12,12,2)+'M7 9h.01M17 15h.01',
+backpack:'M7 21V9a5 5 0 0 1 10 0v12zM7 21h10M9.5 21v-6h5v6M10 5.5A2.5 2.5 0 0 1 14 5.5',
+flame:'M12 3s5.5 4.8 5.5 10a5.5 5.5 0 0 1-11 0c0-2.2 1.1-4.2 2.4-5.8.4 1.2 1.1 2 2.1 2.6C10.7 7 11.2 4.8 12 3z',
+explosion:'M12 3v4M12 17v4M3 12h4M17 12h4M5.5 5.5l2.8 2.8M15.7 15.7l2.8 2.8M18.5 5.5l-2.8 2.8M8.3 15.7l-2.8 2.8'+C(12,12,2.6),
+droplet:'M12 3.5s6 6.8 6 11a6 6 0 0 1-12 0c0-4.2 6-11 6-11z',
+wave:'M2.5 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-2 4-1.2M2.5 15c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-2 4-1.2',
+wind:'M3 8h10a3 3 0 1 0-3-3M2.5 12.5h14a3 3 0 1 1-3 3M3 17h6',
+tire:C(12,12,8.5)+C(12,12,3.5)+'M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5',
+anchor:'M12 8v12M6 14a6 6 0 0 0 12 0M4 14H2.5M4 14l1.5-2M20 14h1.5M20 14l-1.5-2'+C(12,5,2.2)+'M8.5 11h7',
+/* 动作按键 */
+fist:'M6.5 21v-7.5M6.5 13.5V8a2 2 0 0 1 4 0V6.5a2 2 0 0 1 4 0V8a2 2 0 0 1 3.5 1.6v4.9a6.5 6.5 0 0 1-6.5 6.5h-1.5M10.5 8v3.5M14.5 8v3.5M6.5 16.5c1.8 0 3-1.2 3-3',
+jump:'M12 16V5M6.5 10.5L12 5l5.5 5.5M5 20.5h14',
+arrowUp:'M12 19V5M6 11l6-6 6 6',
+arrowDown:'M12 5v14M6 13l6 6 6-6',
+chevL:'M14.5 5L8 12l6.5 7',
+chevR:'M9.5 5L16 12l-6.5 7',
+gauge:'M4 19a9 9 0 1 1 16 0M12 15l4.2-5.2'+C(12,15,1.1)+'M5.5 19h13',
+brake:'M8.5 4h7L20 8.5v7L15.5 20h-7L4 15.5v-7zM8.5 12h7',
+drift:'M20 12a8 8 0 1 1-2.3-5.6M20 3v4.5h-4.5M8.5 15.5c1.5-2 5.5-2 7 0',
+aim:C(12,12,6.5)+'M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4'+C(12,12,0.6),
+reload:'M20 12a8 8 0 1 1-2.3-5.6M20 3v4.5h-4.5',
+horn:'M4 10v4h3l7 5V5l-7 5H4zM17.5 9.5a3.8 3.8 0 0 1 0 5M20 7a7.5 7.5 0 0 1 0 10',
+crouch:C(15.5,4.8,2.2)+'M13.5 8L9 12l3 3-1 6M9 12l-4.5 2L3 20M12 15l4.5 1.5L19 20',
+roll:C(17.5,6,2.2)+'M15 9.5A7 7 0 1 0 18 16M18 16l-4.5-.5M18 16l-.5-4.5',
+run:C(15,4.5,2.2)+'M13 8l-3.5 4 3 3-1 6M9.5 12L5 14l-1.5 5M12.5 15l4 2 1 4M11 9.5L15 12l3.5-.5',
+stand:C(12,4.8,2.4)+'M12 8v6M8 11h8M12 14l-3 7M12 14l3 7',
+exit:'M14 4H7a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 7 20h7M10 12h10M16.5 8l4 4-4 4',
+door:'M6 21V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 16 5v16M4 21h14'+C(13,12,0.7),
+/* 载具 */
+car:'M4.5 16l1.6-6A2.5 2.5 0 0 1 8.5 8.2h7A2.5 2.5 0 0 1 17.9 10l1.6 6M3.5 16h17v3.5h-2.5M3.5 19.5h2.5M8.2 19.5h7.6'+C(8.2,17.8,1.9)+C(15.8,17.8,1.9)+'M6.8 12.5h10.4',
+taxi:'M4.5 16l1.6-6A2.5 2.5 0 0 1 8.5 8.2h7A2.5 2.5 0 0 1 17.9 10l1.6 6M3.5 16h17v3.5h-2.5M3.5 19.5h2.5M8.2 19.5h7.6'+C(8.2,17.8,1.9)+C(15.8,17.8,1.9)+'M9.5 5.5h5v2.7h-5z',
+policeCar:'M4.5 16l1.6-6A2.5 2.5 0 0 1 8.5 8.2h7A2.5 2.5 0 0 1 17.9 10l1.6 6M3.5 16h17v3.5h-2.5M3.5 19.5h2.5M8.2 19.5h7.6'+C(8.2,17.8,1.9)+C(15.8,17.8,1.9)+'M10 5.5h4M12 3.8v1.7',
+ambulance:'M3 17V7h11v10M14 10h4l3 3.5V17M3 17h2M9.5 17h6M17.8 17H21'+C(7.2,17.5,2)+C(16,17.5,2)+'M8.5 9.5v5M6 12h5',
+fireTruck:'M3 17V8h10v9M13 11h4l4 3.5V17M3 17h2M9.5 17h6M17.8 17H21'+C(7.2,17.5,2)+C(16,17.5,2)+'M5.5 5.5L12 8M8 8V5.5',
+bike:C(6,16.5,3.6)+C(18,16.5,3.6)+'M6 16.5L10 9h4.5L18 16.5M10 9L8.5 6H6M14.5 9L13 6h3',
+boat:'M4 15h16l-2.2 4.5H7L4 15zM12 15V6M12 6l5 6H12M12 9L8.5 13H12',
+heli:'M3 5h18M12 5v3M6 15a6 4.5 0 0 1 12 0H6zM18 13l3.5-2M8 19.5h9M10 15l-1 4.5M15 15l1 4.5',
+plane:'M3 12l18-7-5.5 14-3.8-5.2L7 16l1.2-3.4zM11.7 13.8L21 5',
+ramp:'M3 20L21 8v12zM3 20h18',
+/* 地点 / 产业 / 商店 */
+shirt:'M9 4L4 7.5 6.5 11 8.5 9.8V20h7V9.8l2 1.2L20 7.5 15 4a3.2 3.2 0 0 1-6 0z',
+tie:'M10 3.5h4l-1 3.5 2 9-3 4.5L9 16l2-9z',
+flower:C(12,12,2.2)+'M12 4.5a2.6 2.6 0 0 1 0 5.2 2.6 2.6 0 0 1 0-5.2M19.5 12a2.6 2.6 0 0 1-5.2 0 2.6 2.6 0 0 1 5.2 0M12 19.5a2.6 2.6 0 0 1 0-5.2 2.6 2.6 0 0 1 0 5.2M4.5 12a2.6 2.6 0 0 1 5.2 0 2.6 2.6 0 0 1-5.2 0',
+store:'M5 10v10h14V10M4 10l1.2-5h13.6L20 10a2.8 2.8 0 0 1-5.3 1.2A2.8 2.8 0 0 1 9.3 11.2 2.8 2.8 0 0 1 4 10zM9.5 20v-5h5v5',
+wrench:'M14.5 6.5a4.2 4.2 0 0 1 5.6-4L17 5.6l1.2 3 3.1.6a4.2 4.2 0 0 1-5.4 3.4L8 20.5a2 2 0 0 1-2.8-2.8l7.9-7.9a4.2 4.2 0 0 1 1.4-3.3z',
+hammer:'M13 4l7 7-2.5 2.5-7-7zM11.5 8.5L4 16a2 2 0 1 0 2.8 2.8l7.5-7.5',
+building:'M6 21V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 16 5v16M4 21h16M9.5 8h2M13 8h.01M9.5 12h2M13 12h.01M10.5 21v-4h3v4',
+house:'M4 11l8-7 8 7M6.5 9.5V20h11V9.5M10 20v-5h4v5',
+printer:'M7 8V3.5h10V8M7 17H4.5V8.5h15V17H17M7 14h10v6.5H7z'+C(17.5,11,0.5),
+palm:'M12 21c0-5 .5-9 2-12.5M14 8.5C12 6 9 5 6 6c2.5.3 4.5 1.3 6 3M14 8.5c.5-3 2.5-5 5.5-5.5-1 2.3-2.8 4-5.5 5.5M14 8.5c2.5-1.5 5-1.5 7 .5-2.3.8-4.8.5-7-.5M14 8.5C13 5.8 11 4.3 8 4.3c1.8 1.8 3.8 3 6 4.2M5 21h14',
+disco:C(12,13.5,7)+'M12 6.5V3M5.5 10.5h13M5.5 16.5h13M9 7.2a10 10 0 0 0 0 12.6M15 7.2a10 10 0 0 1 0 12.6',
+spray:'M10 8h4v12a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 10 20zM10 8V5.5h4V8M14 5.5h3M18.5 4l1.5-1M19 7.5h2M18.5 11l1.5 1',
+hospital:'M5 21V5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 5v16M3.5 21h17M12 7.5v7M8.5 11h7',
+pizza:'M4 5c5.5-2 10.5-2 16 0L12 20zM6.5 8.5c3.8-1.3 7.2-1.3 11 0'+C(10,10.5,1.1)+C(14,13,1.1),
+/* 武器 22 件 */
+bat:'M4.5 19.5c-1-1-1-2.6.1-3.7L14 6.3c1.9-1.9 4.9-1.4 5.8.5.8 1.9-.2 4.2-2.1 5.2l-9.5 7.4c-1.1 1.1-2.7 1.1-3.7.1zM7 15.5l2.5 2.5',
+golf:'M16.5 3.5L9 16M9 16h6.5a2.5 2.5 0 0 1-2.5 4H9a2.5 2.5 0 0 1-2.5-2.5L9 16z'+C(19,19.5,1.6),
+machete:'M4 20l3.5-3.5M7.5 16.5C6 11 8.5 5.5 15 3.5c.5 6-2 11-7.5 13zM7.5 16.5l2 2',
+katana:'M3.5 20.5L7 17M8.5 18.5l-3-3M9 15C12 9.5 16 5.5 21 3.5c-.8 5.5-4 10.5-9.5 13.5M7 17l2.5-2.5',
+chainsaw:'M3 15.5h9v5H6a3 3 0 0 1-3-3zM12 16.5h8.5l.5 2-9 1M5.5 15.5v-3h5M8 12.5V9.5h4'+C(7.5,18,1.2),
+pistol:'M2.5 7.5H17v3.8h-5.2l1.3 8.2H9.2L7.7 11.3H2.5zM17 7.5h4.5v3.8H17M11.8 11.3v2.6',
+revolver:'M2.5 7.5H18v3.8h-4.5l1.2 8.2H10.8L9.4 11.3H2.5zM18 7.5h3.5v3.8H18'+C(11.5,11.3,2.7),
+tec9:'M2.5 8.5h13v3.5H10l.6 8H7L6.4 12H2.5zM15.5 8.5h5v3.5h-5M5 8.5V6h6v2.5',
+uzi:'M3 9h12v3.5H9.5l.8 7H6.8L6 12.5H3zM15 9h4.5v3.5H15M3 9V6.5h7V9M18 12.5l2.5 3',
+mp5:'M2 10h3l2-2.5h9L18.5 10H22v3h-6.5l.8 6.5h-3.6L11.8 13H6.5l-1 4H3l.8-4H2zM9 7.5V5.5h5v2',
+ruger:'M2 11.5l5-1L9 8h10.5l2.5 1.2V12H13l.7 5.5h-3.4L9.5 12H5l-.7 3.5H2.2zM19.5 8V6h2v2.5',
+m4:'M2 10.5h4l1.5-2h8L18 10.5h4v3h-6l.8 6h-3.6L12.4 13.5H7l-1.2 4H3.2l1-4H2zM8 8.5V6h7v2.5M18 13.5l1.5 3',
+shotgun:'M2 10.5l6-1.5L10 7.5h11.5v3.5H13l.6 5h-3.4L9.4 11H5l-.8 3.5H2zM10 12.8h8',
+spaz:'M2 10l5.5-1.5L9.5 6.5h12v4.5H13.5l.6 5h-3.6L9.7 11H5l-.8 3.5H2zM11 8.8h.01M14 8.8h.01M17 8.8h.01M19.5 8.8h.01',
+sniper:'M2 12l5-1.2L9 9h12.5v3H13l.7 5.5h-3.4L9.5 12H5l-.8 3.5H2zM11 9V6.8h6V9M13 6.8V5.5h3v1.3M16 12l2.5 6M13.5 12l-1 6',
+psg1:'M2 11l5-1.2L9 8h12.5v3.5H13.5l.7 5.5h-3.6L9.8 11.5H5L4.2 15H2zM11 8V5.8h6V8M17 11.5l2 4',
+grenade:'M12 8.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM9.5 8.5V6h5v2.5M14.5 6l3-2.5'+C(18.5,3.8,1.6)+'M8 12.5c2.5 1.2 5.5 1.2 8 0M8 16.5c2.5 1.2 5.5 1.2 8 0',
+molotov:'M10 21h4.5l.7-8-2-3V6.5h-2.5V10l-2 3zM9.5 16.5h5.3M12 6.5c-1.5-1.8.5-3 0-4.5 1.8 1.2 2.5 3 1.2 4.5',
+rpg:'M3 17.5L14.5 6M14.5 6l6.5-2.5L19 10.5M8 12.5l3.5 3.5M6.5 14l4 4M10.5 10l2.5 2.5',
+flamethrower:'M4 20v-7a4 4 0 0 1 8 0v7zM8 13V9.5M12 14.5l6-2.5M18 12c1.8-.5 3 .5 3.5 2-1.5.8-3 .5-3.5-2z',
+minigun:'M3 9h9v7H7l-1.5 4.5H3L4 16H3zM12 10.5h9.5M12 13h9.5M12 15.5h9.5M6 9V6.5h5V9',
+ammo:'M5 20V9l3-4h3l1.5 4M13 20V9l3-4h3l1.5 4M3.5 20h17',
+/* 支线 / 杂项 */
+cop:C(12,8,3.2)+'M5.5 20.5a6.5 6.5 0 0 1 13 0M9.5 4.5h5l-.8-2h-3.4z' 
+};
+window.ICO_PATHS=ICONS;
+window.ico=function(name,fill){
+  var d=ICONS[name]||ICONS.target;
+  return '<svg class="ico" viewBox="0 0 24 24" fill="'+
+    (fill?'currentColor':'none')+'" stroke="currentColor" '+
+    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '+
+    'aria-hidden="true"><path d="'+d+'"/></svg>';
+};
+var _pathCache={};
+window.drawIco=function(g,name,x,y,size,color,lw,fill){
+  var d=ICONS[name]||ICONS.target;
+  g.save();
+  g.translate(x-size/2,y-size/2);
+  g.scale(size/24,size/24);
+  g.strokeStyle=color||'#fff';
+  g.lineWidth=(lw||2)*24/size;
+  g.lineCap='round';g.lineJoin='round';
+  g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=3*24/size;
+  var p=_pathCache[name];
+  if(!p&&window.Path2D){p=new Path2D(d);_pathCache[name]=p;}
+  if(p){if(fill){g.fillStyle=color||'#fff';g.fill(p);}g.stroke(p);}
+  else{g.beginPath();g.arc(12,12,4,0,7);g.stroke();}
+  g.restore();
+};
+/* 静态 HTML 图标水合:data-ico 占位换成白线 SVG */
+var els=document.querySelectorAll('[data-ico]');
+for(var i=0;i<els.length;i++)
+  els[i].innerHTML=window.ico(els[i].getAttribute('data-ico'),
+    els[i].hasAttribute('data-ico-fill'));
+})();
+</script>
 <script>
 /* ===== 独立浏览器启动守卫(单文件 / 微信 WebView / Safari / Chrome) =====
    1) 初始化任何一步失败都有可见提示,不再静默卡在标题页;
@@ -1059,22 +1248,22 @@ function eastCoastX(z){
   return 220;
 }
 var PLACES={
-  ammu:{x:88,z:282,name:'Ammu-Nation 枪店',icon:'🔫'},
-  clothing:{x:88,z:22,name:'THREADS 服装店',icon:'👔'},
-  save:{x:158,z:300,name:'Ocean View 酒店存档点',icon:'💾'},
-  store1:{x:88,z:-202,name:'24/7 便利店',icon:'🏪'},
-  store2:{x:-647,z:118,name:'五金店',icon:'🔨'}
+  ammu:{x:88,z:282,name:'Ammu-Nation 枪店',icon:'pistol'},
+  clothing:{x:88,z:22,name:'THREADS 服装店',icon:'shirt'},
+  save:{x:158,z:300,name:'Ocean View 酒店存档点',icon:'save'},
+  store1:{x:88,z:-202,name:'24/7 便利店',icon:'store'},
+  store2:{x:-647,z:118,name:'五金店',icon:'hammer'}
 };
 var PROPERTIES=[
-  {id:'malibu',name:'马里布俱乐部',icon:'🪩',x:82,z:-278,price:2000,rate:220,
+  {id:'malibu',name:'马里布俱乐部',icon:'disco',x:82,z:-278,price:2000,rate:220,
    jobText:'给俱乐部送一箱香槟'},
-  {id:'sunshine',name:'阳光车行',icon:'🚗',x:-425,z:142,price:3000,rate:320,
+  {id:'sunshine',name:'阳光车行',icon:'car',x:-425,z:142,price:3000,rate:320,
    jobText:'把客户的车开回来'},
-  {id:'print',name:'印刷厂',icon:'🖨️',x:-425,z:62,price:2500,rate:280,
+  {id:'print',name:'印刷厂',icon:'printer',x:-425,z:62,price:2500,rate:280,
    jobText:'去收一笔印刷款'},
-  {id:'starfish',name:'星鱼岛豪宅',icon:'🏝️',x:-140,z:88,price:8000,rate:650,
+  {id:'starfish',name:'星鱼岛豪宅',icon:'palm',x:-140,z:88,price:8000,rate:650,
    jobText:'给豪宅送一箱香槟'},
-  {id:'hangar',name:'机场机库',icon:'✈️',x:-524,z:262,price:5000,rate:450,
+  {id:'hangar',name:'机场机库',icon:'plane',x:-524,z:262,price:5000,rate:450,
    jobText:'去机场接一单货'}
 ];
 var PACKAGE_SPOTS=[
@@ -2717,8 +2906,9 @@ function pickupSprite(kind){
         g.shadowBlur=0;g.strokeStyle='#fff3b0';g.lineWidth=3;g.stroke();
       });
     }else{
-      var emoji={cash:'💵',health:'❤️',armor:'🛡️',wrench:'🔧',
-        package:'📦',rampage:'💀',weapon:'🔫'}[kind];
+      var iconName={cash:'money',health:'heart',armor:'shield',
+        wrench:'wrench',package:'package',rampage:'skull',
+        weapon:'pistol'}[kind];
       var glow={cash:'rgba(125,255,138,.85)',health:'rgba(255,95,109,.85)',
         armor:'rgba(79,195,255,.85)',wrench:'rgba(255,216,61,.85)',
         package:'rgba(46,255,120,.95)',rampage:'rgba(255,46,77,.95)',
@@ -2727,8 +2917,7 @@ function pickupSprite(kind){
         var gr=g.createRadialGradient(64,64,6,64,64,62);
         gr.addColorStop(0,glow);gr.addColorStop(1,'rgba(0,0,0,0)');
         g.fillStyle=gr;g.fillRect(0,0,128,128);
-        g.font='62px sans-serif';g.textAlign='center';g.textBaseline='middle';
-        g.fillText(emoji,64,68);
+        drawIco(g,iconName,64,64,66,'#fff',3.4);
       });
     }
   }
@@ -2806,102 +2995,102 @@ var WEAPON_ORDER=['fist','bat','golf','machete','katana','chainsaw',
   'pistol','python','tec9','uzi','mp5','ruger','m4','shotgun','spaz',
   'sniper','psg1','grenade','molotov','rpg','flame','minigun'];
 var WEAPON_CATS=[
-  {id:'melee',name:'🥊 近战武器'},{id:'pistol',name:'🔫 手枪'},
-  {id:'smg',name:'💨 冲锋枪'},{id:'rifle',name:'🪖 步枪'},
-  {id:'shotgun',name:'🎆 霰弹枪'},{id:'sniper',name:'🔭 狙击步枪'},
-  {id:'throw',name:'💣 投掷武器'},{id:'heavy',name:'🚀 重武器'}];
+  {id:'melee',name:'近战武器',icon:'fist'},{id:'pistol',name:'手枪',icon:'pistol'},
+  {id:'smg',name:'冲锋枪',icon:'uzi'},{id:'rifle',name:'步枪',icon:'m4'},
+  {id:'shotgun',name:'霰弹枪',icon:'shotgun'},{id:'sniper',name:'狙击步枪',icon:'sniper'},
+  {id:'throw',name:'投掷武器',icon:'grenade'},{id:'heavy',name:'重武器',icon:'rpg'}];
 var WEAPONS={
-  fist:{name:'拳头',icon:'👊',cat:'melee',cd:0.34,range:2.7,dmg:1,melee:true,
+  fist:{name:'拳头',icon:'fist',cat:'melee',cd:0.34,range:2.7,dmg:1,melee:true,
     barD:.18,barR:.5,desc:'汤米的拳头'},
-  bat:{name:'棒球棍',icon:'🏏',cat:'melee',cd:0.42,range:3.3,dmg:2,melee:true,
+  bat:{name:'棒球棍',icon:'bat',cat:'melee',cd:0.42,range:3.3,dmg:2,melee:true,
     price:100,barD:.36,barR:.42,desc:'街头经典,两棍放倒'},
-  golf:{name:'高尔夫球杆',icon:'⛳',cat:'melee',cd:0.36,range:3.6,dmg:2,melee:true,
+  golf:{name:'高尔夫球杆',icon:'golf',cat:'melee',cd:0.36,range:3.6,dmg:2,melee:true,
     price:150,sfx:'club',barD:.36,barR:.52,desc:'挥速快、够得远'},
-  machete:{name:'砍刀',icon:'🔪',cat:'melee',cd:0.40,range:3.2,dmg:3,melee:true,
+  machete:{name:'砍刀',icon:'machete',cat:'melee',cd:0.40,range:3.2,dmg:3,melee:true,
     price:250,sfx:'slash',barD:.55,barR:.46,desc:'一刀见血,两刀放倒警察'},
-  katana:{name:'武士刀',icon:'⚔️',cat:'melee',cd:0.46,range:3.7,dmg:5,melee:true,
+  katana:{name:'武士刀',icon:'katana',cat:'melee',cd:0.46,range:3.7,dmg:5,melee:true,
     price:600,sfx:'slash',carDmg:9,barD:.92,barR:.4,desc:'一刀放倒,近战之王'},
-  chainsaw:{name:'电锯',icon:'🪚',cat:'melee',cd:0.13,range:2.9,dmg:1,melee:true,
+  chainsaw:{name:'电锯',icon:'chainsaw',cat:'melee',cd:0.13,range:2.9,dmg:1,melee:true,
     auto:true,price:900,sfx:'chainsaw',carDmg:5,barD:.7,barR:.95,
     desc:'按住不放,锯谁谁倒'},
-  pistol:{name:'手枪',icon:'🔫',cat:'pistol',cd:0.30,range:58,dmg:2,price:300,
+  pistol:{name:'手枪',icon:'pistol',cat:'pistol',cd:0.30,range:58,dmg:2,price:300,
     startAmmo:48,spread:0.018,sfx:'gun',mag:12,reload:1.05,kick:.13,vib:13,
     carDmg:14,barD:.34,barR:.5,desc:'Colt .45,入行第一把枪'},
-  python:{name:'左轮 Python',icon:'🐍',cat:'pistol',cd:0.72,range:72,dmg:5,
+  python:{name:'左轮 Python',icon:'revolver',cat:'pistol',cd:0.72,range:72,dmg:5,
     price:800,startAmmo:36,spread:0.008,sfx:'python',mag:6,reload:2.2,
     kick:.34,vib:30,carDmg:36,aimSector:.9,barD:.88,barR:.22,
     desc:'一枪放倒,后坐够劲'},
-  tec9:{name:'Tec-9',icon:'⚡',cat:'smg',cd:0.07,range:46,dmg:1,auto:true,
+  tec9:{name:'Tec-9',icon:'tec9',cat:'smg',cd:0.07,range:46,dmg:1,auto:true,
     price:700,startAmmo:200,spread:0.062,sfx:'tec9',mag:36,reload:1.6,
     kick:.06,vib:6,carDmg:7,barD:.3,barR:.92,desc:'便宜泼水,散布感人'},
-  uzi:{name:'乌兹',icon:'💥',cat:'smg',cd:0.085,range:50,dmg:1,auto:true,price:900,
+  uzi:{name:'乌兹',icon:'uzi',cat:'smg',cd:0.085,range:50,dmg:1,auto:true,price:900,
     startAmmo:150,spread:0.045,sfx:'uzi',mag:32,reload:1.55,kick:.07,vib:7,
     carDmg:7,barD:.34,barR:.86,desc:'探窗扫射老搭档'},
-  mp5:{name:'MP5',icon:'🎯',cat:'smg',cd:0.11,range:62,dmg:2,auto:true,price:1600,
+  mp5:{name:'MP5',icon:'mp5',cat:'smg',cd:0.11,range:62,dmg:2,auto:true,price:1600,
     startAmmo:180,spread:0.022,sfx:'mp5',mag:30,reload:1.8,kick:.09,vib:9,
     carDmg:11,barD:.52,barR:.78,desc:'又准又狠,冲锋枪天花板'},
-  ruger:{name:'鲁格步枪',icon:'🌾',cat:'rifle',cd:0.34,range:98,dmg:3,price:1800,
+  ruger:{name:'鲁格步枪',icon:'ruger',cat:'rifle',cd:0.34,range:98,dmg:3,price:1800,
     startAmmo:60,spread:0.006,sfx:'ruger',mag:15,reload:2.0,kick:.2,vib:18,
     carDmg:24,adsZoom:1.7,aimSector:.6,barD:.62,barR:.44,
     desc:'半自动点射,中远距离稳准狠'},
-  m4:{name:'M4 卡宾枪',icon:'🪖',cat:'rifle',cd:0.095,range:86,dmg:2,auto:true,
+  m4:{name:'M4 卡宾枪',icon:'m4',cat:'rifle',cd:0.095,range:86,dmg:2,auto:true,
     price:2600,startAmmo:240,spread:0.028,sfx:'m4',mag:30,reload:2.1,
     kick:.11,vib:10,carDmg:12,adsZoom:1.45,aimSector:.8,barD:.58,barR:.84,
     desc:'全自动步枪,火力压制'},
-  shotgun:{name:'霰弹枪',icon:'🎆',cat:'shotgun',cd:0.85,range:30,dmg:1,pellets:6,
+  shotgun:{name:'霰弹枪',icon:'shotgun',cat:'shotgun',cd:0.85,range:30,dmg:1,pellets:6,
     price:900,startAmmo:30,spread:0.11,sfx:'shotgun',mag:6,reload:1.95,
     kick:.3,vib:26,carDmg:5,barD:.8,barR:.2,desc:'近距离一喷一片'},
-  spaz:{name:'连发霰弹 Spaz-12',icon:'🌋',cat:'shotgun',cd:0.38,range:32,dmg:1,
+  spaz:{name:'连发霰弹 Spaz-12',icon:'spaz',cat:'shotgun',cd:0.38,range:32,dmg:1,
     pellets:7,auto:true,price:2200,startAmmo:48,spread:0.12,sfx:'spaz',mag:8,
     reload:2.6,kick:.32,vib:28,carDmg:5,barD:.88,barR:.48,
     desc:'按住连喷,近战清场'},
-  sniper:{name:'狙击步枪',icon:'🔭',cat:'sniper',cd:1.5,range:230,dmg:12,price:3500,
+  sniper:{name:'狙击步枪',icon:'sniper',cat:'sniper',cd:1.5,range:230,dmg:12,price:3500,
     startAmmo:25,spread:0.001,sfx:'sniper',mag:5,reload:2.8,kick:.45,vib:36,
     carDmg:65,adsZoom:3.4,aimSector:.32,pierce:true,moveSlow:.85,
     barD:1,barR:.1,desc:'开镜高倍率,一枪穿俩'},
-  psg1:{name:'PSG-1 连发狙',icon:'👁️',cat:'sniper',cd:0.55,range:205,dmg:7,
+  psg1:{name:'PSG-1 连发狙',icon:'psg1',cat:'sniper',cd:0.55,range:205,dmg:7,
     auto:true,price:5200,startAmmo:40,spread:0.002,sfx:'psg1',mag:10,reload:2.6,
     kick:.3,vib:24,carDmg:45,adsZoom:2.7,aimSector:.36,pierce:true,moveSlow:.85,
     barD:.92,barR:.34,desc:'半自动狙击,连点收割'},
-  grenade:{name:'手雷',icon:'💣',cat:'throw',cd:0.9,range:34,dmg:6,price:500,
+  grenade:{name:'手雷',icon:'grenade',cat:'throw',cd:0.9,range:34,dmg:6,price:500,
     startAmmo:6,mag:6,reload:0.8,sfx:'throw',throw:'grenade',kick:.08,vib:12,
     barD:.85,barR:.24,desc:'抛物线投掷,范围爆炸'},
-  molotov:{name:'燃烧瓶',icon:'🍾',cat:'throw',cd:0.9,range:30,dmg:3,price:400,
+  molotov:{name:'燃烧瓶',icon:'molotov',cat:'throw',cd:0.9,range:30,dmg:3,price:400,
     startAmmo:6,mag:6,reload:0.8,sfx:'throw',throw:'molotov',kick:.08,vib:12,
     barD:.62,barR:.24,desc:'落地成火海,持续烧伤'},
-  rpg:{name:'火箭筒',icon:'🚀',cat:'heavy',cd:1.1,range:170,dmg:10,price:8000,
+  rpg:{name:'火箭筒',icon:'rpg',cat:'heavy',cd:1.1,range:170,dmg:10,price:8000,
     startAmmo:4,mag:1,reload:2.8,sfx:'rpg',proj:'rocket',kick:.4,vib:42,
     moveSlow:.75,aimSector:.7,barD:1,barR:.14,desc:'一发入魂,车辆克星'},
-  flame:{name:'火焰喷射器',icon:'🔥',cat:'heavy',cd:0.16,range:14.5,dmg:1,auto:true,
+  flame:{name:'火焰喷射器',icon:'flamethrower',cat:'heavy',cd:0.16,range:14.5,dmg:1,auto:true,
     price:6500,startAmmo:120,mag:120,reload:2.0,sfx:'flame',flame:true,
     kick:.05,vib:8,moveSlow:.8,barD:.74,barR:.8,desc:'锥形火舌,点燃一切'},
-  minigun:{name:'加特林 Minigun',icon:'🌪️',cat:'heavy',cd:0.035,range:76,dmg:2,
+  minigun:{name:'加特林 Minigun',icon:'minigun',cat:'heavy',cd:0.035,range:76,dmg:2,
     auto:true,price:15000,startAmmo:400,spread:0.05,sfx:'minigun',mag:200,
     reload:3.5,kick:.16,vib:5,carDmg:6,moveSlow:.45,tireChance:.03,
     barD:.9,barR:1,desc:'极高射速,移速大降,最贵最爽'}
 };
 /* 按类弹药包:给该类已拥有的每件武器补弹 */
 var AMMO_PACKS=[
-  {cat:'pistol',label:'🧰 手枪弹药包',price:100,amt:{pistol:48,python:24}},
-  {cat:'smg',label:'🧰 冲锋枪弹药包',price:160,amt:{tec9:200,uzi:150,mp5:150}},
-  {cat:'rifle',label:'🧰 步枪弹药包',price:220,amt:{ruger:45,m4:180}},
-  {cat:'shotgun',label:'🧰 霰弹包',price:150,amt:{shotgun:30,spaz:32}},
-  {cat:'sniper',label:'🧰 狙击弹药包',price:300,amt:{sniper:15,psg1:20}},
-  {cat:'throw',label:'🧰 投掷补给包',price:350,amt:{grenade:4,molotov:4}},
-  {cat:'heavy',label:'🧰 重武器弹药包',price:600,amt:{rpg:3,flame:120,minigun:300}}
+  {cat:'pistol',label:'手枪弹药包',price:100,amt:{pistol:48,python:24}},
+  {cat:'smg',label:'冲锋枪弹药包',price:160,amt:{tec9:200,uzi:150,mp5:150}},
+  {cat:'rifle',label:'步枪弹药包',price:220,amt:{ruger:45,m4:180}},
+  {cat:'shotgun',label:'霰弹包',price:150,amt:{shotgun:30,spaz:32}},
+  {cat:'sniper',label:'狙击弹药包',price:300,amt:{sniper:15,psg1:20}},
+  {cat:'throw',label:'投掷补给包',price:350,amt:{grenade:4,molotov:4}},
+  {cat:'heavy',label:'重武器弹药包',price:600,amt:{rpg:3,flame:120,minigun:300}}
 ];
 var OUTFITS={
-  hawaiian:{name:'花衬衫',icon:'🌺',price:0,pants:0x3a5a8c},
-  suit:{name:'黑色西装',icon:'🕴️',price:200,shirt:0x23232e,arm:0x23232e,pants:0x17171f},
-  sport:{name:'运动装',icon:'🏃',price:100,shirt:0x0e8a8a,arm:0x0e8a8a,pants:0xd94f4f},
-  pink:{name:'粉色西装',icon:'🦩',price:300,shirt:0xff8fb8,arm:0xff8fb8,pants:0xf5f0e6}
+  hawaiian:{name:'花衬衫',icon:'flower',price:0,pants:0x3a5a8c},
+  suit:{name:'黑色西装',icon:'tie',price:200,shirt:0x23232e,arm:0x23232e,pants:0x17171f},
+  sport:{name:'运动装',icon:'run',price:100,shirt:0x0e8a8a,arm:0x0e8a8a,pants:0xd94f4f},
+  pink:{name:'粉色西装',icon:'shirt',price:300,shirt:0xff8fb8,arm:0xff8fb8,pants:0xf5f0e6}
 };
 var SIDE_DEF={
-  taxi:{name:'出租车拉客',icon:'🚕'},
-  police:{name:'警车抓贼',icon:'🚔'},
-  ambulance:{name:'救护车救援',icon:'🚑'},
-  fire:{name:'消防车灭火',icon:'🚒'},
-  pizza:{name:'披萨外卖',icon:'🍕'}
+  taxi:{name:'出租车拉客',icon:'taxi'},
+  police:{name:'警车抓贼',icon:'policeCar'},
+  ambulance:{name:'救护车救援',icon:'ambulance'},
+  fire:{name:'消防车灭火',icon:'fireTruck'},
+  pizza:{name:'披萨外卖',icon:'pizza'}
 };
 var doorProps=[],placeMarkers={},saveDisc=null,beacon2=null,beacon2Mat=null;
 function makeRingMarker(x,z,color,r){
@@ -3063,8 +3252,8 @@ function totalAmmo(id){
 }
 function weaponLabel(){
   var w=curWeapon(),id=G.weapons.cur;
-  if(w.melee)return w.icon+' '+w.name;
-  return w.icon+' '+w.name+' · '+ensureMag(id)+'/'+(G.weapons.ammo[id]||0);
+  if(w.melee)return ico(w.icon)+' '+w.name;
+  return ico(w.icon)+' '+w.name+' · '+ensureMag(id)+'/'+(G.weapons.ammo[id]||0);
 }
 function giveWeapon(id,ammo,equip){
   G.weapons.owned[id]=true;
@@ -3111,7 +3300,7 @@ function switchWeapon(){
   if(owned.length<2){hint('只有拳头——去 Ammu-Nation 枪店买武器');return;}
   var i=owned.indexOf(G.weapons.cur);
   equipWeapon(owned[(i+1)%owned.length]);
-  toast(curWeapon().icon+' '+curWeapon().name,
+  toast(ico(curWeapon().icon)+' '+curWeapon().name,
     curWeapon().melee?'近战武器':
     '弹匣 '+ensureMag(G.weapons.cur)+'/备弹 '+(G.weapons.ammo[G.weapons.cur]||0));
 }
@@ -3270,10 +3459,10 @@ function shootWeapon(driveBy){
   var W=G.weapons,id=G.weapons.cur,w=curWeapon();
   if(w.melee||W.cd>0||W.reloadT>0)return false;
   if(ensureMag(id)<=0){
-    if((W.ammo[id]||0)>0){startReload();hint('↻ 换弹中…');}
+    if((W.ammo[id]||0)>0){startReload();hint(ico('reload')+' 换弹中…');}
     else{
       W.cur='fist';if(G.ads)setAds(false);
-      toast('🔫 没弹药了','自动切回拳头,去枪店补弹');
+      toast(ico('pistol')+' 没弹药了','自动切回拳头,去枪店补弹');
       syncWeaponMesh();syncButtons();updateHUD();
     }
     return false;
@@ -3349,7 +3538,7 @@ function shootWeapon(driveBy){
     setTimeout(function(){
       if(G&&G.weapons.cur===id&&totalAmmo(id)<=0){
         G.weapons.cur='fist';if(G.ads)setAds(false);
-        toast('🔫 弹药打光了','自动切回拳头');
+        toast(ico('pistol')+' 弹药打光了','自动切回拳头');
         syncWeaponMesh();syncButtons();updateHUD();
       }
     },260);
@@ -3399,7 +3588,7 @@ function hitscan(ox,oz,a,w,pitch,freeAim){
             Math.random()<(w.tireChance!==undefined?w.tireChance:0.16))&&!c.tireFlat&&c.type!=='tank'&&
            c.type!=='boat'&&c.type!=='heli'){
           c.tireFlat=true;c.tireBlown=Math.max(c.tireBlown,999);
-          popup(c.x,c.z,'🛞 轮胎打爆了!','#ffe45e');
+          popup(c.x,c.z,ico('tire')+' 轮胎打爆了!','#ffe45e');
           squashTire(c);
         }
         if(isLawType(c))commitCrime(150,'枪击执法车辆！',{cdKey:'shootLaw',cd:4});
@@ -3469,7 +3658,7 @@ function specialAttack(driveBy){
     setTimeout(function(){
       if(G&&G.weapons.cur===id&&totalAmmo(id)<=0){
         G.weapons.cur='fist';if(G.ads)setAds(false);
-        toast('🔫 弹药打光了','自动切回拳头');
+        toast(ico('pistol')+' 弹药打光了','自动切回拳头');
         syncWeaponMesh();syncButtons();updateHUD();
       }
     },260);
@@ -3574,7 +3763,7 @@ function explodeAt(x,z,radius,power){
   });
   if(pd0<radius){
     hurtPlayer((1-pd0/radius)*46*(G.fireproof?0.4:1));
-    popup(G.player.x,G.player.z,'💥 爆炸冲击!','#ff8fa3');
+    popup(G.player.x,G.player.z,ico('explosion')+' 爆炸冲击!','#ff8fa3');
   }
   commitCrime(150,'爆炸袭击！',{cdKey:'blast',cd:4});
   updateHUD();
@@ -3615,7 +3804,7 @@ function updateFireZones(dt){
       });
       if(dist(G.player.x,G.player.z,zn.x,zn.z)<zn.r){
         hurtPlayer(6*(G.fireproof?0.3:1));
-        popup(G.player.x,G.player.z,'🔥 烧着了!','#ff8fa3');
+        popup(G.player.x,G.player.z,ico('flame')+' 烧着了!','#ff8fa3');
       }
     }
   }
@@ -3695,7 +3884,7 @@ function popDoor(c,side){
   doorProps.push({mesh:door,vx:Math.cos(sa)*rand(2,4.5)+c.vx*0.4,
     vy:rand(2.5,4.5),vz:Math.sin(sa)*rand(2,4.5)+c.vz*0.4,
     rx:rand(-6,6),rz:rand(-6,6),life:4});
-  if(c===G.car)popup(c.x,c.z,'🚪 车门撞掉了!','#ffd83d');
+  if(c===G.car)popup(c.x,c.z,ico('door')+' 车门撞掉了!','#ffd83d');
 }
 function damageCar(c,amt,dx,dz){
   if(c.dead)return;
@@ -3716,7 +3905,7 @@ function startBurn(c){
   c.vx*=0.3;c.vz*=0.3;
   if(c.bodyMat){c.bodyMat.color.setHex(0x2c2c30);c.bodyMat.emissive.setHex(0x1a0500);}
   burst(c.x,c.z,0xff8a3d,22);sfx('crash');
-  if(c===G.car){hurtPlayer(16);toast('🔥 车起火了！','快下车,要爆炸了!');}
+  if(c===G.car){hurtPlayer(16);toast(ico('flame')+' 车起火了！','快下车,要爆炸了!');}
 }
 function explodeCar(c){
   if(c.exploded)return;
@@ -3730,7 +3919,7 @@ function explodeCar(c){
   if(pd<12){
     var dmg=(12-pd)*4.2*(G.fireproof?0.35:1);
     hurtPlayer(G.car===c?dmg*0.75:dmg);
-    popup(G.player.x,G.player.z,'💥 爆炸冲击!','#ff8fa3');
+    popup(G.player.x,G.player.z,ico('explosion')+' 爆炸冲击!','#ff8fa3');
   }
   peds.forEach(function(p){
     if(p.state!=='down'&&dist(p.x,p.z,c.x,c.z)<10.5){
@@ -3765,7 +3954,7 @@ function openShop(title,sub,items,refresh){
   items.forEach(function(it){
     if(it.header){
       var h=document.createElement('div');
-      h.className='shopCat';h.textContent=it.label;
+      h.className='shopCat';h.innerHTML=it.label;
       list.appendChild(h);return;
     }
     var b=document.createElement('button');
@@ -3777,10 +3966,10 @@ function openShop(title,sub,items,refresh){
     b.addEventListener('click',function(){
       var subEl=document.getElementById('shopSub');
       if(it.disabled){sfx('fail');
-        subEl.textContent='⚠️ '+it.disabled+' · 资产 '+fmt$(G.money);return;}
+        subEl.innerHTML=ico('warn')+' '+it.disabled+' · 资产 '+fmt$(G.money);return;}
       if(it.owned&&!it.rebuy){hint('已经有了');return;}
       if(G.money<it.price){sfx('fail');
-        subEl.textContent='⚠️ 钱不够!需要 '+fmt$(it.price)+
+        subEl.innerHTML=ico('warn')+' 钱不够!需要 '+fmt$(it.price)+
           ' · 资产 '+fmt$(G.money);return;}
       G.money-=it.price;
       it.action();
@@ -3804,7 +3993,7 @@ function statBars(w){
 function openAmmu(){
   var items=[];
   WEAPON_CATS.forEach(function(cat){
-    items.push({header:true,label:cat.name});
+    items.push({header:true,label:ico(cat.icon)+' '+cat.name});
     WEAPON_ORDER.forEach(function(id){
       var w=WEAPONS[id];
       if(w.cat!==cat.id||id==='fist')return;
@@ -3813,43 +4002,43 @@ function openAmmu(){
         ?(w.melee?'已拥有 · 点击装备'
           :'已拥有 · 弹匣 '+ensureMag(id)+'/备弹 '+(G.weapons.ammo[id]||0)+' · 点击装备')
         :(w.melee?w.desc:w.desc+' · 附赠弹药 '+w.startAmmo);
-      items.push({label:w.icon+' '+w.name,
+      items.push({label:ico(w.icon)+' '+w.name,
         sub:status+statBars(w),
         price:owned?0:w.price,owned:owned,rebuy:owned,
         priceLabel:owned?'已拥有':fmt$(w.price),
         action:function(){
           if(owned){
-            if(equipWeapon(id))toast(w.icon+' 装备 '+w.name,w.desc);
+            if(equipWeapon(id))toast(ico(w.icon)+' 装备 '+w.name,w.desc);
             else hint(w.name+' 没弹药了——买对应弹药包补弹');
           }else{
             giveWeapon(id,w.startAmmo||0);
-            toast(w.icon+' 买到 '+w.name,'Vice City 的规矩:有枪才有话语权');
+            toast(ico(w.icon)+' 买到 '+w.name,'Vice City 的规矩:有枪才有话语权');
           }
         }});
     });
   });
-  items.push({header:true,label:'🛡️ 装备与弹药'});
-  items.push({label:'🛡️ 防弹衣',sub:'护甲补满到 '+G.maxArmor+
+  items.push({header:true,label:ico('shield')+' 装备与弹药'});
+  items.push({label:ico('shield')+' 防弹衣',sub:'护甲补满到 '+G.maxArmor+
       (G.armor>=G.maxArmor?' · 已满':' · 当前 '+Math.ceil(G.armor)),
     price:200,rebuy:true,
     disabled:G.armor>=G.maxArmor?'护甲已经满了':null,
-    action:function(){G.armor=G.maxArmor;toast('🛡️ 防弹衣穿上','子弹?小意思');}});
-  items.push({label:'🩹 急救包',sub:'回复 50 点生命 · 当前 '+
+    action:function(){G.armor=G.maxArmor;toast(ico('shield')+' 防弹衣穿上','子弹?小意思');}});
+  items.push({label:ico('bandage')+' 急救包',sub:'回复 50 点生命 · 当前 '+
       Math.ceil(G.hp)+'/'+G.maxHp,
     price:60,rebuy:true,
     disabled:G.hp>=G.maxHp?'生命已经满了':null,
     action:function(){G.hp=clamp(G.hp+50,0,G.maxHp);
-      toast('🩹 急救包','生命 +50');}});
-  items.push({label:'❤️ 大血包',sub:'生命回满 · 当前 '+
+      toast(ico('bandage')+' 急救包','生命 +50');}});
+  items.push({label:ico('heart')+' 大血包',sub:'生命回满 · 当前 '+
       Math.ceil(G.hp)+'/'+G.maxHp,
     price:150,rebuy:true,
     disabled:G.hp>=G.maxHp?'生命已经满了':null,
-    action:function(){G.hp=G.maxHp;toast('❤️ 大血包','满血复活,汤米');}});
-  items.push({label:'🎒 防弹衣+大血包组合包',sub:'护甲与生命同时回满,比单买省 $30',
+    action:function(){G.hp=G.maxHp;toast(ico('heart')+' 大血包','满血复活,汤米');}});
+  items.push({label:ico('backpack')+' 防弹衣+大血包组合包',sub:'护甲与生命同时回满,比单买省 $30',
     price:320,rebuy:true,
     disabled:(G.hp>=G.maxHp&&G.armor>=G.maxArmor)?'生命和护甲都满了':null,
     action:function(){G.hp=G.maxHp;G.armor=G.maxArmor;
-      toast('🎒 组合包','满血满甲,出门干活');}});
+      toast(ico('backpack')+' 组合包','满血满甲,出门干活');}});
   AMMO_PACKS.forEach(function(pack){
     var ownedIds=Object.keys(pack.amt).filter(function(id){
       return G.weapons.owned[id];});
@@ -3857,7 +4046,7 @@ function openAmmu(){
       ?ownedIds.map(function(id){
           return WEAPONS[id].name+' +'+pack.amt[id];}).join(' · ')
       :'先拥有该类武器才能补弹';
-    items.push({label:pack.label,sub:detail,price:pack.price,rebuy:true,
+    items.push({label:ico('ammo')+' '+pack.label,sub:detail,price:pack.price,rebuy:true,
       disabled:ownedIds.length?null:'还没有这类武器,先买枪',
       action:function(){
         ownedIds.forEach(function(id){
@@ -3868,30 +4057,30 @@ function openAmmu(){
         toast(pack.label,detail);
       }});
   });
-  openShop('Ammu-Nation','🔫 完整军火库 · 上下滑动选购',items,openAmmu);
+  openShop('Ammu-Nation','完整军火库 · 上下滑动选购',items,openAmmu);
 }
 function openClothing(){
   var items=Object.keys(OUTFITS).map(function(id){
     var o=OUTFITS[id],owned=!!G.outfitsOwned[id];
-    return{label:o.icon+' '+o.name,
+    return{label:ico(o.icon)+' '+o.name,
       sub:G.outfit===id?'正在穿':owned?'换上这套':'买下并换上',
       price:owned?0:o.price,owned:G.outfit===id,rebuy:owned&&G.outfit!==id,
       action:function(){
         G.outfitsOwned[id]=true;
         var changed=G.outfit!==id;
         G.outfit=id;applyOutfitVisual();
-        toast(o.icon+' 换上 '+o.name,'汤米·维赛迪,衣品在线');
+        toast(ico(o.icon)+' 换上 '+o.name,'汤米·维赛迪,衣品在线');
         if(changed&&G.wanted>0){
           if(!G.seenNow){
             reduceWantedStar();
-            toast('👔 换装甩掉关注',
+            toast(ico('shirt')+' 换装甩掉关注',
               G.wanted===0?'通缉解除':'通缉降至 '+G.wanted+' 星');
             sfx('bribe');
-          }else hint('🚔 警察盯着呢,换装也甩不掉');
+          }else hint(ico('policeCar')+' 警察盯着呢,换装也甩不掉');
         }
       }};
   });
-  openShop('THREADS','👔 换装能降通缉关注(没被盯着时)',items,openClothing);
+  openShop('THREADS','换装能降通缉关注(没被盯着时)',items,openClothing);
 }
 /* ---------- 抢商店 ---------- */
 function startRobbery(storeKey){
@@ -3900,7 +4089,7 @@ function startRobbery(storeKey){
     hint('这家店刚被抢过,店员还惊魂未定,过会儿再来');return;
   }
   if(curWeapon().melee){
-    hint('🔫 抢商店得持枪——先去 Ammu-Nation 买把枪');return;
+    hint(ico('pistol')+' 抢商店得持枪——先去 Ammu-Nation 买把枪');return;
   }
   var mesh=makePerson({skin:0xf2c49b,shirt:0xf8f9fa,pants:0x2c3a5e,hair:0x1c1c22});
   mesh.position.set(st.x,0,st.z);scene.add(mesh);
@@ -3909,7 +4098,7 @@ function startRobbery(storeKey){
     shootCd:0,batonCd:0,shootPause:0,kx:0,kz:0,fleeAfter:false};
   peds.push(clerk);
   G.robbery={key:storeKey,store:st,clerk:clerk,t:0,spawned:0,total:6};
-  toast('🔫 抢劫 '+st.name,'店员举手了!钞票往外蹦,快捡!');
+  toast(ico('pistol')+' 抢劫 '+st.name,'店员举手了!钞票往外蹦,快捡!');
   sfx('wanted');
   commitCrime(90,'持枪抢劫商店！',{always:true});
 }
@@ -3923,17 +4112,17 @@ function endRobbery(done){
   if(done){
     if(Math.random()<0.5){
       commitCrime(150,'店员按响了报警器！',{always:true});
-      toast('🚨 报警器响了!','VCPD 正在赶来,快跑!');
+      toast(ico('warn')+' 报警器响了!','VCPD 正在赶来,快跑!');
     }else{
       hurtPlayer(9);sfx('shot');
-      toast('💥 店员掏枪反抗!','你中了一枪,快撤!');
+      toast(ico('explosion')+' 店员掏枪反抗!','你中了一枪,快撤!');
     }
   }
 }
 function updateRobbery(dt){
   var r=G.robbery;if(!r)return;
   if(dist(G.player.x,G.player.z,r.store.x,r.store.z)>17){
-    toast('🏃 你跑远了','抢劫中断,捡到的钱归你');
+    toast(ico('run')+' 你跑远了','抢劫中断,捡到的钱归你');
     endRobbery(false);return;
   }
   r.t+=dt;
@@ -3978,9 +4167,9 @@ function sideEligible(){
 function startSide(){
   if(!sideEligible()||G.side)return;
   var kind=G.car.type;
-  G.side={kind:kind,stage:0,timer:0,streak:0,grace:20,ped:null,car:null,
+  G.side={kind:kind,stage:0,timer:0,streak:0,grace:35,ped:null,car:null,
     target:null,fireHp:0,carRef:G.car};
-  toast(SIDE_DEF[kind].icon+' '+SIDE_DEF[kind].name+' 开始',
+  toast(ico(SIDE_DEF[kind].icon)+' '+SIDE_DEF[kind].name+' 开始',
     '跟着黄色光柱走,连单奖励递增');
   sfx('checkpoint');
   nextSideJob();
@@ -3991,7 +4180,7 @@ function endSide(reason,failed){
   removeWaitPed(s.ped);
   if(s.car&&!s.car.dead)s.car.ai={kind:'leave'};
   G.side=null;
-  toast(failed?'❌ 支线结束':'⏹ 支线结束',reason||'');
+  toast(failed?ico('close')+' 支线结束':ico('close')+' 支线结束',reason||'');
   if(failed)sfx('fail');
   syncButtons();
 }
@@ -4002,31 +4191,31 @@ function nextSideJob(){
     var p=roadSpotFar(45,150);
     s.target={x:p.x,z:p.z};
     s.ped=spawnWaitPed(p.x+3.4,p.z,0xffd83d,false);
-    s.timer=clamp(dist(p.x,p.z,G.player.x,G.player.z)/6.5,22,55);
+    s.timer=clamp(dist(p.x,p.z,G.player.x,G.player.z)/3.8,40,100);
     s.label='去接乘客';
   }else if(s.kind==='police'){
     var p2=roadSpotFar(70,140);
     var c=makeCar(p2.x,p2.z,rand(0,6.28),pick(['sports','sedan','suv']),
       pick([0x2b2b3a,0xd94f4f,0x4f7fd9]));
     c.ai={kind:'flee'};c.criminal=true;cars.push(c);
-    s.car=c;s.target=c;s.timer=80;
+    s.car=c;s.target=c;s.timer=140;
     s.label='撞停/打爆逃犯的车';
   }else if(s.kind==='ambulance'){
     var p3=roadSpotFar(50,150);
     s.target={x:p3.x,z:p3.z};
     s.ped=spawnWaitPed(p3.x+3.2,p3.z,0xef476f,true);
-    s.timer=clamp(dist(p3.x,p3.z,G.player.x,G.player.z)/6,25,60);
+    s.timer=clamp(dist(p3.x,p3.z,G.player.x,G.player.z)/3.5,45,105);
     s.label='去接伤员';
   }else if(s.kind==='fire'){
     var p4=roadSpotFar(55,155);
     s.target={x:p4.x,z:p4.z};s.fireHp=3.2;
-    s.timer=clamp(dist(p4.x,p4.z,G.player.x,G.player.z)/6,28,65);
+    s.timer=clamp(dist(p4.x,p4.z,G.player.x,G.player.z)/3.5,50,115);
     s.label='赶去灭火点';
   }else if(s.kind==='pizza'){
     var p5=roadSpotFar(45,140);
     s.target={x:p5.x,z:p5.z};
     s.ped=spawnWaitPed(p5.x+3.2,p5.z,0x06d6a0,false);
-    s.timer=clamp(dist(p5.x,p5.z,G.player.x,G.player.z)/5.2,24,58);
+    s.timer=clamp(dist(p5.x,p5.z,G.player.x,G.player.z)/3.0,45,105);
     s.label='把披萨送到顾客手里';
   }
 }
@@ -4037,34 +4226,34 @@ function sideReward(base){
   s.streak++;
   G.sideStats[s.kind]++;
   var n=G.sideStats[s.kind];
-  toast(SIDE_DEF[s.kind].icon+' 完成! +'+fmt$(bonus),
+  toast(ico(SIDE_DEF[s.kind].icon)+' 完成! +'+fmt$(bonus),
     '连单 x'+s.streak+' · 本类累计 '+n+' 单');
   sfx('cash');burst(G.player.x,G.player.z,0xffd83d,18);
   if(n===5){
     if(s.kind==='ambulance'){G.maxHp=150;G.hp=150;
-      setTimeout(function(){toast('❤️ 永久奖励','生命上限提升到 150!');},1600);}
+      setTimeout(function(){toast(ico('heart')+' 永久奖励','生命上限提升到 150!');},1600);}
     else if(s.kind==='police'){G.maxArmor=150;G.armor=150;
-      setTimeout(function(){toast('🛡️ 永久奖励','防弹上限提升到 150!');},1600);}
+      setTimeout(function(){toast(ico('shield')+' 永久奖励','防弹上限提升到 150!');},1600);}
     else if(s.kind==='fire'){G.fireproof=true;G.maxArmor+=25;G.armor=G.maxArmor;
-      setTimeout(function(){toast('🧯 永久奖励','防火体质 + 防弹上限提升!');},1600);}
+      setTimeout(function(){toast(ico('flame')+' 永久奖励','防火体质 + 防弹上限提升!');},1600);}
     else if(s.kind==='taxi'){G.money+=1000;
-      setTimeout(function(){toast('🚕 永久奖励','出租车公司奖金 +$1,000!');},1600);}
+      setTimeout(function(){toast(ico('taxi')+' 永久奖励','出租车公司奖金 +$1,000!');},1600);}
     else if(s.kind==='pizza'){G.maxHp+=25;G.hp=G.maxHp;
-      setTimeout(function(){toast('🍕 永久奖励','生命上限提升!');},1600);}
+      setTimeout(function(){toast(ico('pizza')+' 永久奖励','生命上限提升!');},1600);}
     sfx('win');
   }else if(n===10){
     G.money+=1500;
-    setTimeout(function(){toast('🏆 支线达人','10 单奖励 +$1,500!');},1600);
+    setTimeout(function(){toast(ico('trophy')+' 支线达人','10 单奖励 +$1,500!');},1600);
   }
   updateHUD();
 }
 function updateSide(dt){
   var s=G.side;if(!s)return;
-  /* 下车宽限:20 秒内回到同类车辆继续 */
+  /* 下车宽限:35 秒内回到同类车辆继续 */
   if(G.mode!=='car'||!G.car||G.car.type!==s.kind){
     s.grace-=dt;
     if(s.grace<=0){endSide('离开车辆太久,支线取消',true);return;}
-  }else s.grace=20;
+  }else s.grace=35;
   s.timer-=dt;
   if(s.timer<=0){endSide('时间到,这单黄了',true);return;}
   var px=G.player.x,pz=G.player.z;
@@ -4075,9 +4264,9 @@ function updateSide(dt){
         removeWaitPed(s.ped);s.ped=null;s.stage=1;
         var d=roadSpotFar(70,190);
         s.target={x:d.x,z:d.z};s.destDist=dist(px,pz,d.x,d.z);
-        s.timer=clamp(s.destDist/6.2,26,65);
+        s.timer=clamp(s.destDist/3.6,45,115);
         s.label='送乘客到目的地';
-        toast('🚕 乘客上车','送到黄色光柱处');sfx('door');
+        toast(ico('taxi')+' 乘客上车','送到黄色光柱处');sfx('door');
       }
     }else if(dist(px,pz,s.target.x,s.target.z)<6.5&&speed<4){
       sideReward(90+s.destDist*0.55);nextSideJob();
@@ -4092,9 +4281,9 @@ function updateSide(dt){
       if(dist(px,pz,s.target.x,s.target.z)<6.5&&speed<3.5){
         removeWaitPed(s.ped);s.ped=null;s.stage=1;
         s.target={x:HOSPITAL.x,z:HOSPITAL.z};
-        s.timer=clamp(dist(px,pz,HOSPITAL.x,HOSPITAL.z)/6.2,26,70);
+        s.timer=clamp(dist(px,pz,HOSPITAL.x,HOSPITAL.z)/3.6,45,120);
         s.label='送伤员去医院';
-        toast('🚑 伤员上车','快送医院门口');sfx('door');
+        toast(ico('ambulance')+' 伤员上车','快送医院门口');sfx('door');
       }
     }else if(dist(px,pz,HOSPITAL.x,HOSPITAL.z)<8&&speed<5){
       sideReward(220);nextSideJob();
@@ -4106,7 +4295,7 @@ function updateSide(dt){
         rand(-0.5,0.5),rand(2.4,4.4),rand(-0.5,0.5),
         rand(0.5,0.95),rand(1.1,2.0),pick([0xff8a3d,0xffd83d,0x3c3c46]),true);
     if(fd<14&&speed<6&&G.mode==='car'){
-      s.fireHp-=dt;s.label='💦 灭火中…停稳别动';
+      s.fireHp-=dt;s.label=ico('droplet')+' 灭火中…停稳别动';
       if(Math.random()<dt*30){
         var a=Math.atan2(s.target.z-pz,s.target.x-px);
         spawnParticle(px,2.4,pz,Math.cos(a)*17,2.6,Math.sin(a)*17,
@@ -4133,38 +4322,38 @@ function fleeAI(c,dt){
 function startPropJob(prop){
   if(G.propJob||G.side)return;
   var t=roadSpotFar(70,180);
-  G.propJob={prop:prop,stage:0,target:{x:t.x,z:t.z},timer:95};
-  toast(prop.icon+' '+prop.name+' 任务',prop.jobText+'(黄色光柱)');
+  G.propJob={prop:prop,stage:0,target:{x:t.x,z:t.z},timer:155};
+  toast(ico(prop.icon)+' '+prop.name+' 任务',prop.jobText+'(黄色光柱)');
   sfx('checkpoint');
 }
 function updatePropJob(dt){
   var j=G.propJob;if(!j)return;
   j.timer-=dt;
   if(j.timer<=0){
-    G.propJob=null;toast('❌ 产业任务失败','超时了,下次再来');sfx('fail');
+    G.propJob=null;toast(ico('close')+' 产业任务失败','超时了,下次再来');sfx('fail');
     return;
   }
   var px=G.player.x,pz=G.player.z;
   if(j.stage===0&&dist(px,pz,j.target.x,j.target.z)<7){
-    j.stage=1;j.target={x:j.prop.x,z:j.prop.z};j.timer=95;
-    toast('📦 办妥了','回 '+j.prop.name+' 交差');sfx('pickup');
+    j.stage=1;j.target={x:j.prop.x,z:j.prop.z};j.timer=155;
+    toast(ico('package')+' 办妥了','回 '+j.prop.name+' 交差');sfx('pickup');
   }else if(j.stage===1&&dist(px,pz,j.prop.x,j.prop.z)<8){
     var reward=randi(320,520);
     G.money+=reward;G.stats.earned+=reward;
     G.props[j.prop.id].jobCd=G.time+50;
     G.propJob=null;
-    toast('💰 产业任务完成 +'+fmt$(reward),'老板当得有模有样');
+    toast(ico('dollar')+' 产业任务完成 +'+fmt$(reward),'老板当得有模有样');
     sfx('cash');updateHUD();
   }
 }
 /* ---------- 狂暴任务 ---------- */
 function startRampage(pk){
-  if(G.rampage){hint('💀 狂暴进行中,先打完这轮');return false;}
+  if(G.rampage){hint(ico('skull')+' 狂暴进行中,先打完这轮');return false;}
   var w=WEAPONS[pk.weapon];
   giveWeapon(pk.weapon,pk.weapon==='uzi'?220:pk.weapon==='shotgun'?40:0);
-  G.rampage={t:60,need:pk.need,got:0,weapon:pk.weapon};
-  toast('💀 狂暴任务!',
-    '60 秒内用'+w.name+'放倒 '+pk.need+' 人,奖励 $600');
+  G.rampage={t:105,need:pk.need,got:0,weapon:pk.weapon};
+  toast(ico('skull')+' 狂暴任务!',
+    '105 秒内用'+w.name+'放倒 '+pk.need+' 人,奖励 $600');
   sfx('wanted');
   return true;
 }
@@ -4173,11 +4362,11 @@ function updateRampage(dt){
   r.t-=dt;
   if(r.got>=r.need){
     G.money+=600;G.stats.earned+=600;G.rampage=null;
-    toast('💀 狂暴完成! +$600','Vice City 的疯子就是你');
+    toast(ico('skull')+' 狂暴完成! +$600','Vice City 的疯子就是你');
     sfx('win');updateHUD();
   }else if(r.t<=0){
     G.rampage=null;
-    toast('💀 狂暴失败','时间到,骷髅图标还会刷新');
+    toast(ico('skull')+' 狂暴失败','时间到,骷髅图标还会刷新');
     sfx('fail');
   }
 }
@@ -4197,20 +4386,20 @@ function saveGame(){
   };
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
-    toast('💾 存档完成','汤米的帝国进度已保存');
+    toast(ico('save')+' 存档完成','汤米的帝国进度已保存');
     sfx('save');
     var lb=document.getElementById('loadBtn');
     if(lb)lb.classList.remove('hidden');
   }catch(e){
-    toast('💾 存档失败','浏览器不让存,换个环境试试');
+    toast(ico('save')+' 存档失败','浏览器不让存,换个环境试试');
   }
 }
 function loadGame(){
   var raw=null;
   try{raw=localStorage.getItem(SAVE_KEY);}catch(e){}
-  if(!raw){toast('💾 没有存档','去 Ocean View 酒店门口光盘处存档');return false;}
+  if(!raw){toast(ico('save')+' 没有存档','去 Ocean View 酒店门口光盘处存档');return false;}
   var d;
-  try{d=JSON.parse(raw);}catch(e){toast('💾 存档损坏','重新开始吧');return false;}
+  try{d=JSON.parse(raw);}catch(e){toast(ico('save')+' 存档损坏','重新开始吧');return false;}
   newGame();
   G.money=d.money;G.maxHp=d.maxHp||100;G.maxArmor=d.maxArmor||100;
   G.hp=clamp(d.hp||100,1,G.maxHp);G.armor=clamp(d.armor||0,0,G.maxArmor);
@@ -4240,7 +4429,7 @@ function loadGame(){
   document.getElementById('controls').classList.remove('hidden');
   G.paused=false;running=true;
   syncWeaponMesh();syncButtons();updateHUD();
-  toast('💾 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
+  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
   sfx('win');
   return true;
 }
@@ -4250,11 +4439,11 @@ function computeContext(){
   if(!G||G.over||G.shopOpen)return null;
   var px=G.player.x,pz=G.player.z;
   if(G.side){
-    return{label:'⏹ 结束支线',
+    return{label:ico('close')+' 结束支线',
       fn:function(){endSide('手动结束,连单清零',false);}};
   }
   if(sideEligible()){
-    return{label:'▶ 支线·'+SIDE_DEF[G.car.type].name,
+    return{label:ico(SIDE_DEF[G.car.type].icon)+' 支线·'+SIDE_DEF[G.car.type].name,
       fn:function(){startSide();}};
   }
   if(G.mode!=='foot')return null;
@@ -4263,7 +4452,7 @@ function computeContext(){
     p=PROPERTIES[i];st=G.props[p.id];
     if(dist(px,pz,p.x,p.z)<7.5){
       if(!st.owned){
-        return{label:p.icon+' 买产业 '+fmt$(p.price),
+        return{label:ico(p.icon)+' 买产业 '+fmt$(p.price),
           fn:(function(prop){
             return function(){
               if(G.money<prop.price){
@@ -4272,50 +4461,50 @@ function computeContext(){
               }
               G.money-=prop.price;G.props[prop.id].owned=true;
               G.props[prop.id].timer=0;
-              toast('🏢 买下 '+prop.name+'!',
+              toast(ico('building')+' 买下 '+prop.name+'!',
                 '门口光圈定时产出收入,记得来领');
               sfx('win');burst(prop.x,prop.z,0xffd83d,30);updateHUD();
             };
           })(p)};
       }
       if(st.income>=50){
-        return{label:'💰 领收入 '+fmt$(st.income),
+        return{label:ico('dollar')+' 领收入 '+fmt$(st.income),
           fn:(function(prop){
             return function(){
               var amt=Math.floor(G.props[prop.id].income);
               G.props[prop.id].income=0;
               G.money+=amt;G.stats.earned+=amt;
-              toast('💰 '+prop.name+' 收入 +'+fmt$(amt),'躺着赚钱的感觉真好');
+              toast(ico('dollar')+' '+prop.name+' 收入 +'+fmt$(amt),'躺着赚钱的感觉真好');
               sfx('cash');updateHUD();
             };
           })(p)};
       }
       if(!G.propJob&&G.time>=(st.jobCd||0)){
-        return{label:p.icon+' 产业任务',
+        return{label:ico(p.icon)+' 产业任务',
           fn:(function(prop){return function(){startPropJob(prop);};})(p)};
       }
-      return{label:p.icon+' 我的产业',
+      return{label:ico(p.icon)+' 我的产业',
         fn:function(){hint(p.name+':收入光圈变金色时来领取');}};
     }
   }
   if(dist(px,pz,PLACES.ammu.x,PLACES.ammu.z)<6.5)
-    return{label:'🔫 枪店',fn:openAmmu};
+    return{label:ico('pistol')+' 枪店',fn:openAmmu};
   if(dist(px,pz,PLACES.clothing.x,PLACES.clothing.z)<6.5)
-    return{label:'👔 服装店',fn:openClothing};
+    return{label:ico('shirt')+' 服装店',fn:openClothing};
   if(dist(px,pz,PLACES.save.x,PLACES.save.z)<6.5)
-    return{label:'💾 存档',fn:saveGame};
+    return{label:ico('save')+' 存档',fn:saveGame};
   var storeKeys=['store1','store2'];
   for(i=0;i<storeKeys.length;i++){
     var sk=storeKeys[i],sp=PLACES[sk];
     if(dist(px,pz,sp.x,sp.z)<6.5&&!G.robbery){
-      return{label:'🔫 抢劫'+sp.name,
+      return{label:ico('pistol')+' 抢劫'+sp.name,
         fn:(function(key){return function(){startRobbery(key);};})(sk)};
     }
   }
   /* 情境上车:靠近车辆右侧中部出现,离开自动消失 */
   var nearCar=nearestCar(5.2);
   if(nearCar&&!nearCar.dead)
-    return{label:'🚗 上车 · '+carName(nearCar),fn:tryEnterCar};
+    return{label:ico('car')+' 上车 · '+carName(nearCar),fn:tryEnterCar};
   return null;
 }
 function refreshContext(){
@@ -4323,7 +4512,7 @@ function refreshContext(){
   G.ctxAction=ctx;
   var btn=document.getElementById('btnCtx');
   if(ctx){
-    if(btn._label!==ctx.label){btn._label=ctx.label;btn.textContent=ctx.label;}
+    if(btn._label!==ctx.label){btn._label=ctx.label;btn.innerHTML=ctx.label;}
     btn.classList.add('show');
   }else{
     btn._label=null;btn.classList.remove('show');
@@ -4334,35 +4523,35 @@ function refreshContext(){
   var showDb=G.mode==='car'&&G.car&&G.car.type!=='heli'&&!!dbId;
   db.classList.toggle('show',!!showDb);
   if(showDb){
-    var lbl='🔥 扫射 · '+WEAPONS[dbId].name+' '+
+    var lbl=ico('flame')+' 扫射 · '+WEAPONS[dbId].name+' '+
       ensureMag(dbId)+'/'+(G.weapons.ammo[dbId]||0);
-    if(db._label!==lbl){db._label=lbl;db.textContent=lbl;}
+    if(db._label!==lbl){db._label=lbl;db.innerHTML=lbl;}
   }
 }
 function updateSideBar(){
   var parts=[];
   if(G.rampage)
-    parts.push('💀 狂暴 <b>'+G.rampage.got+'/'+G.rampage.need+'</b> · ⏱'+
+    parts.push(ico('skull')+' 狂暴 <b>'+G.rampage.got+'/'+G.rampage.need+'</b> · '+ico('clock')+
       Math.ceil(G.rampage.t)+'s');
   if(G.side){
     var s=G.side;
     if(G.mode!=='car'||!G.car||G.car.type!==s.kind)
-      parts.push('⚠️ 回到车辆! <b>'+Math.ceil(s.grace)+'s</b>');
+      parts.push(ico('warn')+' 回到车辆! <b>'+Math.ceil(s.grace)+'s</b>');
     else{
       var extra='';
       if(s.kind==='police'&&s.car)
         extra=' · 逃犯车耐久 <b>'+Math.max(0,Math.round(s.car.hp))+'</b>';
       if(s.kind==='fire'&&s.fireHp<3.2)
         extra=' · 火势 <b>'+Math.max(0,Math.round(s.fireHp/3.2*100))+'%</b>';
-      parts.push(SIDE_DEF[s.kind].icon+' '+s.label+' · ⏱<b>'+
+      parts.push(ico(SIDE_DEF[s.kind].icon)+' '+s.label+' · '+ico('clock')+'<b>'+
         Math.ceil(s.timer)+'s</b> · 连单 x'+s.streak+extra);
     }
   }
   if(G.propJob)
-    parts.push(G.propJob.prop.icon+' 产业任务 · ⏱<b>'+
+    parts.push(ico(G.propJob.prop.icon)+' 产业任务 · '+ico('clock')+'<b>'+
       Math.ceil(G.propJob.timer)+'s</b>');
   if(G.robbery)
-    parts.push('🔫 抢劫中 · 钞票 <b>'+G.robbery.spawned+'/'+
+    parts.push(ico('pistol')+' 抢劫中 · 钞票 <b>'+G.robbery.spawned+'/'+
       G.robbery.total+'</b> 把');
   var html=parts.join(' &nbsp;|&nbsp; ');
   if(EL.sideBar._html!==html){
@@ -4391,7 +4580,7 @@ function checkRamps(){
       c.vy=fSpeed*0.36;c.y=Math.max(c.y,1.9);
       c.airT=0;c.airDist=0;c.airX=c.x;c.airZ=c.z;
       G.slowmo=1.15;
-      toast('🛹 特技跳跃!','慢动作——飞吧,汤米!');
+      toast(ico('ramp')+' 特技跳跃!','慢动作——飞吧,汤米!');
       sfx('whoosh');
       return;
     }
@@ -4406,12 +4595,12 @@ function landStunt(c){
     var isNew=!G.stunts[c.stuntIdx];
     G.stunts[c.stuntIdx]=true;
     G.money+=reward;G.stats.earned+=reward;
-    toast('🏆 特技奖金 +'+fmt$(reward),
+    toast(ico('trophy')+' 特技奖金 +'+fmt$(reward),
       '飞行 '+Math.round(d)+' 米'+(isNew?
         ' · 特技点 '+stuntCount()+'/'+RAMPS.length:''));
     sfx('win');burst(c.x,c.z,0xffd83d,24);updateHUD();
   }else{
-    toast('🛹 落地','飞得再远点才有奖金(加速冲跳台)');
+    toast(ico('ramp')+' 落地','飞得再远点才有奖金(加速冲跳台)');
   }
 }
 /* ---------- 扩展系统总更新 ---------- */
@@ -4437,7 +4626,7 @@ function updateExtras(dt){
       st.timer=0;
       st.income=Math.min(st.income+p.rate,p.rate*3);
       if(dist(G.player.x,G.player.z,p.x,p.z)<70)
-        hint('💰 '+p.name+' 有收入可领了');
+        hint(ico('dollar')+' '+p.name+' 有收入可领了');
     }
   });
   /* 固定拾取物刷新 */
@@ -4580,7 +4769,7 @@ function startMission(idx){
       while(dist(p.x,p.z,px,pz)<95&&guard++<24)p=randomRoadSpot();
       m.points.push(p);px=p.x;pz=p.z;
     }
-    m.timer=95;m.title='Ocean Drive 狂飙';
+    m.timer=160;m.title='Ocean Drive 狂飙';
     m.sub='依次冲过 5 个粉色检查点，让全城都记住你的名字';
     m.reward=missionReward(600);
   }else if(idx===2){
@@ -4591,12 +4780,12 @@ function startMission(idx){
   }else if(idx===3){
     m.need=5;
     for(var j=0;j<m.need;j++)m.points.push(randomRoadSpot());
-    m.timer=115;m.title='星鱼岛收钱';
+    m.timer=180;m.title='星鱼岛收钱';
     m.sub='收集散落在城里的 5 包钞票，庄园的首付有着落了';
     m.reward=missionReward(700);
   }else{
     m.need=14;m.got=0;m.title='甩掉 VCPD';
-    m.sub='全城警察都在找你！脱离视线等星星闪烁消退，吃⭐警徽贿赂星降星，或甩开警察去 Pay \'n\' Spray 消星';
+    m.sub='全城警察都在找你！脱离视线等星星闪烁消退，吃警徽贿赂星降星，或甩开警察去 Pay \'n\' Spray 消星';
     m.reward=missionReward(800);addWanted(2,'任务触发通缉');
   }
   G.mission=m;updateMissionHUD();
@@ -4611,15 +4800,15 @@ function missionTarget(){
 function completeMission(){
   var m=G.mission;
   G.money+=m.reward;G.stats.earned+=m.reward;G.stats.missionsDone++;
-  toast('✅ 任务完成！','+'+fmt$(m.reward));sfx('win');
+  toast(ico('checkCircle')+' 任务完成！','+'+fmt$(m.reward));sfx('win');
   burst(G.player.x,G.player.z,0xffd83d,26);
   var next=m.idx+1;
   if(next>4){next=0;G.level++;
-    setTimeout(function(){toast('👑 罪恶都市的王 Lv.'+G.level,'地盘扩大了，VCPD 也更猛了！');},2300);}
+    setTimeout(function(){toast(ico('crown')+' 罪恶都市的王 Lv.'+G.level,'地盘扩大了，VCPD 也更猛了！');},2300);}
   startMission(next);updateHUD();
 }
 function failMission(reason){
-  toast('❌ 任务失败',reason+' · 重新挑战');sfx('fail');
+  toast(ico('close')+' 任务失败',reason+' · 重新挑战');sfx('fail');
   if(G.mission&&G.mission.car)G.mission.car.missionCar=false;
   startMission(G.missionIdx);
 }
@@ -4636,21 +4825,21 @@ function updateMission(dt){
       else{
         m.got++;sfx('checkpoint');burst(p.x,p.z,0x00e5ff,18);
         if(m.got>=m.need){completeMission();return;}
-        toast('🏁 检查点 '+m.got+'/'+m.need,'');
+        toast(ico('flag')+' 检查点 '+m.got+'/'+m.need,'');
       }
     }
   }else if(m.idx===2){
     if(m.stage===0&&dist(px,pz,m.pickup.x,m.pickup.z)<5.5){
-      m.stage=1;m.timer=85;
-      m.sub='货到手了！送到马里布俱乐部后门，85 秒内！';
-      toast('📦 包裹到手！','快送到目的地');sfx('pickup');updateMissionHUD();
+      m.stage=1;m.timer=145;
+      m.sub='货到手了！送到马里布俱乐部后门，145 秒内！';
+      toast(ico('package')+' 包裹到手！','快送到目的地');sfx('pickup');updateMissionHUD();
     }else if(m.stage===1&&dist(px,pz,m.drop.x,m.drop.z)<7){completeMission();return;}
   }else if(m.idx===3){
     for(var i=m.points.length-1;i>=0;i--){
       if(dist(px,pz,m.points[i].x,m.points[i].z)<5){
         burst(m.points[i].x,m.points[i].z,0x7dff8a,16);
         m.points.splice(i,1);m.got++;
-        G.money+=60;sfx('cash');toast('💰 钞票 '+m.got+'/'+m.need,'+$60');
+        G.money+=60;sfx('cash');toast(ico('dollar')+' 钞票 '+m.got+'/'+m.need,'+$60');
         if(m.got>=m.need){completeMission();return;}
       }
     }
@@ -4661,19 +4850,22 @@ function updateMission(dt){
     if(nearest>85&&!G.seenNow)m.got+=dt;else m.got=Math.max(0,m.got-dt*0.6);
     if(m.got>=m.need){clearWanted();completeMission();return;}
     m.sub='甩开 VCPD：脱离视线 '+Math.floor(m.got)+'/'+m.need+
-      ' 秒等星星消退，或吃⭐贿赂星/去喷漆店消星';
+      ' 秒等星星消退，或吃贿赂星/去喷漆店消星';
     updateMissionHUD();
   }
   var t=missionTarget();
   if(t&&m.idx!==4){
     var d=Math.round(dist(px,pz,t.x,t.z));
-    setText(EL.missionSub,m.sub+' · 📍'+d+'m');
+    setText(EL.missionSub,m.sub+' · 距离 '+d+'m');
   }
   if(m.timer>0){
-    setText(EL.missionTimer,'⏱ '+Math.ceil(m.timer)+' 秒');
+    var _mt=ico('clock')+' '+Math.ceil(m.timer)+' 秒';
+    if(EL.missionTimer._v!==_mt){EL.missionTimer._v=_mt;
+      EL.missionTimer.innerHTML=_mt;}
     var low=m.timer<12?'low':'';
     if(EL.missionTimer._cls!==low){EL.missionTimer._cls=low;EL.missionTimer.className=low;}
-  }else setText(EL.missionTimer,'');
+  }else if(EL.missionTimer._v!==''){EL.missionTimer._v='';
+    EL.missionTimer.innerHTML='';}
 }
 function updateMissionHUD(){
   if(!G||!G.mission)return;
@@ -4708,7 +4900,7 @@ function addHeat(points,why){
   G.wanted=starsFromHeat(G.heat);
   G.lastCrime=G.time;G.evading=false;
   if(G.wanted>before){
-    toast('⭐ 通缉等级 '+G.wanted+' 星',
+    toast(ico('star')+' 通缉等级 '+G.wanted+' 星',
       (why?why+' · ':'')+WANTED_LABEL[G.wanted]);
     sfx('wanted');
   }
@@ -4720,7 +4912,7 @@ function addWanted(n,why){
   if(target>G.wanted){
     G.heat=Math.max(G.heat,heatForStars(target));
     G.wanted=target;G.lastCrime=G.time;G.evading=false;
-    toast('⭐ 通缉等级 '+G.wanted+' 星',
+    toast(ico('star')+' 通缉等级 '+G.wanted+' 星',
       (why?why+' · ':'')+WANTED_LABEL[G.wanted]);
     sfx('wanted');updateHUD();
   }
@@ -4887,7 +5079,7 @@ function shootAtPlayer(sx,sz,unit){
   }else{
     hurtPlayer(spec.dmg);
     G.shake=Math.max(G.shake,0.16);
-    popup(px,pz,'💥 中弹!','#ff8fa3');
+    popup(px,pz,ico('explosion')+' 中弹!','#ff8fa3');
   }
 }
 
@@ -4951,7 +5143,7 @@ function updateHeli(dt){
       heli.spot.x=G.player.x;heli.spot.z=G.player.z;
       heli.active=true;heli.leaving=false;
       heli.mesh.visible=true;heli.cone.visible=true;heli.disc.visible=true;
-      toast('🚁 VCPD 直升机出动','探照灯盯上你了,甩开它!');
+      toast(ico('heli')+' VCPD 直升机出动','探照灯盯上你了,甩开它!');
     }
     heli.leaving=false;
   }else if(heli&&heli.active&&!heli.leaving){
@@ -5065,7 +5257,7 @@ function tryPlaceRoadblock(){
     cars.push(rc);rbCars.push(rc);
   });
   G.roadblock={x:x,z:z,vert:vert,cars:rbCars,mesh:strip,t:0};
-  hint('🚧 前方 VCPD 路障!绕开钉刺带!');
+  hint(ico('warn')+' 前方 VCPD 路障!绕开钉刺带!');
 }
 function updateRoadblock(dt){
   G.roadblockCd-=dt;
@@ -5077,7 +5269,7 @@ function updateRoadblock(dt){
        Math.hypot(G.car.vx,G.car.vz)>7){
       G.car.tireBlown=13;
       G.shake=Math.max(G.shake,0.4);sfx('crash');
-      toast('🛞 扎胎了!','钉刺带把轮胎扎爆了,车速大减');
+      toast(ico('tire')+' 扎胎了!','钉刺带把轮胎扎爆了,车速大减');
       burst(G.player.x,G.player.z,0xffe45e,14);
     }
     if(G.wanted<3||rb.t>45||dist(G.player.x,G.player.z,rb.x,rb.z)>155)
@@ -5123,15 +5315,15 @@ function managePolice(dt){
       cars.forEach(function(c){
         if(isLawCar(c))c.searchOff={x:rand(-28,28),z:rand(-28,28)};
       });
-      toast('👀 甩开视线了','星星闪烁消退中,别再犯罪');
+      toast(ico('eye')+' 甩开视线了','星星闪烁消退中,别再犯罪');
       updateHUD();
     }
     var before=G.wanted;
     G.heat=Math.max(0,G.heat-WANTED_DECAY[G.wanted]*dt);
     G.wanted=starsFromHeat(G.heat);
     if(G.wanted<before){
-      if(G.wanted===0){G.evading=false;toast('😎 通缉解除','VCPD 放弃追捕了');}
-      else toast('⭐ 通缉降至 '+G.wanted+' 星','继续躲,别被看见');
+      if(G.wanted===0){G.evading=false;toast(ico('checkCircle')+' 通缉解除','VCPD 放弃追捕了');}
+      else toast(ico('star')+' 通缉降至 '+G.wanted+' 星','继续躲,别被看见');
       sfx('bribe');updateHUD();
     }
   }
@@ -5280,7 +5472,7 @@ function gameOver(died){
     ?('你在医院醒来,医药费 '+fmt$(loss)+'。当前资产 '+fmt$(G.money))
     :('VCPD 把你送进了局子,保释金 '+fmt$(loss)+
       ',武器被没收——只剩拳头。当前资产 '+fmt$(G.money));
-  document.getElementById('respawnBtn').textContent=died?'🏥 出院再战':'🔓 保释出狱';
+  document.getElementById('respawnBtn').innerHTML=died?ico('hospital')+' 出院再战':ico('unlock')+' 保释出狱';
   document.getElementById('endOverlay').classList.remove('hidden');
   updateHUD();
 }
@@ -5308,7 +5500,7 @@ function respawn(){
     if(p.isCop&&p.state!=='down')p.state='walk';
     return true;
   });
-  toast(died?'🏥 出院了':'🔓 保释出狱',
+  toast(died?ico('hospital')+' 出院了':ico('unlock')+' 保释出狱',
     died?'汤米可不会就这么认输':'武器没收,只剩拳头——重新来过');
   if(G.missionVoid){
     G.missionVoid=false;
@@ -5538,7 +5730,7 @@ function engageSprintLock(){
   joySize=joyBase.offsetWidth||joySize;
   joySetKnob(0,-(joySize/2-8));
   vib(18);
-  hint('🏃 疾跑锁定:点一下摇杆取消');
+  hint(ico('run')+' 疾跑锁定:点一下摇杆取消');
 }
 function cancelSprintLock(){
   if(!joyLock.on)return;
@@ -5634,7 +5826,7 @@ function setAds(on){
     G.aimPitch=clamp((0.30-G.camPitch)*0.55,-0.35,0.35);
     if(!setAds._hinted){setAds._hinted=true;
       setTimeout(function(){
-        hint('◎ 开镜:拖动右半屏自由瞄准,按住开火滑动也能移瞄点');
+        hint(ico('aim')+' 开镜:拖动右半屏自由瞄准,按住开火滑动也能移瞄点');
       },80);}
   }
 }
@@ -5787,26 +5979,26 @@ function syncButtons(){
   var driving=G&&G.mode==='car';
   var vt=driving?G.car.type:null;
   if(vt==='heli'){
-    setBtn('brakeBtn','⬇','下降','ctlBtn brake');
-    setBtn('btnB','▲','前进','ctlBtn big gas');
-    setBtn('btnC','⬆','上升','ctlBtn');
-    setBtn('btnD','🚪','下机','ctlBtn big');
+    setBtn('brakeBtn','arrowDown','下降','ctlBtn brake');
+    setBtn('btnB','gauge','前进','ctlBtn big gas');
+    setBtn('btnC','arrowUp','上升','ctlBtn');
+    setBtn('btnD','exit','下机','ctlBtn big');
   }else if(vt==='bike'||vt==='pizza'){
-    setBtn('brakeBtn','🛑','刹车','ctlBtn brake');
-    setBtn('btnB','▲','油门','ctlBtn big gas');
-    setBtn('btnC','🏍️','翘头','ctlBtn');
-    setBtn('btnD','🚪','下车','ctlBtn big');
+    setBtn('brakeBtn','brake','刹车','ctlBtn brake');
+    setBtn('btnB','gauge','油门','ctlBtn big gas');
+    setBtn('btnC','bike','翘头','ctlBtn');
+    setBtn('btnD','exit','下车','ctlBtn big');
   }else if(vt==='boat'){
-    setBtn('brakeBtn','🛑','倒船','ctlBtn brake');
-    setBtn('btnB','▲','油门','ctlBtn big gas');
-    setBtn('btnC','⚓','抛锚','ctlBtn');
-    setBtn('btnD','🚪','下船','ctlBtn big');
+    setBtn('brakeBtn','brake','倒船','ctlBtn brake');
+    setBtn('btnB','gauge','油门','ctlBtn big gas');
+    setBtn('btnC','anchor','抛锚','ctlBtn');
+    setBtn('btnD','exit','下船','ctlBtn big');
   }else{
-    setBtn('brakeBtn','🛑','刹车','ctlBtn brake');
-    setBtn('btnB',driving?'▲':'🚗',driving?'油门':'上车','ctlBtn big'+(driving?' gas':''));
-    setBtn('btnC',driving?'🌀':'⬆',driving?'手刹':'跳跃','ctlBtn');
+    setBtn('brakeBtn','brake','刹车','ctlBtn brake');
+    setBtn('btnB',driving?'gauge':'car',driving?'油门':'上车','ctlBtn big'+(driving?' gas':''));
+    setBtn('btnC',driving?'drift':'jump',driving?'手刹':'跳跃','ctlBtn');
     var w=G&&G.weapons?curWeapon():WEAPONS.fist;
-    setBtn('btnD',driving?'🚪':w.icon,driving?'下车':
+    setBtn('btnD',driving?'exit':w.icon,driving?'下车':
       (G&&G.weapons.cur==='fist'?'拳头':w.melee?'挥击':
        w.throw?'投掷':w.flame?'喷火':w.proj?'发射':'开火'),
       'ctlBtn big'+(driving?'':' punch'));
@@ -5843,18 +6035,21 @@ function updateWeaponHUD(){
   if(!G||!G.weapons)return;
   var dbId=G.mode==='car'?driveByWeapon():null;
   var txt=G.mode==='car'&&G.car
-    ?('🚗 '+carName(G.car)+(dbId
-      ?' · 🔥'+WEAPONS[dbId].name+' '+ensureMag(dbId)+'/'+
+    ?(ico('car')+' '+carName(G.car)+(dbId
+      ?' · '+ico('flame')+WEAPONS[dbId].name+' '+ensureMag(dbId)+'/'+
         (G.weapons.ammo[dbId]||0):''))
     :weaponLabel();
-  setText(EL.weapon,txt);
-  setText(EL.collectLine,'📦 '+packageCount()+'/'+PACKAGE_SPOTS.length+
-    ' · 🛹 '+stuntCount()+'/'+RAMPS.length+
-    ' · 🏢 '+propsOwnedCount()+'/'+PROPERTIES.length);
+  if(EL.weapon._v!==txt){EL.weapon._v=txt;EL.weapon.innerHTML=txt;}
+  var col=ico('package')+' '+packageCount()+'/'+PACKAGE_SPOTS.length+
+    ' · '+ico('ramp')+' '+stuntCount()+'/'+RAMPS.length+
+    ' · '+ico('building')+' '+propsOwnedCount()+'/'+PROPERTIES.length;
+  if(EL.collectLine._v!==col){EL.collectLine._v=col;
+    EL.collectLine.innerHTML=col;}
 }
 function setBtn(id,icon,label,cls){
   var el=document.getElementById(id);el.className=cls;
-  el.children[0].textContent=icon;el.children[1].textContent=label;
+  if(el._ico!==icon){el._ico=icon;el.children[0].innerHTML=ico(icon);}
+  el.children[1].textContent=label;
   el.setAttribute('aria-label',label);
 }
 window.addEventListener('keydown',function(e){
@@ -5930,7 +6125,7 @@ function jump(){
 }
 
 /* ================= 拳头近战 =================
-   步行点「👊 拳头」/按 F、J:左右拳交替挥拳(动画在 updatePlayer 里播),
+   步行点「拳头」/按 F、J:左右拳交替挥拳(动画在 updatePlayer 里播),
    身前约 2 米扇形内行人被打中:后退踉跄→逃跑→倒地掉钱;
    打 VCPD 警察/警车涨通缉星;打空气只有挥拳+风声。 */
 function punch(){
@@ -5971,7 +6166,7 @@ function punch(){
     if(Math.abs(angDiff(cang,pl.a))<1.15){
       pl.a=cang;G.stats.hits++;sfx('punchHit');G.shake=Math.max(G.shake,0.14);
       car.hp=Math.max(0,car.hp-2);
-      popup(pl.x+Math.cos(cang)*1.6,pl.z+Math.sin(cang)*1.6,'💥','#ffd83d');
+      popup(pl.x+Math.cos(cang)*1.6,pl.z+Math.sin(cang)*1.6,ico('explosion')+' ','#ffd83d');
       burst(pl.x+Math.cos(cang)*1.8,pl.z+Math.sin(cang)*1.8,0xffe45e,6);
       if(isLawType(car))
         commitCrime(85,'你砸了执法车辆！',{cdKey:'smashLaw',cd:4});
@@ -6008,12 +6203,12 @@ function hitPed(pd,ang,dmg,opts){
     G.koStreak=(G.time-G.koT<9)?G.koStreak+1:1;G.koT=G.time;
     var amt=randi(15,45);
     addPickup(pd.x+rand(-1.4,1.4),pd.z+rand(-1.4,1.4),'cash',amt);
-    popup(pd.x,pd.z,pd.isCop?'👮💥 放倒警察！':'💥 放倒！','#ffd83d');
+    popup(pd.x,pd.z,pd.isCop?ico('cop')+' 放倒警察！':ico('explosion')+' 放倒！','#ffd83d');
     if(G.koStreak>=2){
       var bonus=Math.min(100,25*(G.koStreak-1));
       G.money+=bonus;G.stats.earned+=bonus;
-      popup(pl.x,pl.z,'🔥 连环放倒 x'+G.koStreak+' +'+fmt$(bonus),'#ff9d5c');
-      if(G.koStreak>=3)toast('🔥 连环放倒 x'+G.koStreak,'Vice City 没人敢惹汤米');
+      popup(pl.x,pl.z,ico('flame')+' 连环放倒 x'+G.koStreak+' +'+fmt$(bonus),'#ff9d5c');
+      if(G.koStreak>=3)toast(ico('flame')+' 连环放倒 x'+G.koStreak,'Vice City 没人敢惹汤米');
     }
     if(pd.isCop){
       /* 放倒警察:重罪,警察本人/电台必报 */
@@ -6027,7 +6222,7 @@ function hitPed(pd,ang,dmg,opts){
   }else{
     pd.state='hit';pd.t=0.5;
     pd.fleeAfter=!pd.isCop&&(pd.hp<=1||Math.random()<0.35);
-    popup(pd.x,pd.z,pd.isCop?'👮 住手！':'😵','#ffffff');
+    popup(pd.x,pd.z,pd.isCop?ico('cop')+' 住手！':ico('explosion')+' ','#ffffff');
     if(pd.isCop){
       commitCrime(opts.shot?180:95,'袭警！VCPD 不会放过你',{always:true});
     }else{
@@ -6075,14 +6270,14 @@ function tryEnterCar(){
   playerMesh.visible=(c.type==='bike'||c.type==='pizza');
   sfx('door');
   if(SIDE_DEF[c.type]&&!G.side)
-    toast('🚗 '+carName(c),'点右上角「开始支线:'+SIDE_DEF[c.type].name+'」赚钱');
+    toast(ico('car')+' '+carName(c),'点右上角「开始支线:'+SIDE_DEF[c.type].name+'」赚钱');
   else if(c.type==='heli')
-    toast('🚁 Maverick 直升机','「上升/下降」按钮控制高度,油门前进');
+    toast(ico('heli')+' Maverick 直升机','「上升/下降」按钮控制高度,油门前进');
   else if(c.type==='boat')
-    toast('🚤 快艇','大西洋在召唤,别开上沙滩');
+    toast(ico('boat')+' 快艇','大西洋在召唤,别开上沙滩');
   else if(c.type==='bike')
-    toast('🏍️ PCJ-600','按住「翘头」能翘头行驶');
-  else toast('🚗 '+carName(c),'Vice City，我来了。');
+    toast(ico('bike')+' PCJ-600','按住「翘头」能翘头行驶');
+  else toast(ico('car')+' '+carName(c),'Vice City，我来了。');
   syncButtons();updateHUD();refreshContext();
 }
 function exitCar(){
@@ -6092,7 +6287,7 @@ function exitCar(){
     G.player.x=c.x;G.player.z=c.z;G.player.y=c.y-1.6;G.player.vy=0;
     G.player.a=c.a;G.player.vx=c.vx*0.5;G.player.vz=c.vz*0.5;
     G.car=null;G.mode='foot';playerMesh.visible=true;
-    toast('🪂 跳机!','落地小心,汤米');
+    toast(ico('arrowDown')+' 跳机!','落地小心,汤米');
     sfx('whoosh');syncButtons();updateHUD();stopEngine();refreshContext();
     return;
   }
@@ -6210,7 +6405,7 @@ function crashDamage(impact){
       var bc=G.car;
       exitCar();
       G.player.vx=bc.vx*0.5;G.player.vz=bc.vz*0.5;
-      toast('🏍️ 摔车了!','摩托可不经撞');
+      toast(ico('bike')+' 摔车了!','摩托可不经撞');
     }
   }
   hurtPlayer(dmg*0.5);sfx('crash');updateHUD();
@@ -6275,7 +6470,7 @@ function driveCar(c,dt,throttle,steer,hand){
     c.roll=clamp(-steer*clamp(Math.abs(fSpeed)/26,0,1)*0.55,-0.6,0.6);
     if(c.wheelie>0.45&&fSpeed>12){
       G.driftScore+=dt*26;
-      if(Math.random()<dt*2)popup(c.x,c.z,'🏍️ 翘头!','#ffe45e');
+      if(Math.random()<dt*2)popup(c.x,c.z,ico('bike')+' 翘头!','#ffe45e');
     }
   }
   c.brakeLight=throttle<0&&fSpeed>1.6;
@@ -6586,7 +6781,7 @@ function updatePeds(dt){
             hurtPlayer(G.wanted>=2?4:3);
             G.player.vx*=0.55;G.player.vz*=0.55;
             G.shake=Math.max(G.shake,0.22);sfx('baton');
-            popup(G.player.x,G.player.z,'👮 警棍!','#ffd7ec');
+            popup(G.player.x,G.player.z,ico('cop')+' 警棍!','#ffd7ec');
           }
         }
       }
@@ -6621,10 +6816,10 @@ function updatePeds(dt){
         p.state='down';p.t=6;
         burst(p.x,p.z,0xffffff,12);
         if(p.isCop){
-          toast('😱 你撞倒了警察！','');
+          toast(ico('warn')+' 你撞倒了警察！','');
           commitCrime(380,'开车撞倒警察！',{always:true});
         }else{
-          toast('😱 你撞到路人了！','');
+          toast(ico('warn')+' 你撞到路人了！','');
           commitCrime(150,'撞死路人',{serious:true});
         }
         sfx('bump');G.shake=0.35;
@@ -6732,7 +6927,7 @@ function updatePlayer(dt){
       if(Math.random()<dt*8)
         spawnParticle(c.x,0.5,c.z,rand(-2,2),rand(1,2.6),rand(-2,2),
           0.6,1.1,0xbfefff,false);
-      hint('🌊 车进水了!快倒出来!');
+      hint(ico('wave')+' 车进水了!快倒出来!');
       if(c.hp<=0){startBurn(c);exitCar();}
     }
     if(c.type==='boat'&&Math.hypot(c.vx,c.vz)>7&&Math.random()<dt*20)
@@ -6753,10 +6948,11 @@ function updatePlayer(dt){
     }else if(G.driftScore>46){
       var bonus=Math.round(G.driftScore/6);
       G.money+=bonus;G.stats.earned+=bonus;
-      popup(p.x,p.z,'🌀 漂移 +'+fmt$(bonus),'#ffe45e');
+      popup(p.x,p.z,ico('drift')+' 漂移 +'+fmt$(bonus),'#ffe45e');
       sfx('cash');G.driftScore=0;updateHUD();
     }else G.driftScore=Math.max(0,G.driftScore-dt*90);
-    setText(EL.driftTag,G.driftScore>28?'🌀 DRIFT '+Math.round(G.driftScore):'');
+    var _dr=G.driftScore>28?ico('wind')+' DRIFT '+Math.round(G.driftScore):'';
+  if(EL.driftTag._v!==_dr){EL.driftTag._v=_dr;EL.driftTag.innerHTML=_dr;}
     c.nearMissCd-=dt;
     if(sp>21&&c.nearMissCd<=0){
       for(var i=0;i<cars.length;i++){
@@ -6764,7 +6960,7 @@ function updatePlayer(dt){
         var d=dist(c.x,c.z,o.x,o.z);
         if(d>3.9&&d<7){
           c.nearMissCd=2.4;G.money+=25;G.stats.earned+=25;
-          popup(p.x,p.z,'⚡ 险过 +$25','#7df9ff');
+          popup(p.x,p.z,ico('bolt')+' 险过 +$25','#7df9ff');
           sfx('whoosh');updateHUD();break;
         }
       }
@@ -6861,7 +7057,7 @@ function updatePlayer(dt){
         var fallV=-p.vy;
         if(p.vy<-13&&!isWaterPos(p.x,p.z)){
           hurtPlayer(clamp((-p.vy-11)*2.2,4,42));
-          toast('💥 摔得不轻','下次找个软和地方跳');
+          toast(ico('explosion')+' 摔得不轻','下次找个软和地方跳');
           G.shake=Math.max(G.shake,0.4);sfx('bump');vib(45);
         }else if(fallV>3.2){
           /* 落地缓冲:压身+尘土+轻震 */
@@ -6889,7 +7085,7 @@ function updatePlayer(dt){
         var ang=Math.atan2(p.z-c.z,p.x-c.x);
         p.x+=Math.cos(ang)*3.6;p.z+=Math.sin(ang)*3.6;
         p.vx=Math.cos(ang)*4.2;p.vz=Math.sin(ang)*4.2;
-        toast('🚗 你被车撞了！','小心车流');
+        toast(ico('car')+' 你被车撞了！','小心车流');
       }
     });
     /* 拳头:冷却与挥拳动画计时;按住按钮/F/J 自动连招 */
@@ -6914,11 +7110,11 @@ function updatePlayer(dt){
       if(pk.kind==='bribe'){
         /* 警徽贿赂星:吃一个降一星;没通缉时留着不用 */
         if(G.wanted<=0){
-          hint('⭐ 警徽贿赂星:通缉时吃它降一星,先留着');
+          hint(ico('star')+' 警徽贿赂星:通缉时吃它降一星,先留着');
           continue;
         }
         reduceWantedStar();
-        toast('⭐ 警徽贿赂!',
+        toast(ico('star')+' 警徽贿赂!',
           G.wanted===0?'通缉解除':'通缉降至 '+G.wanted+' 星');
         sfx('bribe');burst(pk.x,pk.z,0xffd83d,18);
         scene.remove(pk.sprite);pickups.splice(i,1);
@@ -6929,23 +7125,23 @@ function updatePlayer(dt){
       if(pk.kind==='package'){
         G.packages[pk.idx]=true;
         var pc=packageCount();
-        popup(pk.x,pk.z,'📦 隐藏包裹 '+pc+'/'+PACKAGE_SPOTS.length,'#7dff8a');
+        popup(pk.x,pk.z,ico('package')+' 隐藏包裹 '+pc+'/'+PACKAGE_SPOTS.length,'#7dff8a');
         sfx('pickup');burst(pk.x,pk.z,0x2eff78,20);
         if(pc===10){giveWeapon('pistol',120);
-          setTimeout(function(){toast('📦 10 个包裹奖励','手枪 + 120 发弹药!');},900);}
+          setTimeout(function(){toast(ico('package')+' 10 个包裹奖励','手枪 + 120 发弹药!');},900);}
         else if(pc===20){giveWeapon('uzi',300);
-          setTimeout(function(){toast('📦 20 个包裹奖励','乌兹 + 300 发弹药!');},900);}
+          setTimeout(function(){toast(ico('package')+' 20 个包裹奖励','乌兹 + 300 发弹药!');},900);}
         else if(pc===30){giveWeapon('shotgun',60);G.armor=G.maxArmor;G.money+=1000;
-          setTimeout(function(){toast('📦 30 个包裹奖励','霰弹枪+防弹衣+$1,000');},900);}
+          setTimeout(function(){toast(ico('package')+' 30 个包裹奖励','霰弹枪+防弹衣+$1,000');},900);}
         else if(pc===40){giveWeapon('m4',300);
-          setTimeout(function(){toast('📦 40 个包裹奖励','M4 卡宾枪 + 300 发弹药!');},900);}
+          setTimeout(function(){toast(ico('package')+' 40 个包裹奖励','M4 卡宾枪 + 300 发弹药!');},900);}
         else if(pc===50){giveWeapon('minigun',400);G.hp=G.maxHp;G.armor=G.maxArmor;G.money+=5000;
-          setTimeout(function(){toast('📦 50 个包裹全集齐!','加特林+满血满甲+$5,000');},900);}
+          setTimeout(function(){toast(ico('package')+' 50 个包裹全集齐!','加特林+满血满甲+$5,000');},900);}
         scene.remove(pk.sprite);pickups.splice(i,1);updateHUD();
         continue;
       }
       if(pk.kind==='rampage'){
-        if(G.mode!=='foot'){hint('💀 下车拾取狂暴任务');continue;}
+        if(G.mode!=='foot'){hint(ico('skull')+' 下车拾取狂暴任务');continue;}
         if(!startRampage(pk))continue;
         burst(pk.x,pk.z,0xff2e4d,20);
         scene.remove(pk.sprite);pickups.splice(i,1);
@@ -6955,15 +7151,15 @@ function updatePlayer(dt){
       }
       if(pk.kind==='cash'){
         G.money+=pk.amt;G.stats.earned+=pk.amt;
-        popup(pk.x,pk.z,'💵 +'+fmt$(pk.amt),'#7dff8a');sfx('cash');
+        popup(pk.x,pk.z,ico('money')+' +'+fmt$(pk.amt),'#7dff8a');sfx('cash');
       }else if(pk.kind==='health'){
-        G.hp=clamp(G.hp+45,0,G.maxHp);popup(pk.x,pk.z,'❤️ +45','#ff8fa3');sfx('pickup');
+        G.hp=clamp(G.hp+45,0,G.maxHp);popup(pk.x,pk.z,ico('heart')+' +45','#ff8fa3');sfx('pickup');
       }else if(pk.kind==='armor'){
-        G.armor=G.maxArmor;popup(pk.x,pk.z,'🛡️ 护甲全满','#7df9ff');sfx('pickup');
+        G.armor=G.maxArmor;popup(pk.x,pk.z,ico('shield')+' 护甲全满','#7df9ff');sfx('pickup');
       }else{
         if(G.car){repairCar(G.car);
-          popup(pk.x,pk.z,'🔧 车辆修复','#ffd83d');}
-        else{G.money+=40;popup(pk.x,pk.z,'🔧 卖零件 +$40','#ffd83d');}
+          popup(pk.x,pk.z,ico('wrench')+' 车辆修复','#ffd83d');}
+        else{G.money+=40;popup(pk.x,pk.z,ico('wrench')+' 卖零件 +$40','#ffd83d');}
         sfx('pickup');
       }
       burst(pk.x,pk.z,0xffffff,10);
@@ -6976,7 +7172,7 @@ function updatePlayer(dt){
   /* 扎胎恢复计时 */
   if(G.car&&G.car.tireBlown>0&&G.car.tireBlown<900){
     G.car.tireBlown-=dt;
-    if(G.car.tireBlown<=0&&!G.car.tireFlat)toast('🛞 轮胎撑住了','车速恢复');
+    if(G.car.tireBlown<=0&&!G.car.tireFlat)toast(ico('tire')+' 轮胎撑住了','车速恢复');
   }
   /* 喷漆店:原版规则——警察盯着你时不能用,先甩开视线 */
   G.sprayCd-=dt;
@@ -6991,7 +7187,7 @@ function updatePlayer(dt){
         }
       }
       if(watched){
-        hint('🚔 警察盯着呢!甩开视线再来喷漆');
+        hint(ico('policeCar')+' 警察盯着呢!甩开视线再来喷漆');
         G.sprayCd=2.5;
       }else if(G.money>=100){
         G.money-=100;clearWanted();
@@ -7001,7 +7197,7 @@ function updatePlayer(dt){
           G.car.bodyMat.emissive.setHex(G.car.color).multiplyScalar(0.14);
         }
         repairCar(G.car);
-        toast("🔧 Pay 'n' Spray 完成！",'新颜色，新人生 · 通缉全消 -$100');
+        toast(ico('wrench')+" Pay 'n' Spray 完成！",'新颜色，新人生 · 通缉全消 -$100');
         sfx('win');burst(p.x,p.z,0x00e5ff,24);
         G.sprayCd=8;updateHUD();
       }else{
@@ -7010,7 +7206,7 @@ function updatePlayer(dt){
       }
     }else if((G.car.hp<70||G.car.tireBlown>0||G.car.tireFlat)&&G.money>=50){
       G.money-=50;repairCar(G.car);
-      toast('🔧 车辆已修复','-$50');G.sprayCd=3;updateHUD();
+      toast(ico('wrench')+' 车辆已修复','-$50');G.sprayCd=3;updateHUD();
     }
   }
   var hintEl=EL.interactHint;
@@ -7018,7 +7214,7 @@ function updatePlayer(dt){
     var nc=nearestCar(6.4);
     if(nc){
       setStyle(hintEl,'display','block');
-      setText(hintEl,'🚗 按「上车」开走这辆 '+carName(nc));
+      setText(hintEl,'按「上车」开走这辆 '+carName(nc));
     }else{
       var nearPed=null;
       for(var pi2=0;pi2<peds.length;pi2++){
@@ -7027,8 +7223,8 @@ function updatePlayer(dt){
       }
       if(nearPed){
         setStyle(hintEl,'display','block');
-        setText(hintEl,nearPed.isCop?'👮 VCPD 警察巡逻中 — 打他会涨通缉星'
-          :'👊 按「拳头」揍他，连点能连招');
+        setText(hintEl,nearPed.isCop?'VCPD 警察巡逻中 — 打他会涨通缉星'
+          :'按「拳头」揍他，连点能连招');
       }else if(G.time>=G.msgCd)setStyle(hintEl,'display','none');
     }
   }else if(G.time>=G.msgCd)setStyle(hintEl,'display','none');
@@ -7169,7 +7365,7 @@ function updateParticles(dt){
 function popup(x,z,text,color){
   var el=document.createElement('div');
   el.className='floatPopup';
-  el.textContent=text;
+  el.innerHTML=text;
   el.style.cssText='position:absolute;z-index:8;pointer-events:none;font-weight:900;'+
     'font-size:19px;color:'+color+';text-shadow:2px 2px 0 rgba(0,0,0,.8);'+
     'transform:translate(-50%,-50%);white-space:nowrap';
@@ -7201,7 +7397,8 @@ function hint(text){
   if(G&&G.time<G.msgCd)return;
   if(G)G.msgCd=G.time+2.4;
   setStyle(EL.interactHint,'display','block');
-  setText(EL.interactHint,text);
+  if(EL.interactHint._v!==text){EL.interactHint._v=text;
+    EL.interactHint.innerHTML=text;}
 }
 
 /* ================= 音效 ================= */
@@ -7309,17 +7506,17 @@ function updateHUD(){
   if(EL.stars._wanted!==starKey){
     EL.stars._wanted=starKey;
     var stars='';
-    for(var i=0;i<6;i++)stars+='<span class="'+(i<G.wanted?'on':'')+'">★</span>';
+    for(var i=0;i<6;i++)stars+='<span class="'+(i<G.wanted?'on':'')+'">'+ico('star',i<G.wanted)+'</span>';
     EL.stars.innerHTML=stars;
     EL.stars.className=G.evading?'flash':'';
     var tag=EL.wantedTag;
     if(G.wanted===0){
-      tag.style.display='none';tag.textContent='';
+      tag.style.display='none';tag.innerHTML='';
     }else{
       tag.style.display='block';
       tag.className=G.evading?'evade':'';
-      tag.textContent=G.evading?'👀 甩开视线 · 星星消退中'
-        :'🚔 '+WANTED_LABEL[G.wanted];
+      tag.innerHTML=G.evading?ico('eye')+' 甩开视线 · 星星消退中'
+        :ico('badge')+' '+WANTED_LABEL[G.wanted];
     }
   }
   setText(EL.money,fmt$(G.money));
@@ -7374,18 +7571,18 @@ function drawMinimap(){
     mmx.beginPath();mmx.arc(x,y,r,0,7);mmx.fill();
     return{x:x,y:y};
   }
-  /* 喷漆店 */
-  mmx.font='19px sans-serif';mmx.textAlign='center';mmx.textBaseline='middle';
+  /* 喷漆店:白线扳手+深色底盘,浅色地面上也可辨 */
+  mmx.textAlign='center';mmx.textBaseline='middle';
   var spx=clamp(mx(SPRAY.x,SPRAY.z),18,S-18),spy=clamp(my(SPRAY.x,SPRAY.z),18,S-18);
-  mmx.fillText('🔧',spx,spy);
+  mmx.fillStyle='rgba(10,6,28,.55)';
+  mmx.beginPath();mmx.arc(spx,spy,10.5,0,7);mmx.fill();
+  drawIco(mmx,'spray',spx,spy,15,'#fff',1.9);
   pickups.forEach(function(pk){
     if(pk.kind==='cash'&&dist(pk.x,pk.z,G.player.x,G.player.z)<95)blip(pk.x,pk.z,3.6,'#7dff8a',false);
     else if(pk.kind==='bribe'&&G.wanted>0){
       /* 警徽贿赂星:金星标记 */
       var bx2=clamp(mx(pk.x,pk.z),16,S-16),by2=clamp(my(pk.x,pk.z),16,S-16);
-      mmx.font='17px sans-serif';mmx.fillStyle='#ffd83d';
-      mmx.strokeStyle='rgba(0,0,0,.7)';mmx.lineWidth=3;
-      mmx.strokeText('★',bx2,by2);mmx.fillText('★',bx2,by2);
+      drawIco(mmx,'star',bx2,by2,17,'#ffd83d',2,true);
     }});
   /* 步行警察:小蓝点 */
   peds.forEach(function(p){
@@ -7412,25 +7609,28 @@ function drawMinimap(){
     mmx.font='11px sans-serif';mmx.fillStyle='#0d4d99';
     mmx.fillText('H',hp2.x,hp2.y);
   }
-  /* 地点标记:枪店/服装/存档/商店/产业/支线目标 */
-  mmx.font='15px sans-serif';
-  function placeBlip(x,z,emoji){
+  /* 地点标记:枪店/服装/存档/商店/产业,白线图标+深色底盘 */
+  function placeBlip(x,z,name){
     /* 图标按距离过滤减负:太远的地标不挤雷达(大地图看全图) */
     if(dist(x,z,G.player.x,G.player.z)>190)return;
     var bx=clamp(mx(x,z),15,S-15),by=clamp(my(x,z),15,S-15);
-    mmx.fillText(emoji,bx,by);
+    mmx.fillStyle='rgba(10,6,28,.55)';
+    mmx.beginPath();mmx.arc(bx,by,10.5,0,7);mmx.fill();
+    drawIco(mmx,name,bx,by,15,'#fff',1.9);
   }
-  placeBlip(PLACES.ammu.x,PLACES.ammu.z,'🔫');
-  placeBlip(PLACES.clothing.x,PLACES.clothing.z,'👔');
-  placeBlip(PLACES.save.x,PLACES.save.z,'💾');
-  placeBlip(PLACES.store1.x,PLACES.store1.z,'🏪');
-  placeBlip(PLACES.store2.x,PLACES.store2.z,'🏪');
+  placeBlip(PLACES.ammu.x,PLACES.ammu.z,'pistol');
+  placeBlip(PLACES.clothing.x,PLACES.clothing.z,'shirt');
+  placeBlip(PLACES.save.x,PLACES.save.z,'save');
+  placeBlip(PLACES.store1.x,PLACES.store1.z,'store');
+  placeBlip(PLACES.store2.x,PLACES.store2.z,'hammer');
+  placeBlip(HOSPITAL.x,HOSPITAL.z,'hospital');
+  placeBlip(POLICE_STATION.x,POLICE_STATION.z,'badge');
   PROPERTIES.forEach(function(pr){
     placeBlip(pr.x,pr.z,G.props[pr.id].owned?
-      (G.props[pr.id].income>=50?'💰':'🏢'):'🏠');
+      (G.props[pr.id].income>=50?'dollar':'building'):'house');
   });
   pickups.forEach(function(pk){
-    if(pk.kind==='rampage')placeBlip(pk.x,pk.z,'💀');
+    if(pk.kind==='rampage')placeBlip(pk.x,pk.z,'skull');
     else if(pk.kind==='package'&&dist(pk.x,pk.z,G.player.x,G.player.z)<95)
       blip(pk.x,pk.z,3.4,'#2eff78',false);
   });
@@ -7816,28 +8016,30 @@ function togglePause(){
   G.paused=!G.paused;
   document.getElementById('pauseOverlay').classList.toggle('hidden',!G.paused);
   if(G.paused){
-    document.querySelector('#pauseOverlay #endSub').textContent=
-      '💰 资产 '+fmt$(G.money)+' · ✅ 完成任务 '+G.stats.missionsDone+
-      ' · 🚗 抢车 '+G.stats.carsStolen+' · 👊 放倒 '+(G.stats.kos||0)+
-      ' · 🏎️ 极速 '+G.stats.topSpeed+' km/h';
+    document.querySelector('#pauseOverlay #endSub').innerHTML=
+      ico('dollar')+' 资产 '+fmt$(G.money)+' · '+ico('checkCircle')+
+      ' 完成任务 '+G.stats.missionsDone+
+      ' · '+ico('car')+' 抢车 '+G.stats.carsStolen+' · '+ico('fist')+
+      ' 放倒 '+(G.stats.kos||0)+
+      ' · '+ico('gauge')+' 极速 '+G.stats.topSpeed+' km/h';
     document.getElementById('pauseStats').innerHTML=
-      '📦 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+
-      ' · 🛹 特技跳跃 '+stuntCount()+'/'+RAMPS.length+
-      ' · 🏢 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
-      '🚕 出租 '+G.sideStats.taxi+' · 🚔 抓贼 '+G.sideStats.police+
-      ' · 🚑 救护 '+G.sideStats.ambulance+' · 🚒 消防 '+G.sideStats.fire+
-      ' · 🍕 披萨 '+G.sideStats.pizza+' 单<br>'+
-      '🔫 武器 '+WEAPON_ORDER.filter(function(id){
+      ico('package')+' 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+
+      ' · '+ico('ramp')+' 特技跳跃 '+stuntCount()+'/'+RAMPS.length+
+      ' · '+ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
+      ico('taxi')+' 出租 '+G.sideStats.taxi+' · '+ico('policeCar')+' 抓贼 '+G.sideStats.police+
+      ' · '+ico('ambulance')+' 救护 '+G.sideStats.ambulance+' · '+ico('fireTruck')+' 消防 '+G.sideStats.fire+
+      ' · '+ico('pizza')+' 披萨 '+G.sideStats.pizza+' 单<br>'+
+      ico('pistol')+' 武器 '+WEAPON_ORDER.filter(function(id){
         return G.weapons.owned[id];}).map(function(id){
         return WEAPONS[id].name;}).join('/')+
-      ' · 👔 '+OUTFITS[G.outfit].name;
+      ' · '+ico(OUTFITS[G.outfit].icon)+' '+OUTFITS[G.outfit].name;
     stopEngine();
   }
 }
 function cycleCam(){
   if(!G)return;
   G.camMode=(G.camMode+1)%3;
-  toast('🎥 视角：'+['标准','远景','近景'][G.camMode],'');
+  toast(ico('video')+' 视角：'+['标准','远景','近景'][G.camMode],'');
 }
 window.__tapBind(document.getElementById('pauseBtn'),togglePause);
 window.__tapBind(document.getElementById('resumeBtn'),togglePause,{down:false});
@@ -7845,21 +8047,21 @@ window.__tapBind(document.getElementById('restartBtn'),function(){
   document.getElementById('pauseOverlay').classList.add('hidden');
   newGame();
   G.camPos.set(G.player.x,4.2,G.player.z+11);
-  toast('🌴 1986，罪恶都市','这座城迟早是你的');
+  toast(ico('palm')+' 1986，罪恶都市','这座城迟早是你的');
 },{down:false});
 window.__tapBind(document.getElementById('soundBtn'),function(){
   soundOn=!soundOn;
-  this.textContent=soundOn?'🔊':'🔇';
+  this.innerHTML=ico(soundOn?'sound':'mute');
   if(!soundOn)stopEngine();
 });
 window.__tapBind(document.getElementById('camBtn'),cycleCam);
 /* 电台 */
 var radioIdx=-1,radioTimer=null,radioStep=0;
 var STATIONS=[
-  {name:'📻 Flash FM',notes:[440,554,659,554,494,659,880,659],bass:110,type:'square'},
-  {name:'📻 Fever 105',notes:[392,494,587,494,440,587,784,587],bass:98,type:'triangle'},
-  {name:'📻 Wave 103',notes:[330,415,494,622,494,415,330,415],bass:82.5,type:'sawtooth'},
-  {name:'📻 V-Rock',notes:[220,220,262,220,196,220,330,294],bass:55,type:'sawtooth'}];
+  {name:'Flash FM',notes:[440,554,659,554,494,659,880,659],bass:110,type:'square'},
+  {name:'Fever 105',notes:[392,494,587,494,440,587,784,587],bass:98,type:'triangle'},
+  {name:'Wave 103',notes:[330,415,494,622,494,415,330,415],bass:82.5,type:'sawtooth'},
+  {name:'V-Rock',notes:[220,220,262,220,196,220,330,294],bass:55,type:'sawtooth'}];
 function radioTick(){
   if(radioIdx<0||!AC||!soundOn)return;
   var st=STATIONS[radioIdx];
@@ -7876,8 +8078,8 @@ function cycleRadio(){
   clearInterval(radioTimer);
   if(radioIdx>=0){
     radioStep=0;radioTimer=setInterval(radioTick,235);
-    toast(STATIONS[radioIdx].name,'1986 的声音 · 再点切换电台');
-  }else toast('📻 电台关闭','只剩海浪和引擎声');
+    toast(ico('radio')+' '+STATIONS[radioIdx].name,'1986 的声音 · 再点切换电台');
+  }else toast(ico('radio')+' 电台关闭','只剩海浪和引擎声');
 }
 window.__tapBind(document.getElementById('radioBtn'),cycleRadio);
 window.__tapBind(document.getElementById('respawnBtn'),respawn,{down:false});
@@ -7906,7 +8108,7 @@ window.__tapBind(document.getElementById('startBtn'),function(){
   G.player.a=-Math.PI/2;G.camAngle=-Math.PI/2;G.camPitch=0.34;G.camIdle=99;
   G.camPos.set(G.player.x,4.4,G.player.z+11.5);
   running=true;syncButtons();updateHUD();
-  toast('🌴 欢迎来到罪恶都市','1986 · 先弄一辆 Infernus 吧，汤米');
+  toast(ico('palm')+' 欢迎来到罪恶都市','1986 · 先弄一辆 Infernus 吧，汤米');
   sfx('win');
 });
 document.addEventListener('visibilitychange',function(){
@@ -7940,14 +8142,14 @@ function vibrate(ms){if(SETTINGS.vibrate&&navigator.vibrate){
 /* ---------- P0-1 界面 CSS:暂停/商店/结算隐藏 HUD 与控件 ---------- */
 var style=mk('style');style.textContent=[
 "body.ui-hidden #hud,body.ui-hidden #controls,body.ui-hidden #fpsBtn,",
-"body.ui-hidden #rotBtn,body.ui-hidden #objCapsule,body.ui-hidden #gpsArrow,",
+"body.ui-hidden #rotBtn,body.ui-hidden #gpsArrow,",
 "body.ui-hidden #lockMark,body.ui-hidden .floatPopup{display:none!important}",
 "/* 覆盖层统一显隐:任一覆盖层(暂停/商店/结算/地图/设置)打开,操作层",
-"   (摇杆/按键簇/武器栏/情境键/HUD/雷达/胶囊/💡/FPS/提示)全藏且不拦截;",
+"   (摇杆/按键簇/武器栏/情境键/HUD/雷达/胶囊/提示键/FPS/提示)全藏且不拦截;",
 "   地图/设置是顶层页,底下的暂停/开始/商店/结算页也藏起,不再透过",
 "   半透明背景露出来(曾出现开地图后操作页面还显示)。关闭自动恢复。 */",
 "body.modal-open #hud,body.modal-open #controls,body.modal-open #fpsBtn,",
-"body.modal-open #rotBtn,body.modal-open #objCapsule,",
+"body.modal-open #rotBtn,",
 "body.modal-open #gpsArrow,body.modal-open #lockMark,",
 "body.modal-open .floatPopup{display:none!important}",
 "body.top-modal #pauseOverlay,body.top-modal #startOverlay,",
@@ -7955,7 +8157,7 @@ var style=mk('style');style.textContent=[
 "/* 武器轮盘:操作层淡出且不拦截,但不 display:none——长按的武器键",
 "   还握着 pointer capture,藏掉元素会丢 pointerup 导致轮盘关不掉 */",
 "body.wheel-open #hud,body.wheel-open #controls,body.wheel-open #fpsBtn,",
-"body.wheel-open #rotBtn,body.wheel-open #objCapsule,",
+"body.wheel-open #rotBtn,",
 "body.wheel-open #gpsArrow,body.wheel-open #lockMark,",
 "body.wheel-open .floatPopup{opacity:0!important}",
 "body.wheel-open #hud *,body.wheel-open #controls *{pointer-events:none!important}",
@@ -8033,14 +8235,23 @@ var style=mk('style');style.textContent=[
 ".extraBtn .ic{font-size:19px;line-height:1.1}",
 ".extraBtn.pressed,.extraBtn.active{background:rgba(255,255,255,.78);color:#1c2430;text-shadow:none;opacity:1}",
 ".extraBtn.cool{opacity:.5}",
-"/* GPS 引导箭头 */",
-"#gpsArrow{position:absolute;top:calc(48px + var(--sat));left:50%;",
-"transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:7px;",
-"padding:5px 14px;border-radius:999px;background:rgba(8,6,24,.68);",
-"border:1.5px solid #00e5ff;color:#d8fbff;font-size:13.5px;font-weight:900;",
-"pointer-events:none;text-shadow:1px 1px 3px #000;white-space:nowrap}",
-"#gpsArrow .arr{display:inline-block;font-size:17px;color:#00e5ff}",
-"body.force-rot #gpsArrow{top:calc(80px + var(--sat))}",
+"/* 距离+导航指引合并小胶囊:贴左上雷达正下方(雷达 top12+边长",
+"   clamp(84px,lh*.24,124px)),宽度不越过雷达右侧竖排按钮,",
+"   高度压在喇叭键上方;小字体,点按展开/收起任务说明 */",
+"#gpsArrow{position:absolute;left:calc(14px + var(--sal));",
+"top:calc(17px + var(--sat) + clamp(84px,calc(var(--lh)*.24),124px));",
+"z-index:8;display:none;align-items:center;gap:4px;line-height:1.2;",
+"max-width:calc(clamp(84px,calc(var(--lh)*.24),124px) + 10px);",
+"padding:2px 8px;border-radius:999px;background:rgba(8,6,24,.68);",
+"border:1.5px solid #00e5ff;color:#d8fbff;",
+"font-size:clamp(10.5px,calc(var(--lh)*.03),11.5px);font-weight:900;",
+"font-family:inherit;cursor:pointer;touch-action:none;",
+"text-shadow:1px 1px 3px #000;white-space:nowrap;overflow:hidden;",
+"font-variant-numeric:tabular-nums}",
+"#gpsArrow .arr{display:inline-block;font-size:12.5px;color:#00e5ff}",
+"#gpsArrow:active{background:rgba(255,46,136,.8)}",
+"#gpsArrow.low{border-color:#ff5252;color:#ffb3b3;",
+"animation:starflash .4s infinite alternate}",
 "/* 锁定目标标记 */",
 "#lockMark{position:absolute;z-index:8;width:56px;height:56px;margin:-28px 0 0 -28px;",
 "border:2.5px solid #ff2e4d;border-radius:50%;pointer-events:none;display:none;",
@@ -8072,20 +8283,11 @@ var style=mk('style');style.textContent=[
 "#wheelCenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);",
 "text-align:center;font-weight:900;font-size:14px;color:#ffd7ec;",
 "text-shadow:1px 2px 4px #000;pointer-events:none;line-height:1.4}",
-"/* 文字提示可隐藏:默认淡出,变化时短暂出现;目标收成📍胶囊 */",
+"/* 文字提示可隐藏:默认淡出,变化时短暂出现;距离收进雷达下方小胶囊 */",
 ".hintFade{opacity:0!important;transition:opacity .45s ease}",
 ".hintFade.hintShow{opacity:1!important}",
 "body.hint-off #district{opacity:0!important}",
-"body.hint-auto #mission,body.hint-off #mission{bottom:calc(118px + var(--sab))}",
-"#objCapsule{position:absolute;left:50%;bottom:calc(66px + var(--sab));",
-"transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:6px;",
-"padding:7px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.65);",
-"background:rgba(8,6,24,.62);color:#fff;font-size:13.5px;font-weight:900;",
-"font-family:inherit;cursor:pointer;touch-action:none;white-space:nowrap;",
-"text-shadow:1px 1px 3px #000;font-variant-numeric:tabular-nums}",
-"#objCapsule:active{background:rgba(255,46,136,.8)}",
-"#objCapsule.low{border-color:#ff5252;color:#ffb3b3;",
-"animation:starflash .4s infinite alternate}",
+"body.hint-auto #mission,body.hint-off #mission{bottom:calc(62px + var(--sab))}",
 "#hintBtn.on{background:rgba(255,46,136,.85);border-color:#ffd7ec}",
 "@media (max-height:430px){#extraBtns{gap:6px}.extraBtn{width:46px;height:46px}",
 "#mapSide{line-height:1.6;font-size:12.5px}}"
@@ -8115,7 +8317,7 @@ var settingsOverlay=mk('div','p1Overlay hidden');settingsOverlay.id='settingsOve
 settingsOverlay.innerHTML=
  '<div class="p1Title">Settings</div>'+
  '<div id="settingsPanel"></div>'+
- '<button class="menuBtn" id="settingsClose">✔ 完成</button>';
+ '<button class="menuBtn" id="settingsClose">'+ico('check')+' 完成</button>';
 stage.appendChild(settingsOverlay);
 var setPanel=$('settingsPanel');
 function setRow(label,sub,ctlHtml){
@@ -8124,33 +8326,33 @@ function setRow(label,sub,ctlHtml){
     '<div class="setCtl">'+ctlHtml+'</div>';
   setPanel.appendChild(r);return r;
 }
-setRow('🎨 画质档位','流畅关阴影保帧率 · 精美高清+远景(抗锯齿下次打开生效)',
+setRow(ico('palette')+' 画质档位','流畅关阴影保帧率 · 精美高清+远景(抗锯齿下次打开生效)',
   '<button class="setBtn" id="setQuality"></button>');
-setRow('⚙️ 低帧自动降档','持续掉帧自动降一档并关阴影',
+setRow(ico('gear')+' 低帧自动降档','持续掉帧自动降一档并关阴影',
   '<button class="setBtn" id="setAutoQ"></button>');
-setRow('📺 PS2 复古滤镜','暗角+扫描线+暖色柔焦,原版拖影感(低强度)',
+setRow(ico('tv')+' PS2 复古滤镜','暗角+扫描线+暖色柔焦,原版拖影感(低强度)',
   '<button class="setBtn" id="setPs2fx"></button>');
-setRow('🎥 镜头灵敏度','拖动屏幕转视角的速度',
+setRow(ico('video')+' 镜头灵敏度','拖动屏幕转视角的速度',
   '<input type="range" id="setSens" min="0.5" max="2" step="0.05">'+
   '<span class="setVal" id="setSensVal"></span>');
-setRow('◎ 开镜灵敏度','开镜拖动瞄点的速度;倍率越高自动按比例降低防抖',
+setRow(ico('aim')+' 开镜灵敏度','开镜拖动瞄点的速度;倍率越高自动按比例降低防抖',
   '<input type="range" id="setAdsSens" min="0.4" max="2.5" step="0.05">'+
   '<span class="setVal" id="setAdsSensVal"></span>');
-setRow('🔘 按钮大小','右下角操作按钮缩放',
+setRow(ico('button')+' 按钮大小','右下角操作按钮缩放',
   '<input type="range" id="setBtnScale" min="0.8" max="1.3" step="0.05">'+
   '<span class="setVal" id="setBtnScaleVal"></span>');
-setRow('👁️ 按钮透明度','越低越不挡画面',
+setRow(ico('eye')+' 按钮透明度','越低越不挡画面',
   '<input type="range" id="setBtnOpacity" min="0.45" max="1" step="0.05">'+
   '<span class="setVal" id="setBtnOpacityVal"></span>');
-setRow('🔊 声音','引擎/电台/音效总开关','<button class="setBtn" id="setSound"></button>');
-setRow('📊 FPS 显示','顶部帧率胶囊','<button class="setBtn" id="setFps"></button>');
-setRow('📳 震动反馈','撞击/受击/打中时震动','<button class="setBtn" id="setVibrate"></button>');
-setRow('🕹️ 摇杆模式','浮动:左半屏手指落哪摇杆在哪 · 固定:左下角固定位置',
+setRow(ico('sound')+' 声音','引擎/电台/音效总开关','<button class="setBtn" id="setSound"></button>');
+setRow(ico('chart')+' FPS 显示','顶部帧率胶囊','<button class="setBtn" id="setFps"></button>');
+setRow(ico('vibrate')+' 震动反馈','撞击/受击/打中时震动','<button class="setBtn" id="setVibrate"></button>');
+setRow(ico('joystick')+' 摇杆模式','浮动:左半屏手指落哪摇杆在哪 · 固定:左下角固定位置',
   '<button class="setBtn" id="setFloatJoy"></button>');
-setRow('💡 文字提示','自动隐藏:说明出现几秒淡出,💡随时唤出 · 常驻 · 关闭',
+setRow(ico('bulb')+' 文字提示','自动隐藏:说明出现几秒淡出,灯泡键随时唤出 · 常驻 · 关闭',
   '<button class="setBtn" id="setHintMode"></button>');
-setRow('🔄 横屏方向','左右横握切换','<button class="setBtn" id="setRot"></button>');
-setRow('🎥 视角模式','标准 / 远景 / 近景','<button class="setBtn" id="setCam"></button>');
+setRow(ico('rotate')+' 横屏方向','左右横握切换','<button class="setBtn" id="setRot"></button>');
+setRow(ico('camera')+' 视角模式','标准 / 远景 / 近景','<button class="setBtn" id="setCam"></button>');
 
 function toggleBtn(id,val){var b=$(id);b.textContent=val?'开':'关';
   b.classList.toggle('on',!!val);}
@@ -8185,7 +8387,7 @@ function applyBtnVars(){
 }
 function applySound(){
   soundOn=SETTINGS.sound;
-  $('soundBtn').textContent=soundOn?'🔊':'🔇';
+  $('soundBtn').innerHTML=ico(soundOn?'sound':'mute');
   if(!soundOn)stopEngine();
 }
 function applyFps(){
@@ -8211,7 +8413,7 @@ function applyQuality(name,announce){
   PARTICLE_CAP=Q.particles;
   scene.fog.near=Q.fog*0.34;scene.fog.far=Q.fog;
   saveSettings();syncSettingsUI();
-  if(announce)toast('🎨 画质:'+Q.label,
+  if(announce)toast(ico('palette')+' 画质:'+Q.label,
     name==='smooth'?'阴影已关,帧率优先':name==='pretty'?'高清+远景+多粒子':'均衡之选');
 }
 $('setQuality').addEventListener('click',function(){
@@ -8278,11 +8480,11 @@ function closeSettings(keepState){
 window.__tapBind($('settingsClose'),closeSettings,{down:false});
 
 /* 开始/暂停页新增入口 */
-var startSetBtn=mk('button','menuBtn alt','⚙️ 设置');startSetBtn.id='settingsBtnStart';
+var startSetBtn=mk('button','menuBtn alt',ico('gear')+' 设置');startSetBtn.id='settingsBtnStart';
 $('howBtn').parentNode.insertBefore(startSetBtn,$('howto'));
 window.__tapBind(startSetBtn,openSettings);
-var pauseMapBtn=mk('button','menuBtn alt','🗺️ 大地图 / GPS 导航');
-var pauseSetBtn=mk('button','menuBtn alt','⚙️ 设置');
+var pauseMapBtn=mk('button','menuBtn alt',ico('map')+' 大地图 / GPS 导航');
+var pauseSetBtn=mk('button','menuBtn alt',ico('gear')+' 设置');
 var resumeBtn=$('resumeBtn');
 resumeBtn.parentNode.insertBefore(pauseSetBtn,resumeBtn.nextSibling);
 resumeBtn.parentNode.insertBefore(pauseMapBtn,resumeBtn.nextSibling);
@@ -8374,7 +8576,7 @@ perfTick=function(rawDt){
   if(fps<36&&_autoCool<=0&&SETTINGS.quality!=='smooth'){
     var next=SETTINGS.quality==='pretty'?'balanced':'smooth';
     applyQuality(next,false);
-    toast('⚙️ 帧率偏低,画质自动降为'+QUALITY_PRESETS[next].label,
+    toast(ico('gear')+' 帧率偏低,画质自动降为'+QUALITY_PRESETS[next].label,
       '可在设置里改回或关闭自动降档');
     _autoCool=14;
   }
@@ -8414,10 +8616,10 @@ analogBtn('brakeBtn','brakeAmt');
 /* ---------- P0-4/P1 额外按钮:喇叭/回头看/蹲伏/翻滚 ---------- */
 var extraBtns=mk('div');extraBtns.id='extraBtns';
 extraBtns.innerHTML=
- '<button class="extraBtn" id="hornBtn"><span class="ic">📯</span><span>喇叭</span></button>'+
- '<button class="extraBtn" id="lookBtn"><span class="ic">👁️</span><span>回头</span></button>'+
- '<button class="extraBtn" id="crouchBtn"><span class="ic">🧎</span><span>蹲伏</span></button>'+
- '<button class="extraBtn" id="rollBtn"><span class="ic">🤸</span><span>翻滚</span></button>';
+ '<button class="extraBtn" id="hornBtn"><span class="ic">'+ico('horn')+'</span><span>喇叭</span></button>'+
+ '<button class="extraBtn" id="lookBtn"><span class="ic">'+ico('eye')+'</span><span>回头</span></button>'+
+ '<button class="extraBtn" id="crouchBtn"><span class="ic">'+ico('crouch')+'</span><span>蹲伏</span></button>'+
+ '<button class="extraBtn" id="rollBtn"><span class="ic">'+ico('roll')+'</span><span>翻滚</span></button>';
 $('controls').appendChild(extraBtns);
 function doRoll(){
   if(!G||G.mode!=='foot'||G.over||G.paused||G.shopOpen||!running)return false;
@@ -8447,14 +8649,14 @@ function toggleCrouch(){
   G.crouch=!G.crouch;
   if(G.crouch)cancelSprintLock();
   $('crouchBtn').classList.toggle('active',G.crouch);
-  hint(G.crouch?'🧎 蹲伏:移速慢,更难被发现':'🧍 站起');
+  hint(G.crouch?ico('crouch')+' 蹲伏:移速慢,更难被发现':ico('stand')+' 站起');
 }
 $('hornBtn').addEventListener('pointerdown',function(e){
   e.preventDefault();e.stopPropagation();
   if(document.body.classList.contains('layout-edit'))return;try{this.setPointerCapture(e.pointerId);}catch(err){}
   this.classList.add('pressed');
   if(G&&G.mode==='car'){honk();vibrate(20);}
-  else hint('📯 上车后才能按喇叭');
+  else hint(ico('horn')+' 上车后才能按喇叭');
 });
 ['pointerup','pointercancel'].forEach(function(ev){
   $('hornBtn').addEventListener(ev,function(){this.classList.remove('pressed');});
@@ -8521,7 +8723,7 @@ function refreshWheel(){
     var w=WEAPONS[id];
     var ammo=w.melee?'近战':(G?ensureMag(id)+'/'+(G.weapons.ammo[id]||0):'0/0');
     var usable=w.melee||(G&&totalAmmo(id)>0);
-    wheelItems[id].innerHTML='<span class="ic">'+w.icon+'</span>'+
+    wheelItems[id].innerHTML='<span class="ic">'+ico(w.icon)+'</span>'+
       (wheelList.length<=16?'<span>'+w.name+'</span>':'')+
       '<small>'+ammo+'</small>';
     wheelItems[id].className='wheelItem'+(usable?'':' no')+
@@ -8530,7 +8732,7 @@ function refreshWheel(){
   var center=document.getElementById('wheelCenter');
   if(center&&wheelSel&&WEAPONS[wheelSel]){
     var sw=WEAPONS[wheelSel];
-    center.innerHTML=sw.icon+' '+sw.name+'<br><small>'+
+    center.innerHTML=ico(sw.icon)+' '+sw.name+'<br><small>'+
       (sw.melee?'近战武器':'弹匣 '+ensureMag(wheelSel)+
         '/备弹 '+(G.weapons.ammo[wheelSel]||0))+'</small>';
   }
@@ -8549,7 +8751,7 @@ function closeWheel(equip){
   wheelOpen=false;wheel.classList.remove('show');
   syncModalUI();
   if(equip&&wheelSel&&equipWeapon(wheelSel)){
-    hint(curWeapon().icon+' '+curWeapon().name);
+    hint(ico(curWeapon().icon)+' '+curWeapon().name);
   }
 }
 /* 替换换武器按钮以接管长按(短按仍是轮换切换) */
@@ -8666,12 +8868,12 @@ function routeAlongRoads(sx,sz,tx,tz){
   return{pts:pts,len:len};
 }
 function gpsTarget(){
-  if(waypoint)return{x:waypoint.x,z:waypoint.z,label:'🧭 导航点'};
+  if(waypoint)return{x:waypoint.x,z:waypoint.z,label:'导航点'};
   var st=(G.side&&G.side.target)?G.side.target:
     (G.propJob?G.propJob.target:null);
-  if(st)return{x:st.x,z:st.z,label:'🎯 支线目标'};
+  if(st)return{x:st.x,z:st.z,label:'支线目标'};
   var mt=missionTarget();
-  if(mt)return{x:mt.x,z:mt.z,label:'🎯 主线目标'};
+  if(mt)return{x:mt.x,z:mt.z,label:'主线目标'};
   return null;
 }
 function recomputeGPS(){
@@ -8708,8 +8910,22 @@ drawMinimap=function(){
   mmx.restore();
 };
 var gpsArrow=mk('div');gpsArrow.id='gpsArrow';
-gpsArrow.innerHTML='<span class="arr">⬆</span><span id="gpsText"></span>';
+gpsArrow.innerHTML='<span class="arr">'+ico('arrowUp')+'</span><span id="gpsText"></span>';
+gpsArrow.setAttribute('role','button');
+gpsArrow.setAttribute('aria-label','当前目标距离,点开看任务说明');
+gpsArrow.title='点开/收起任务说明';
 stage.appendChild(gpsArrow);
+/* 点小胶囊展开/收起任务说明(原底部距离胶囊的交互,已合并到此);
+   hintClock/hintEls 等在下方文字提示段定义,点击时已就绪 */
+gpsArrow.addEventListener('click',function(){
+  if(!G||!G.mission)return;
+  var now=hintClock;
+  if(hintEls.mission.classList.contains('hintShow')){
+    missionExpandUntil=0;summonUntil=0;
+    if(hintState.mission)hintState.mission.until=0;
+  }else missionExpandUntil=now+4.5;
+  hintTick();
+});
 
 /* ---------- P1 全屏大地图 ---------- */
 var mapOverlay=mk('div','p1Overlay hidden');mapOverlay.id='mapOverlay';
@@ -8718,8 +8934,8 @@ mapOverlay.innerHTML=
  '<div id="mapWrap"><canvas id="bigMap" width="900" height="640"></canvas>'+
  '<div id="mapSide"></div></div>'+
  '<div class="mapBtnRow">'+
- '<button class="menuBtn alt" id="mapClear">🧭 清除导航点</button>'+
- '<button class="menuBtn" id="mapClose">✔ 关闭地图</button></div>'+
+ '<button class="menuBtn alt" id="mapClear">'+ico('compass')+' 清除导航点</button>'+
+ '<button class="menuBtn" id="mapClose">'+ico('check')+' 关闭地图</button></div>'+
  '<div class="fineprint">点地图任意位置设导航点,GPS 沿道路引导 · 青线为路线</div>';
 stage.appendChild(mapOverlay);
 var bigMap=$('bigMap'),bmx=bigMap.getContext('2d');
@@ -8814,9 +9030,12 @@ function drawBigMap(){
       else g.lineTo(mapX(p.x),mapY(p.z));});
     g.stroke();g.shadowBlur=0;
   }
-  function icon(x,z,emoji,size){
-    g.font=(size||21)+'px sans-serif';g.textAlign='center';
-    g.textBaseline='middle';g.fillText(emoji,mapX(x),mapY(z));}
+  function icon(x,z,name,size){
+    /* 白线图标+深色底盘,浅色陆地上也可辨 */
+    var sz=size||21,ix=mapX(x),iy=mapY(z);
+    g.fillStyle='rgba(10,6,28,.55)';
+    g.beginPath();g.arc(ix,iy,sz/2+3.5,0,7);g.fill();
+    drawIco(g,name,ix,iy,sz,'#fff',2);}
   function label(x,z,text,color){
     g.font='800 12.5px sans-serif';g.textAlign='center';
     g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=3.5;
@@ -8829,17 +9048,17 @@ function drawBigMap(){
       mapX(l.x+l.w/2)-mapX(l.x-l.w/2),mapY(l.z+l.d/2)-mapY(l.z-l.d/2));
     label(l.x,l.z,l.name,'#ffd7ec');
   });
-  icon(PLACES.ammu.x,PLACES.ammu.z,'🔫');label(PLACES.ammu.x,PLACES.ammu.z+13,'枪店');
-  icon(PLACES.clothing.x,PLACES.clothing.z,'👔');label(PLACES.clothing.x,PLACES.clothing.z+13,'服装店');
-  icon(PLACES.save.x,PLACES.save.z,'💾');label(PLACES.save.x,PLACES.save.z+13,'存档');
-  icon(PLACES.store1.x,PLACES.store1.z,'🏪');
-  icon(PLACES.store2.x,PLACES.store2.z,'🏪');
-  icon(SPRAY.x,SPRAY.z,'🔧');label(SPRAY.x,SPRAY.z+13,'喷漆消星');
-  icon(POLICE_STATION.x,POLICE_STATION.z,'🚔');
-  icon(HOSPITAL.x,HOSPITAL.z,'🏥');
+  icon(PLACES.ammu.x,PLACES.ammu.z,'pistol');label(PLACES.ammu.x,PLACES.ammu.z+13,'枪店');
+  icon(PLACES.clothing.x,PLACES.clothing.z,'shirt');label(PLACES.clothing.x,PLACES.clothing.z+13,'服装店');
+  icon(PLACES.save.x,PLACES.save.z,'save');label(PLACES.save.x,PLACES.save.z+13,'存档');
+  icon(PLACES.store1.x,PLACES.store1.z,'store');
+  icon(PLACES.store2.x,PLACES.store2.z,'hammer');
+  icon(SPRAY.x,SPRAY.z,'spray');label(SPRAY.x,SPRAY.z+13,'喷漆消星');
+  icon(POLICE_STATION.x,POLICE_STATION.z,'badge');
+  icon(HOSPITAL.x,HOSPITAL.z,'hospital');
   PROPERTIES.forEach(function(p){
     var st=G.props[p.id];
-    icon(p.x,p.z,st.owned?(st.income>=50?'💰':'🏢'):'🏠',24);
+    icon(p.x,p.z,st.owned?(st.income>=50?'dollar':'building'):'house',24);
     label(p.x,p.z+14,p.name+(st.owned?'':' '+fmt$(p.price)),'#ffe45e');
   });
   /* 隐藏包裹(未收集)/特技点 */
@@ -8850,17 +9069,15 @@ function drawBigMap(){
     g.strokeStyle='rgba(0,60,20,.8)';g.lineWidth=1.4;g.stroke();
   });
   RAMPS.forEach(function(r,i){
-    icon(r.x,r.z,G.stunts[i]?'✅':'🛹',19);});
-  RAMPAGE_SPOTS.forEach(function(r){icon(r.x,r.z,'💀',19);});
+    icon(r.x,r.z,G.stunts[i]?'checkCircle':'ramp',19);});
+  RAMPAGE_SPOTS.forEach(function(r){icon(r.x,r.z,'skull',19);});
   BRIBE_SPOTS.forEach(function(s){
-    g.font='17px sans-serif';g.fillStyle='#ffd83d';
-    g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=3;
-    g.strokeText('★',mapX(s[0]),mapY(s[1]));g.fillText('★',mapX(s[0]),mapY(s[1]));
+    drawIco(g,'star',mapX(s[0]),mapY(s[1]),17,'#ffd83d',2,true);
   });
   /* 目标与导航点 */
   var mt=missionTarget();
-  if(mt){icon(mt.x,mt.z,'🎯',26);label(mt.x,mt.z-15,'主线','#ff9dc4');}
-  if(waypoint){icon(waypoint.x,waypoint.z,'🧭',27);
+  if(mt){icon(mt.x,mt.z,'target',26);label(mt.x,mt.z-15,'主线','#ff9dc4');}
+  if(waypoint){icon(waypoint.x,waypoint.z,'compass',27);
     label(waypoint.x,waypoint.z-16,'导航点','#7df9ff');}
   /* 玩家箭头 */
   var px=mapX(G.player.x),py=mapY(G.player.z);
@@ -8876,17 +9093,18 @@ function drawBigMap(){
   var sideTotal=G.sideStats.taxi+G.sideStats.police+G.sideStats.ambulance+
     G.sideStats.fire+G.sideStats.pizza;
   $('mapSide').innerHTML=
-    '<b>🏆 完成度 '+completionPct()+'%</b><br>'+
-    '📦 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+'<br>'+
-    '🛹 特技跳跃 '+stuntCount()+'/'+RAMPS.length+'<br>'+
-    '🏢 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
-    '🚕 支线共 '+sideTotal+' 单 · ✅ 主线 '+G.stats.missionsDone+'<br>'+
-    '💰 资产 '+fmt$(G.money)+'<br>'+
-    (GPS.target?GPS.label+' 沿路 <b>'+Math.round(GPS.len)+'m</b><br>':'')+
-    '<span style="color:#7df9ff">🧭 点地图设导航点</span><br>'+
-    '🔫枪店 👔服装 💾存档 🔧喷漆<br>'+
-    '🏠待售产业 💰可领收入<br>'+
-    '🟢包裹 🛹特技 💀狂暴 ★贿赂星';
+    '<b>'+ico('trophy')+' 完成度 '+completionPct()+'%</b><br>'+
+    ico('package')+' 隐藏包裹 '+packageCount()+'/'+PACKAGE_SPOTS.length+'<br>'+
+    ico('ramp')+' 特技跳跃 '+stuntCount()+'/'+RAMPS.length+'<br>'+
+    ico('building')+' 产业 '+propsOwnedCount()+'/'+PROPERTIES.length+'<br>'+
+    ico('taxi')+' 支线共 '+sideTotal+' 单 · '+ico('checkCircle')+' 主线 '+G.stats.missionsDone+'<br>'+
+    ico('dollar')+' 资产 '+fmt$(G.money)+'<br>'+
+    (GPS.target?ico('compass')+' '+GPS.label+' 沿路 <b>'+Math.round(GPS.len)+'m</b><br>':'')+
+    '<span style="color:#7df9ff">'+ico('pin')+' 点地图设导航点</span><br>'+
+    ico('pistol')+'枪店 '+ico('shirt')+'服装 '+ico('save')+'存档 '+ico('spray')+'喷漆<br>'+
+    ico('hospital')+'医院 '+ico('badge')+'警局 '+ico('store')+'商店<br>'+
+    ico('house')+'待售产业 '+ico('dollar')+'可领收入<br>'+
+    ico('package')+'包裹 '+ico('ramp')+'特技 '+ico('skull')+'狂暴 '+ico('star',true)+'贿赂星';
 }
 /* 大地图返回状态:点雷达/按 M 从游戏中进,关掉直接恢复游戏
    (步行/驾驶/开镜状态原样保留);从暂停页进,关掉回暂停页。
@@ -8922,7 +9140,7 @@ $('minimapWrap').addEventListener('pointerdown',function(e){
 });
 window.__tapBind($('mapClose'),closeMap,{down:false});
 $('mapClear').addEventListener('click',function(){
-  waypoint=null;recomputeGPS();drawBigMap();hint('🧭 导航点已清除');});
+  waypoint=null;recomputeGPS();drawBigMap();hint(ico('compass')+' 导航点已清除');});
 bigMap.addEventListener('pointerdown',function(e){
   e.preventDefault();
   var r=bigMap.getBoundingClientRect();
@@ -8944,7 +9162,7 @@ bigMap.addEventListener('pointerdown',function(e){
   fx=clamp(fx,0,1);fy=clamp(fy,0,1);
   waypoint={x:MAP.x0+fx*(MAP.x1-MAP.x0),z:MAP.z0+fy*(MAP.z1-MAP.z0)};
   recomputeGPS();drawBigMap();
-  toast('🧭 导航点已设','沿道路 '+Math.round(GPS.len)+' 米 · 关地图跟着青线走');
+  toast(ico('compass')+' 导航点已设','沿道路 '+Math.round(GPS.len)+' 米 · 关地图跟着青线走');
   sfx('checkpoint');vibrate(20);
 });
 
@@ -8995,7 +9213,7 @@ function updateLock(){
           updateLock._label=$('lockLabel');}
         setStyle(updateLock._hp,'width',
           Math.round(clamp(best.hp/maxHp,0,1)*100)+'%');
-        setText(updateLock._label,(best.isCop?'👮 VCPD ':'🎯 ')+
+        setText(updateLock._label,(best.isCop?'VCPD ':'目标 ')+
           Math.round(dist(best.x,best.z,G.player.x,G.player.z))+'m');
       }else lockMark.style.display='none';
     }
@@ -9030,11 +9248,11 @@ function _num(v,def,min,max){
 loadGame=function(){
   var raw=null;
   try{raw=localStorage.getItem(SAVE_KEY);}catch(e){}
-  if(!raw){toast('💾 没有存档','去 Ocean View 酒店门口光盘处存档');return false;}
+  if(!raw){toast(ico('save')+' 没有存档','去 Ocean View 酒店门口光盘处存档');return false;}
   var d;
-  try{d=JSON.parse(raw);}catch(e){toast('💾 存档损坏','重新开始吧');return false;}
+  try{d=JSON.parse(raw);}catch(e){toast(ico('save')+' 存档损坏','重新开始吧');return false;}
   if(!d||typeof d!=='object'||Array.isArray(d)){
-    toast('💾 存档损坏','重新开始吧');return false;}
+    toast(ico('save')+' 存档损坏','重新开始吧');return false;}
   newGame();
   G.money=_num(d.money,500,0,99999999);
   G.maxHp=_num(d.maxHp,100,50,300);
@@ -9116,7 +9334,7 @@ loadGame=function(){
   setUiHidden(false);
   G.paused=false;running=true;
   syncWeaponMesh();syncButtons();updateHUD();recomputeGPS();
-  toast('💾 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
+  toast(ico('save')+' 读档成功','欢迎回来,汤米 · 资产 '+fmt$(G.money));
   sfx('win');
   return true;
 };
@@ -9429,23 +9647,48 @@ function patchTick(ts){
   if(waypoint&&active&&
      dist(G.player.x,G.player.z,waypoint.x,waypoint.z)<9){
     waypoint=null;recomputeGPS();
-    toast('🧭 到达导航点','Vice City 尽在掌握');sfx('checkpoint');
+    toast(ico('compass')+' 到达导航点','Vice City 尽在掌握');sfx('checkpoint');
   }
-  if(active&&GPS.target&&GPS.pts&&GPS.pts.length>1&&GPS.len>14){
-    var next=null;
-    for(var pi=0;pi<GPS.pts.length;pi++){
-      if(dist(GPS.pts[pi].x,GPS.pts[pi].z,G.player.x,G.player.z)>13){
-        next=GPS.pts[pi];break;}
-    }
-    if(!next)next=GPS.target;
-    var bearing=Math.atan2(next.z-G.player.z,next.x-G.player.x);
-    var diff=angDiff(bearing,G.camAngle);
+  /* 距离+导航合并小胶囊(雷达下方):沿路距离优先,目标已近/无路线时
+     显示直线距离;带任务倒计时,点按展开/收起任务说明 */
+  var gpsFar=!!(GPS.target&&GPS.pts&&GPS.pts.length>1&&GPS.len>14);
+  var capShow=active&&(gpsFar||
+    (G.mission&&SETTINGS.hintMode!=='always'));
+  if(capShow){
+    var tgt=GPS.target||gpsTarget(),next=null;
+    if(gpsFar){
+      for(var pi=0;pi<GPS.pts.length;pi++){
+        if(dist(GPS.pts[pi].x,GPS.pts[pi].z,G.player.x,G.player.z)>13){
+          next=GPS.pts[pi];break;}
+      }
+      if(!next)next=GPS.target;
+    }else next=tgt;
     setStyle(gpsArrow,'display','flex');
     if(!patchTick._arr){patchTick._arr=gpsArrow.querySelector('.arr');
-      patchTick._gpsText=$('gpsText');}
-    setStyle(patchTick._arr,'transform',
-      'rotate('+Math.round(diff*180/Math.PI)+'deg)');
-    setText(patchTick._gpsText,GPS.label+' 沿路 '+Math.round(GPS.len)+'m');
+      patchTick._gpsText=$('gpsText');patchTick._missionEl=$('mission');}
+    if(next){
+      var bearing=Math.atan2(next.z-G.player.z,next.x-G.player.x);
+      var diff=angDiff(bearing,G.camAngle);
+      setStyle(patchTick._arr,'display','inline-block');
+      setStyle(patchTick._arr,'transform',
+        'rotate('+Math.round(diff*180/Math.PI)+'deg)');
+    }else setStyle(patchTick._arr,'display','none');
+    var timer=(G.mission&&G.mission.timer>0)?
+      Math.ceil(G.mission.timer):0,txt;
+    if(gpsFar){
+      var lab=GPS.label.indexOf('导航')>=0?'导航':
+        GPS.label.indexOf('支线')>=0?'支线':'主线';
+      /* 倒计时出现时省掉标签,胶囊宽度不越过雷达右侧竖排按钮 */
+      txt=(timer?'':lab+' ')+Math.round(GPS.len)+'m';
+    }else if(tgt)
+      txt=Math.round(dist(G.player.x,G.player.z,tgt.x,tgt.z))+'m';
+    else txt=G.wanted>0?'通缉x'+G.wanted:'目标';
+    if(timer)txt+=' · '+timer+'s';
+    if(G.mission&&SETTINGS.hintMode!=='always')
+      txt+=patchTick._missionEl.classList.contains('hintShow')?' ▾':' ▸';
+    setText(patchTick._gpsText,txt);
+    gpsArrow.classList.toggle('low',
+      !!(G.mission&&G.mission.timer>0&&G.mission.timer<12));
   }else setStyle(gpsArrow,'display','none');
   updateLock();
 }
@@ -9478,10 +9721,10 @@ window.addEventListener('keyup',function(e){
 
 /* ---------- 文字提示:可隐藏,不常驻 ----------
    任务字幕/支线状态/互动教学/通缉标签/收集行默认自动隐藏:
-   内容变化(新目标/状态变化)时出现约 3-4 秒淡出,目标收成底部📍胶囊;
-   左上💡随时唤出/隐藏;设置三档 自动隐藏/常驻/关闭 持久化。
+   内容变化(新目标/状态变化)时出现约 3-4 秒淡出,目标收进雷达下方小胶囊;
+   左上灯泡键随时唤出/隐藏;设置三档 自动隐藏/常驻/关闭 持久化。
    金钱/生命/护甲/通缉星/时钟/雷达/FPS 等必要 HUD 不受影响;
-   ⚠️类警告与重要 toast 即使关闭档也短暂醒目显示。 */
+   警告类与重要 toast 即使关闭档也短暂醒目显示。 */
 var HINT_DUR={mission:4.2,side:4,interact:3.5,wanted:3.5,collect:3};
 /* 淡出计时走主循环累计的游戏时间:切后台自动暂停,不依赖系统时钟/定时器 */
 var hintClock=0;
@@ -9490,13 +9733,10 @@ var hintEls={mission:$('mission'),side:EL.sideBar,interact:EL.interactHint,
 Object.keys(hintEls).forEach(function(k){
   hintEls[k].classList.add('hintFade');});
 var hintState={},summonUntil=0,missionExpandUntil=0;
-var hintBtn=mk('button','iconBtn','💡');hintBtn.id='hintBtn';
+var hintBtn=mk('button','iconBtn',ico('bulb'));hintBtn.id='hintBtn';
 hintBtn.setAttribute('aria-label','显示或隐藏文字提示');
 hintBtn.title='提示:唤出/隐藏文字说明';
 $('topBtns').appendChild(hintBtn);
-var objCapsule=mk('button');objCapsule.id='objCapsule';
-objCapsule.setAttribute('aria-label','当前目标,点开看说明');
-stage.appendChild(objCapsule);
 function hintSig(key){
   /* 签名去掉数字:距离/倒计时每秒变化不算新提示,不会把文字钉在屏上 */
   if(key==='mission')return (G&&G.mission)?
@@ -9522,24 +9762,12 @@ function hintTick(){
       if(mode==='always'||now<summonUntil)show=true;
       else if(mode==='auto'&&now<st.until)show=true;
       if(key==='mission'&&now<missionExpandUntil)show=true;
-      if(key==='side'&&EL.sideBar.innerHTML.indexOf('⚠️')>=0)show=true;
+      if(key==='side'&&EL.sideBar.innerHTML.indexOf('回到车辆')>=0)show=true;
     }
     el.classList.toggle('hintShow',show);
   });
   hintBtn.classList.toggle('on',now<summonUntil);
-  /* 目标胶囊:📍距离(+倒计时),点开/收起任务说明 */
-  var capShow=active&&mode!=='always'&&!!(G&&G.mission);
-  objCapsule.style.display=capShow?'flex':'none';
-  if(capShow){
-    var t=gpsTarget(),txt;
-    if(t)txt='📍 '+Math.round(dist(G.player.x,G.player.z,t.x,t.z))+'m';
-    else txt=G.wanted>0?'⭐ x'+G.wanted:'🎯 目标';
-    if(G.mission.timer>0)txt+=' · ⏱'+Math.ceil(G.mission.timer)+'s';
-    txt+=hintEls.mission.classList.contains('hintShow')?' ▾':' ▸';
-    if(objCapsule._txt!==txt){objCapsule._txt=txt;objCapsule.textContent=txt;}
-    objCapsule.classList.toggle('low',
-      G.mission.timer>0&&G.mission.timer<12);
-  }
+  /* 距离胶囊已与导航合并为雷达下方小胶囊,由 patchTick 刷新 */
 }
 /* 主循环驱动:累计游戏时间并以 0.2s 节流刷新显隐 */
 var _hintLastTick=0,_perfTickHint=perfTick;
@@ -9554,14 +9782,6 @@ hintBtn.addEventListener('click',function(){
     summonUntil=0;missionExpandUntil=0;
     Object.keys(hintState).forEach(function(k){hintState[k].until=0;});
   }else summonUntil=now+4.5;
-  hintTick();
-});
-objCapsule.addEventListener('click',function(){
-  var now=hintClock;
-  if(hintEls.mission.classList.contains('hintShow')){
-    missionExpandUntil=0;summonUntil=0;
-    if(hintState.mission)hintState.mission.until=0;
-  }else missionExpandUntil=now+4.5;
   hintTick();
 });
 function applyHintMode(){
@@ -9597,14 +9817,14 @@ applyHintMode();
 var weaponBtnEl=$('btnWeapon');
 $('controls').appendChild(weaponBtnEl);
 weaponBtnEl.className='peBtn';
-weaponBtnEl.innerHTML='<span class="ic">🔫</span><span>武器</span>';
+weaponBtnEl.innerHTML='<span class="ic">'+ico('pistol')+'</span><span>武器</span>';
 weaponBtnEl.setAttribute('aria-label','切换武器(长按出轮盘)');
 
 var peStyle=mk('style');peStyle.textContent=[
 /* 编辑时关净一切非编辑层(HUD/情境键/武器栏/胶囊/GPS/锁定标记/
    滚动条与滑动提示),编辑层级最高:遮罩 75 < 按键 80 < 工具条 90,
    暂停/设置/商店/地图(z<=70)即使残留也被压在遮罩下,不挡键位 */
-"body.layout-edit #weaponBar,body.layout-edit #objCapsule,body.layout-edit #hud,",
+"body.layout-edit #weaponBar,body.layout-edit #hud,",
 "body.layout-edit #sideBtns,body.layout-edit #fpsBtn,body.layout-edit #rotBtn,",
 "body.layout-edit #gpsArrow,body.layout-edit #lockMark,body.layout-edit #extraBtns,",
 "body.layout-edit .scrollThumb,body.layout-edit .scrollHint{display:none!important}",
@@ -9652,11 +9872,11 @@ document.head.appendChild(peStyle);
 var layoutDim=mk('div');layoutDim.id='layoutDim';stage.appendChild(layoutDim);
 var layoutBar=mk('div');layoutBar.id='layoutBar';
 layoutBar.innerHTML=
- '<div class="lbRow"><span class="lbTitle">🎛️ 拖动键位</span>'+
+ '<div class="lbRow"><span class="lbTitle">'+ico('sliders')+' 拖动键位</span>'+
  '<span class="lbName" id="lbName">开火键</span>'+
  '<button id="lbToggle" aria-expanded="false">大小/透明 ▾</button>'+
  '<button id="lbReset">恢复默认</button>'+
- '<button class="done" id="lbDone">✔ 完成</button></div>'+
+ '<button class="done" id="lbDone">'+ico('check')+' 完成</button></div>'+
  '<div id="lbSliders">'+
  '<label>大小<input type="range" id="lbSize" min="0.65" max="1.6" step="0.05"></label>'+
  '<label>透明<input type="range" id="lbOpacity" min="0.25" max="1" step="0.05"></label>'+
@@ -9726,16 +9946,16 @@ function insertRowAfter(afterId,label,sub,ctlHtml){
   after.parentNode.insertBefore(r,after.nextSibling);
   return r;
 }
-insertRowAfter('setFloatJoy','🎛️ 自定义键位布局',
+insertRowAfter('setFloatJoy',ico('sliders')+' 自定义键位布局',
   '拖动各按钮位置,调大小/透明度,自动保存',
   '<button class="setBtn" id="setLayout">进入编辑</button>');
-insertRowAfter('setFloatJoy','🚗 驾驶转向',
+insertRowAfter('setFloatJoy',ico('car')+' 驾驶转向',
   '摇杆转向 / 左下角左右转向键,二选一',
   '<button class="setBtn" id="setSteerMode"></button>');
-insertRowAfter('setFloatJoy','👁️ 摇杆透明度','越低越不挡画面',
+insertRowAfter('setFloatJoy',ico('eye')+' 摇杆透明度','越低越不挡画面',
   '<input type="range" id="setJoyOpacity" min="0.3" max="1" step="0.05">'+
   '<span class="setVal" id="setJoyOpacityVal"></span>');
-insertRowAfter('setFloatJoy','🕹️ 摇杆大小','和平精英式底盘大小',
+insertRowAfter('setFloatJoy',ico('joystick')+' 摇杆大小','和平精英式底盘大小',
   '<input type="range" id="setJoyScale" min="0.75" max="1.35" step="0.05">'+
   '<span class="setVal" id="setJoyScaleVal"></span>');
 var _syncSettingsUI=syncSettingsUI;
@@ -9764,7 +9984,7 @@ $('setJoyOpacity').addEventListener('input',function(){
 $('setSteerMode').addEventListener('click',function(){
   SETTINGS.steerMode=SETTINGS.steerMode==='btn'?'joy':'btn';
   saveSettings();syncSettingsUI();syncButtons();
-  hint(SETTINGS.steerMode==='btn'?'🚗 驾驶转向:左下角左右键':'🕹️ 驾驶转向:摇杆');});
+  hint(SETTINGS.steerMode==='btn'?ico('car')+' 驾驶转向:左下角左右键':ico('joystick')+' 驾驶转向:摇杆');});
 $('setLayout').addEventListener('click',openLayoutEditor);
 
 /* ---------- 自定义键位布局编辑器(和平精英标志功能) ---------- */
@@ -9895,7 +10115,7 @@ function renderWeaponBar(){
     ids.forEach(function(id){
       var w=WEAPONS[id];
       var b=mk('button','wpSlot');
-      b.innerHTML='<span class="ic">'+w.icon+'</span><small></small>';
+      b.innerHTML='<span class="ic">'+ico(w.icon)+'</span><small></small>';
       b.setAttribute('aria-label','切换到'+w.name);
       b.addEventListener('pointerdown',function(e){
         e.preventDefault();e.stopPropagation();
