@@ -86,8 +86,7 @@
   .ctlBtn .ic .ico,.peBtn .ic .ico{width:22px;height:22px}
   .ctlBtn.big .ic .ico{width:27px;height:27px}
   .extraBtn .ic .ico{width:21px;height:21px}
-  .wpSlot .ic .ico{width:22px;height:22px}
-  #weaponBar.many .wpSlot .ic .ico{width:18px;height:18px}
+  .wpSlot .ic .ico{width:19px;height:19px}
   .wheelItem .ic .ico{width:23px;height:23px}
   .pillBtn .ico{width:17px;height:17px}
   .menuBtn .ico{width:20px;height:20px}
@@ -197,23 +196,67 @@
   #crosshair.scope::before,#crosshair.scope::after{background:rgba(8,8,14,.85);
     -webkit-mask:none;mask:none}
   #crosshair.scope i{background:#8a0f2e}
-  /* 底部中央武器快捷栏:点选切换,当前高亮,弹药 弹匣/备弹 */
+  /* 底部中央武器栏(折叠轮询):默认折叠成当前武器小胶囊,不挡摇杆/开火键;
+     点开/上滑展开全部武器横排轮询,左右滑循环滚动,点选切换后自动收起;
+     折叠态左右滑胶囊快速轮换上一件/下一件。展开宽度由 JS 按逻辑屏宽
+     钳制,两侧给摇杆与按钮簇留空。栏体不拦截拖瞄,胶囊/展开条本身可触 */
   #weaponBar{position:absolute;left:50%;bottom:calc(10px + var(--sab));
-    transform:translateX(-50%);z-index:7;display:none;gap:7px;pointer-events:none; /* 栏体不拦截拖瞄,槽位本身可点 */
-    flex-wrap:wrap;justify-content:center;max-width:min(94%,760px)}
-  #weaponBar.many{gap:5px}
-  #weaponBar.many .wpSlot{width:47px;height:40px;border-radius:8px}
-  #weaponBar.many .wpSlot .ic{font-size:16px}
-  #weaponBar.many .wpSlot small{font-size:9.5px}
-  .wpSlot{width:58px;height:46px;border-radius:10px;
+    transform:translateX(-50%);z-index:7;display:none;pointer-events:none;
+    justify-content:center;align-items:flex-end}
+  /* 折叠胶囊:‹ 图标 名称 弹药 ⌃ › */
+  #wpCapsule{pointer-events:auto;touch-action:none;cursor:pointer;
+    display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;
+    border-radius:999px;border:1.5px solid rgba(255,255,255,.55);
+    background:rgba(14,18,26,.58);color:#fff;font-family:inherit;
+    opacity:var(--btnOpacity,.92);text-shadow:0 1px 3px #000;
+    user-select:none;-webkit-user-select:none;will-change:transform}
+  #wpCapsule .wpCapSide{opacity:.55;font-size:16px;font-weight:900;line-height:1}
+  #wpCapsule .ic{font-size:19px;line-height:1}
+  #wpCapsule .ic .ico{width:22px;height:22px}
+  #wpCapsule .wpCapName{font-size:13.5px;font-weight:900;white-space:nowrap;
+    max-width:96px;overflow:hidden;text-overflow:ellipsis}
+  #wpCapsule small{font-size:12px;font-weight:800;color:#d8e6f5;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  #wpCapsule.empty small{color:#ff9db0}
+  #wpCapsule .wpCapChev{opacity:.75;line-height:0}
+  #wpCapsule .wpCapChev .ico{width:14px;height:14px}
+  #wpCapsule:active{background:rgba(255,255,255,.35)}
+  #weaponBar.open #wpCapsule{display:none}
+  /* 展开轮询条:横排槽位循环滚动,中央槽位金框聚焦,当前武器白底 */
+  #wpStripWrap{pointer-events:auto;touch-action:none;position:relative;
+    display:none;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);
+    background:rgba(14,18,26,.58);padding:5px 6px;
+    opacity:var(--btnOpacity,.92);user-select:none;-webkit-user-select:none}
+  #weaponBar.open #wpStripWrap{display:block;animation:wpBarIn .18s ease}
+  @keyframes wpBarIn{from{opacity:0;transform:translateY(8px)}
+    to{opacity:var(--btnOpacity,.92);transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    #weaponBar.open #wpStripWrap{animation:none}}
+  #wpHandle{position:absolute;left:50%;top:-11px;transform:translateX(-50%);
+    width:46px;height:20px;border-radius:999px;padding:0;cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.55);background:rgba(14,18,26,.72);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    touch-action:none;z-index:2}
+  #wpHandle .ico{width:15px;height:15px}
+  #wpHandle:active{background:rgba(255,255,255,.4)}
+  #wpStripView{overflow:hidden;border-radius:9px}
+  #wpStripWrap.loop #wpStripView{
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent)}
+  #wpStrip{display:flex;gap:6px;will-change:transform}
+  .wpSlot{flex:none;width:52px;height:48px;border-radius:10px;
     border:1.5px solid rgba(255,255,255,.45);background:rgba(14,18,26,.45);
     color:#fff;font-family:inherit;cursor:pointer;touch-action:none;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
-    opacity:var(--btnOpacity,.92);text-shadow:0 1px 3px #000;padding:2px 0;pointer-events:auto}
-  .wpSlot .ic{font-size:19px;line-height:1.1}
-  .wpSlot small{font-size:10.5px;font-weight:800;color:#d8e6f5;
+    text-shadow:0 1px 3px #000;padding:2px 0;pointer-events:auto}
+  .wpSlot .ic{font-size:17px;line-height:1.05}
+  .wpSlot .wpName{font-size:9.5px;font-weight:800;line-height:1.2;
+    white-space:nowrap;max-width:50px;overflow:hidden;text-overflow:ellipsis}
+  .wpSlot small{font-size:10px;font-weight:800;color:#d8e6f5;
     font-variant-numeric:tabular-nums;line-height:1.15}
-  .wpSlot.cur{border-color:#fff;background:rgba(255,255,255,.3);opacity:1}
+  .wpSlot.cur{border-color:#fff;background:rgba(255,255,255,.32)}
+  .wpSlot.center{border-color:#ffd83d;box-shadow:inset 0 0 0 1px #ffd83d}
+  .wpSlot.empty{opacity:.55}
   .wpSlot.empty small{color:#ff9db0}
   .wpSlot:active{background:rgba(255,255,255,.65);color:#1c2430;text-shadow:none}
   #interactHint{position:absolute;left:50%;bottom:calc(252px + var(--sab));transform:translateX(-50%);background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.55);padding:6px 15px;border-radius:999px;font-size:14px;font-weight:800;display:none;white-space:nowrap;z-index:7;pointer-events:none}
@@ -518,8 +561,8 @@
   <button class="menuBtn alt" id="howBtn"><span data-ico="gamepad"></span> 玩法说明</button>
   <div id="howto">
     <b><span data-ico="phone"></span> 横屏版：</b>画面已自动横屏，把手机<b>横过来握</b>就是电脑版宽屏视角，左手摇杆、右手油门刹车；如果画面上下反了，点屏幕顶部「换个方向」。<br>
-    <b><span data-ico="joystick"></span> 操作（和平精英模板）：</b>左摇杆<b>浮动</b>：左半屏手指落哪摇杆出现在哪，小推慢走、推满跑，拖出范围底盘跟随手指，松开回左下角待命（设置可改固定/大小/透明度）；<b>疾跑锁定</b>：往正上方推满再上推，滑到上方疾跑图标上松手即自动疾跑，点一下摇杆取消。右下大键开火/拳头，环绕跳跃（贴车跑时变「翻越」）、换武器（长按出轮盘）；<b>翻滚/蹲伏两键平时隐藏，奔跑加速时才出现</b>（加速靠摇杆推满；蹲伏点按切换，蹲伏开着时保持可见方便取消，停下后自动淡出）；持枪出现<b>开镜</b>（拉近+准星+精度升+移速降；开镜后<b>拖动右半屏自由移动瞄点</b>，上下左右都能瞄，按住开火键滑动也能移瞄点，锁定只是辅助、准星偏开即脱离）和<b>换弹</b>（弹匣/备弹，打空自动换），底部武器栏点选切换。靠近车辆/商店/产业/存档点，右侧中部出情境按钮。<b>拖动右半屏</b>转视角，<b>双击右侧</b>回正镜头，<b>点雷达</b>开大地图。开车油门/刹车/手刹/下车/喇叭顺拇指，转向可切左右键。设置里能<b>自定义键位布局</b>拖按钮摆位置。电脑：WASD 移动驾驶、<b>E</b> 上下车、<b>F/J</b> 攻击（按住连发）、<b>Q</b> 换武器、<b>T</b> 互动/支线、<b>X</b> 探窗扫射、空格手刹/跳跃、Shift 奔跑、H 喇叭、R 电台、C 视角、M 大地图。<br>
-    <b><span data-ico="pistol"></span> 武器系统：</b><b>Ammu-Nation 枪店</b>（雷达绿点）是完整军火库：近战（棒球棍/高尔夫球杆/砍刀/<b>武士刀</b>/电锯）、手枪（手枪/<b>左轮 Python</b>）、冲锋枪（Tec-9/乌兹/MP5）、步枪（鲁格/M4）、霰弹（霰弹枪/<b>连发 Spaz-12</b>）、狙击（<b>狙击步枪开镜高倍率</b>/PSG-1 连发狙）、投掷（<b>手雷/燃烧瓶</b>）、重武器（<b>火箭筒/火焰喷射器/加特林</b>），还有防弹衣、血包、组合包和按类弹药包。底部武器栏点选、长按「换武器」出轮盘、Q 轮换；腰射开火<b>自动瞄准</b>、开镜<b>自由瞄准</b>（可打车胎/远处物体，命中以准星为准），弹匣/备弹打空自动换弹、打光切回拳头。开车有冲锋枪时出现「探窗扫射」。扫车分部位：打轮胎爆胎、打引擎冒烟减速、打油箱漏油起火、打驾驶舱司机中弹停车，坦克装甲弹开子弹；警用直升机也能扫，旋翼/尾桨是弱点，打冒烟起火会打转坠毁。爆炸按距离与遮挡衰减，躲掩体后或隔着楼层只受冲击波。加特林移速大降，火箭/手雷小心别炸到自己。<br>
+    <b><span data-ico="joystick"></span> 操作（和平精英模板）：</b>左摇杆<b>浮动</b>：左半屏手指落哪摇杆出现在哪，小推慢走、推满跑，拖出范围底盘跟随手指，松开回左下角待命（设置可改固定/大小/透明度）；<b>疾跑锁定</b>：往正上方推满再上推，滑到上方疾跑图标上松手即自动疾跑，点一下摇杆取消。右下大键开火/拳头，环绕跳跃（贴车跑时变「翻越」）、换武器（长按出轮盘）；<b>翻滚/蹲伏两键平时隐藏，奔跑加速时才出现</b>（加速靠摇杆推满；蹲伏点按切换，蹲伏开着时保持可见方便取消，停下后自动淡出）；持枪出现<b>开镜</b>（拉近+准星+精度升+移速降；开镜后<b>拖动右半屏自由移动瞄点</b>，上下左右都能瞄，按住开火键滑动也能移瞄点，锁定只是辅助、准星偏开即脱离）和<b>换弹</b>（弹匣/备弹，打空自动换）。底部武器栏默认<b>折叠成当前武器胶囊</b>：点开/上滑展开全部武器横排轮询，左右滑循环滚动、点选切换后自动收起；折叠时<b>左右滑胶囊</b>快速轮换上一件/下一件，展开/折叠状态会记住。靠近车辆/商店/产业/存档点，右侧中部出情境按钮。<b>拖动右半屏</b>转视角，<b>双击右侧</b>回正镜头，<b>点雷达</b>开大地图。开车油门/刹车/手刹/下车/喇叭顺拇指，转向可切左右键。设置里能<b>自定义键位布局</b>拖按钮摆位置。电脑：WASD 移动驾驶、<b>E</b> 上下车、<b>F/J</b> 攻击（按住连发）、<b>Q</b> 换武器、<b>T</b> 互动/支线、<b>X</b> 探窗扫射、空格手刹/跳跃、Shift 奔跑、H 喇叭、R 电台、C 视角、M 大地图。<br>
+    <b><span data-ico="pistol"></span> 武器系统：</b><b>Ammu-Nation 枪店</b>（雷达绿点）是完整军火库：近战（棒球棍/高尔夫球杆/砍刀/<b>武士刀</b>/电锯）、手枪（手枪/<b>左轮 Python</b>）、冲锋枪（Tec-9/乌兹/MP5）、步枪（鲁格/M4）、霰弹（霰弹枪/<b>连发 Spaz-12</b>）、狙击（<b>狙击步枪开镜高倍率</b>/PSG-1 连发狙）、投掷（<b>手雷/燃烧瓶</b>）、重武器（<b>火箭筒/火焰喷射器/加特林</b>），还有防弹衣、血包、组合包和按类弹药包。底部武器栏折叠轮询（胶囊左右滑轮换、点开横滑选枪）、长按「换武器」出轮盘、Q 轮换；腰射开火<b>自动瞄准</b>、开镜<b>自由瞄准</b>（可打车胎/远处物体，命中以准星为准），弹匣/备弹打空自动换弹、打光切回拳头。开车有冲锋枪时出现「探窗扫射」。扫车分部位：打轮胎爆胎、打引擎冒烟减速、打油箱漏油起火、打驾驶舱司机中弹停车，坦克装甲弹开子弹；警用直升机也能扫，旋翼/尾桨是弱点，打冒烟起火会打转坠毁。爆炸按距离与遮挡衰减，躲掩体后或隔着楼层只受冲击波。加特林移速大降，火箭/手雷小心别炸到自己。<br>
     <b><span data-ico="flame"></span> 无限火力模式：</b>暂停页或设置里开关，状态会自动记住。开启后 <b>21 件武器全解锁</b>，弹药显示 <b>∞/∞</b> 且不用换弹；金钱显示 <b>$∞</b>，购物、喷漆、治疗、罚款和买产业都免费；生命与防弹衣自动回满，疾跑体力无限，当前驾驶的载具自动修复且不会爆炸。HUD 右上角有「无限火力 ∞」标识。关闭后恢复正常消耗，原有武器、弹药和金钱不会被清空；模式中免费买下的产业、服装和在枪店买下的武器会保留。<br>
     <b><span data-ico="taxi"></span> 支线任务：</b>上<b>出租车</b>拉客、<b>警车</b>抓贼（撞停/打爆逃犯车）、<b>救护车</b>送伤员去医院、<b>消防车</b>灭火、<b>披萨摩托</b>送外卖——上车后点「开始支线」，每单计时、连单奖励递增，可随时结束；每类做满 5 单给永久奖励（生命/防弹上限等）。特殊车辆停在医院、警局、马里布俱乐部等门口附近。<br>
     <b><span data-ico="package"></span> 隐藏包裹 + 特技跳跃：</b>双岛藏着 <b>50 个绿色包裹</b>，每收集 10 个奖励武器弹药；城里有 <b>9 处特技跳台</b>（黄黑斜坡），高速冲上飞跃触发慢动作，按飞行距离给特技奖金。<br>
@@ -873,14 +916,14 @@ var SETTINGS=(function(){
     sens:1,adsSens:1,btnScale:1,btnOpacity:0.92,vibrate:true,floatJoy:true,joyV:2,
     autoQuality:true,hintMode:'auto',ps2fx:true,
     joyScale:1,joyOpacity:0.9,steerMode:'joy',layout:{},layoutBarOpen:false,
-    topBarCollapsed:false,infiniteFire:false};
+    topBarCollapsed:false,infiniteFire:false,weaponBarOpen:false};
   try{
     var raw=localStorage.getItem('vc-settings-v1');
     if(raw){var o=JSON.parse(raw);
       if(o&&typeof o==='object'){
         if(o.rotDir===-1||o.rotDir===1)d.rotDir=o.rotDir;
         ['sound','fps','vibrate','floatJoy','autoQuality','layoutBarOpen','ps2fx',
-         'topBarCollapsed','infiniteFire']
+         'topBarCollapsed','infiniteFire','weaponBarOpen']
           .forEach(function(k){
           if(typeof o[k]==='boolean')d[k]=o[k];});
         /* 浮动摇杆改默认开:旧存档一次性迁移,迁移后以用户在设置里的选择为准 */
@@ -5944,6 +5987,8 @@ function setInfiniteFire(on,announce){
   SETTINGS.infiniteFire=on;
   saveSettings();
   applyInfiniteFireMode();
+  /* 武器栏即时刷新:全武器/∞ 显示不等轮询渲染 */
+  if(window.__vcWeaponBar)window.__vcWeaponBar.render();
   try{window.dispatchEvent(new Event('vc-infinite-fire'));}catch(e){}
   if(announce!==false&&changed&&typeof toast==='function'){
     if(on)toast(ico('flame')+' 无限火力开启',
@@ -6089,6 +6134,7 @@ function giveWeapon(id,ammo,equip){
   if(!WEAPONS[id].melee)ensureMag(id);
   if(equip!==false){G.weapons.cur=id;}
   syncWeaponMesh();syncButtons();updateHUD();
+  if(window.__vcWeaponBar)window.__vcWeaponBar.render();
 }
 /* 换弹:进度圈在换弹按钮上转,换弹中不能开火,切武器取消 */
 function startReload(){
@@ -6126,6 +6172,8 @@ function equipWeapon(id){
   if(typeof syncScope==='function')syncScope();
   ensureMag(id);
   sfx('pickup');syncWeaponMesh();syncButtons();updateHUD();
+  /* 折叠胶囊即时跟随,不等 180ms 轮询渲染 */
+  if(window.__vcWeaponBar)window.__vcWeaponBar.render();
   return true;
 }
 function switchWeapon(){
@@ -13923,42 +13971,369 @@ window.addEventListener('pointermove',function(e){
   });
 });
 
-/* ---------- 底部武器快捷栏:点选切换,弹匣/备弹一眼看清 ---------- */
-var weaponBar=$('weaponBar'),barSig='';
-var barSlots={};
+/* ---------- 底部武器栏:折叠轮询 ----------
+   默认折叠成当前武器小胶囊(图标+名称+弹药),不挡摇杆与开火键;
+   点胶囊/上滑展开全部武器横排,左右滑循环滚动(多副本无缝绕圈,
+   松手惯性+吸附到中央槽位),点选切换后自动收起,下滑/点把手
+   手动收起;折叠态左右滑胶囊快速轮换上一件/下一件(连续滑
+   连续换,跳过没弹药的)。展开/折叠偏好存 SETTINGS.weaponBarOpen
+   持久化。手势位移走 clientToLogical 逻辑坐标,左右横握(±90°
+   旋转)方向都跟手。展开宽度按逻辑屏宽钳制,两侧给摇杆与
+   按钮簇留空。无限火力时弹药走 ammoPairText 的 ∞/∞。 */
+var weaponBar=$('weaponBar'),barSig='',barBuildSig='',barViewSig='';
+var barOpen=!!SETTINGS.weaponBarOpen;
+var barIds=[],barSlots=[]; /* barSlots 含循环副本:{id,btn,small} */
+var WP_SLOT=52,WP_GAP=6,WP_PITCH=WP_SLOT+WP_GAP;
+var stripX=0,stripViewW=0,stripLoop=false,stripCopies=1,stripAnim=0;
+weaponBar.innerHTML=
+  '<button id="wpCapsule" aria-label="展开武器栏">'+
+  '<span class="wpCapSide">‹</span><span class="ic"></span>'+
+  '<span class="wpCapName"></span><small></small>'+
+  '<span class="wpCapChev">'+ico('arrowUp')+'</span>'+
+  '<span class="wpCapSide">›</span></button>'+
+  '<div id="wpStripWrap">'+
+  '<button id="wpHandle" aria-label="收起武器栏">'+ico('arrowDown')+'</button>'+
+  '<div id="wpStripView"><div id="wpStrip"></div></div></div>';
+var wpCapsule=$('wpCapsule'),wpStripWrap=$('wpStripWrap'),
+    wpStripView=$('wpStripView'),wpStrip=$('wpStrip'),wpHandle=$('wpHandle');
+var wpCapIc=wpCapsule.querySelector('.ic'),
+    wpCapName=wpCapsule.querySelector('.wpCapName'),
+    wpCapAmmo=wpCapsule.querySelector('small');
+var wpCapCurId='',wpCapAria='';
+/* 展开最大宽:两侧各留约 180px 给摇杆与开火按钮簇 */
+function barMaxW(){return Math.max(240,Math.min(540,viewW-360));}
+function centerIndex(){
+  if(!barIds.length)return 0;
+  var k=Math.round((stripViewW/2-stripX-WP_SLOT/2)/WP_PITCH);
+  return ((k%barIds.length)+barIds.length)%barIds.length;
+}
+function applyStripX(){
+  wpStrip.style.transform='translateX('+stripX.toFixed(1)+'px)';
+  var ci=centerIndex();
+  barSlots.forEach(function(s,i){
+    var on=stripLoop&&barIds.length>0&&(i%barIds.length)===ci;
+    if(s.btn.classList.contains('center')!==on)
+      s.btn.classList.toggle('center',on);
+  });
+}
+/* 循环滚动:偏移归一到 (-2周期,-周期],副本 identical 故无缝 */
+function normalizeStrip(){
+  if(!stripLoop||!barIds.length)return;
+  var p=barIds.length*WP_PITCH;
+  while(stripX<=-2*p)stripX+=p;
+  while(stripX>-p)stripX-=p;
+}
+function buildStrip(){
+  wpStrip.innerHTML='';barSlots=[];
+  for(var c=0;c<stripCopies;c++)barIds.forEach(function(id){
+    var w=WEAPONS[id];
+    var b=mk('button','wpSlot');
+    b.dataset.id=id;
+    b.innerHTML='<span class="ic">'+ico(w.icon)+'</span>'+
+      '<span class="wpName">'+w.name+'</span><small></small>';
+    b.setAttribute('aria-label','切换到'+w.name);
+    b.setAttribute('tabindex','-1'); /* 循环副本不进 Tab 序 */
+    wpStrip.appendChild(b);
+    barSlots.push({id:id,btn:b,small:b.querySelector('small')});
+  });
+}
+function layoutStrip(){
+  var n=Math.max(1,barIds.length);
+  var period=n*WP_PITCH,content=period-WP_GAP,maxW=barMaxW();
+  stripLoop=content>maxW;
+  stripViewW=stripLoop?maxW:content;
+  var copies=stripLoop?
+    Math.max(3,Math.ceil(stripViewW/period)+2):1;
+  wpStripView.style.width=stripViewW+'px';
+  wpStripWrap.style.width=(stripViewW+15)+'px';
+  wpStripWrap.classList.toggle('loop',stripLoop);
+  if(copies!==stripCopies||barSig!==barBuildSig){
+    stripCopies=copies;barBuildSig=barSig;buildStrip();
+  }
+  if(!stripLoop)stripX=0;else normalizeStrip();
+  applyStripX();
+}
+function centerStripOnCur(){
+  if(!barIds.length||!G)return;
+  if(!stripLoop){stripX=0;applyStripX();return;}
+  var i=barIds.indexOf(G.weapons.cur);if(i<0)i=0;
+  var p=barIds.length*WP_PITCH;
+  stripX=stripViewW/2-(p+i*WP_PITCH+WP_SLOT/2);
+  normalizeStrip();applyStripX();
+}
+function cancelStripAnim(){
+  if(stripAnim)cancelAnimationFrame(stripAnim);stripAnim=0;
+}
+function animateStripTo(target,dur){
+  cancelStripAnim();
+  var from=stripX,t0=performance.now();
+  function step(now){
+    var t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);
+    stripX=from+(target-from)*e;
+    normalizeStrip();applyStripX();
+    if(t<1)stripAnim=requestAnimationFrame(step);
+    else{stripAnim=0;normalizeStrip();applyStripX();}
+  }
+  stripAnim=requestAnimationFrame(step);
+}
+/* 松手吸附:最近槽位居中(金框聚焦) */
+function snapStrip(){
+  if(!stripLoop)return;
+  var k=Math.round((stripViewW/2-stripX-WP_SLOT/2)/WP_PITCH);
+  animateStripTo(stripViewW/2-(k*WP_PITCH+WP_SLOT/2),170);
+}
+function flingStrip(vel){ /* vel: px/ms,带惯性衰减后吸附 */
+  cancelStripAnim();
+  vel=Math.max(-2.8,Math.min(2.8,vel)); /* 钳制甩速,防狂转多圈 */
+  if(!stripLoop||Math.abs(vel)<0.08){snapStrip();return;}
+  var last=performance.now();
+  function step(now){
+    var dt=Math.min(50,now-last);last=now;
+    stripX+=vel*dt;normalizeStrip();applyStripX();
+    vel*=Math.exp(-dt/240);
+    if(Math.abs(vel)>0.05)stripAnim=requestAnimationFrame(step);
+    else{stripAnim=0;snapStrip();}
+  }
+  stripAnim=requestAnimationFrame(step);
+}
+function applyBarOpen(){
+  weaponBar.classList.toggle('open',barOpen);
+  wpCapsule.setAttribute('aria-expanded',barOpen?'true':'false');
+  if(barOpen)centerStripOnCur();
+}
+function setBarOpen(open){
+  open=!!open;
+  if(open===barOpen){applyBarOpen();return;}
+  barOpen=open;
+  SETTINGS.weaponBarOpen=open;saveSettings();
+  if(!open)cancelStripAnim();
+  applyBarOpen();vibrate(8);
+}
+/* 折叠态轮换:跳过没弹药的,左滑下一件/右滑上一件 */
+function cycleBar(dir){
+  if(!G||G.over||!G.weapons)return false;
+  var ids=WEAPON_ORDER.filter(function(id){
+    return G.weapons.owned[id]&&
+      (WEAPONS[id].melee||totalAmmo(id)>0);});
+  if(ids.length<2){
+    hint('只有拳头——去 Ammu-Nation 枪店买武器');return false;}
+  var i=ids.indexOf(G.weapons.cur);
+  if(i<0)i=dir>0?-1:0;
+  var next=ids[((i+dir)%ids.length+ids.length)%ids.length];
+  if(equipWeapon(next)){vibrate(8);renderWeaponBar();return true;}
+  return false;
+}
+function selectBarWeapon(id){
+  if(!G||!G.weapons)return false;
+  if(id===G.weapons.cur){setBarOpen(false);return true;}
+  if(equipWeapon(id)){
+    vibrate(10);setBarOpen(false);renderWeaponBar();return true;}
+  return false; /* 没弹药:equipWeapon 已提示,保持展开换一件 */
+}
+function slotIdOf(t){
+  while(t&&t!==wpStripWrap){
+    if(t.classList&&t.classList.contains('wpSlot'))return t.dataset.id;
+    t=t.parentElement;
+  }
+  return null;
+}
+/* --- 折叠胶囊手势:点按/上滑展开,左右滑轮换 --- */
+var capGesture=null;
+wpCapsule.addEventListener('pointerdown',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(document.body.classList.contains('layout-edit'))return;
+  var p=clientToLogical(e);
+  capGesture={pid:e.pointerId,x0:p.x,y0:p.y,acc:0,
+    moved:false,done:false,t0:performance.now()};
+  try{wpCapsule.setPointerCapture(e.pointerId);}catch(err){}
+});
+wpCapsule.addEventListener('pointermove',function(e){
+  var g=capGesture;
+  if(!g||e.pointerId!==g.pid||g.done)return;
+  e.preventDefault();e.stopPropagation();
+  var p=clientToLogical(e),dx=p.x-g.x0,dy=p.y-g.y0;
+  if(Math.abs(dx)>7||Math.abs(dy)>7)g.moved=true;
+  if(dy<-24&&Math.abs(dy)>Math.abs(dx)*1.15){
+    g.done=true;wpCapsule.style.transform='';setBarOpen(true);return;
+  }
+  if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy)*1.15){
+    var step=44; /* 每滑过一格换一件,反向滑回可撤销 */
+    while(dx-g.acc>=step){g.acc+=step;cycleBar(-1);}
+    while(g.acc-dx>=step){g.acc-=step;cycleBar(1);}
+    var off=Math.max(-26,Math.min(26,(dx-g.acc)*0.55));
+    wpCapsule.style.transform='translateX('+off.toFixed(1)+'px)';
+  }
+});
+function capEnd(e,cancelled){
+  var g=capGesture;
+  if(!g||e.pointerId!==g.pid)return;
+  capGesture=null;wpCapsule.style.transform='';
+  if(cancelled||g.done)return;
+  if(!g.moved&&performance.now()-g.t0<600)setBarOpen(true);
+}
+wpCapsule.addEventListener('pointerup',function(e){
+  e.preventDefault();e.stopPropagation();capEnd(e,false);});
+wpCapsule.addEventListener('pointercancel',function(e){
+  capEnd(e,true);});
+wpCapsule.addEventListener('click',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(e.detail===0){setBarOpen(true);wpHandle.focus();} /* 键盘 */
+});
+wpCapsule.addEventListener('contextmenu',function(e){
+  e.preventDefault();});
+/* --- 展开条手势:左右滑循环滚动,点选切换,下滑收起 --- */
+var stripGesture=null,wheelSnapT=0;
+wpStripWrap.addEventListener('pointerdown',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(document.body.classList.contains('layout-edit'))return;
+  if(e.target===wpHandle||wpHandle.contains(e.target))return;
+  cancelStripAnim();
+  var p=clientToLogical(e);
+  stripGesture={pid:e.pointerId,x0:p.x,y0:p.y,lastX:p.x,
+    lastT:performance.now(),vel:0,moved:false,done:false,
+    targetId:slotIdOf(e.target)};
+  try{wpStripWrap.setPointerCapture(e.pointerId);}catch(err){}
+});
+wpStripWrap.addEventListener('pointermove',function(e){
+  var g=stripGesture;
+  if(!g||e.pointerId!==g.pid||g.done)return;
+  e.preventDefault();e.stopPropagation();
+  var p=clientToLogical(e),dx=p.x-g.x0,dy=p.y-g.y0,now=performance.now();
+  if(Math.abs(dx)>7||Math.abs(dy)>7)g.moved=true;
+  if(dy>30&&dy>Math.abs(dx)){ /* 下滑收起 */
+    g.done=true;setBarOpen(false);return;
+  }
+  if(stripLoop){
+    var delta=p.x-g.lastX;
+    stripX+=delta;normalizeStrip();applyStripX();
+    var inst=delta/Math.max(1,now-g.lastT);
+    g.vel=g.vel*0.7+inst*0.3;
+  }else{ /* 武器少不滚动:橡皮筋回弹 */
+    stripX=Math.max(-18,Math.min(18,dx*0.25));applyStripX();
+  }
+  g.lastX=p.x;g.lastT=now;
+});
+function stripEnd(e,cancelled){
+  var g=stripGesture;
+  if(!g||e.pointerId!==g.pid)return;
+  stripGesture=null;
+  if(g.done)return;
+  if(cancelled){snapStrip();return;}
+  if(!g.moved){ /* 点选切换,成功自动收起 */
+    if(g.targetId)selectBarWeapon(g.targetId);
+    return;
+  }
+  if(stripLoop){
+    var vel=performance.now()-g.lastT>90?0:g.vel;
+    flingStrip(vel);
+  }else animateStripTo(0,160);
+}
+wpStripWrap.addEventListener('pointerup',function(e){
+  e.preventDefault();e.stopPropagation();stripEnd(e,false);});
+wpStripWrap.addEventListener('pointercancel',function(e){
+  stripEnd(e,true);});
+wpStripWrap.addEventListener('contextmenu',function(e){
+  e.preventDefault();});
+/* 电脑滚轮横滚轮询 */
+wpStripWrap.addEventListener('wheel',function(e){
+  if(!barOpen||!stripLoop)return;
+  e.preventDefault();e.stopPropagation();
+  cancelStripAnim();
+  var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  stripX-=d;normalizeStrip();applyStripX();
+  clearTimeout(wheelSnapT);wheelSnapT=setTimeout(snapStrip,140);
+},{passive:false});
+/* 把手:点按收起 */
+var handlePid=null,handleMoved=false,handleX=0,handleY=0;
+wpHandle.addEventListener('pointerdown',function(e){
+  e.preventDefault();e.stopPropagation();
+  var p=clientToLogical(e);
+  handlePid=e.pointerId;handleMoved=false;handleX=p.x;handleY=p.y;
+  try{wpHandle.setPointerCapture(e.pointerId);}catch(err){}
+});
+wpHandle.addEventListener('pointermove',function(e){
+  if(e.pointerId!==handlePid)return;
+  e.preventDefault();e.stopPropagation();
+  var p=clientToLogical(e);
+  if(Math.hypot(p.x-handleX,p.y-handleY)>9)handleMoved=true;
+});
+wpHandle.addEventListener('pointerup',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(e.pointerId!==handlePid)return;
+  handlePid=null;
+  if(!handleMoved)setBarOpen(false);
+});
+wpHandle.addEventListener('pointercancel',function(){
+  handlePid=null;});
+wpHandle.addEventListener('click',function(e){
+  e.preventDefault();e.stopPropagation();
+  if(e.detail===0){setBarOpen(false);wpCapsule.focus();}
+});
+/* 键盘:展开时左右方向键轮询,Esc 收起 */
+weaponBar.addEventListener('keydown',function(e){
+  if(!barOpen)return;
+  if(e.key==='Escape'){setBarOpen(false);wpCapsule.focus();}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    if(stripLoop)animateStripTo(
+      stripX+(e.key==='ArrowRight'?-WP_PITCH:WP_PITCH),160);
+  }
+});
 function renderWeaponBar(){
   if(!G||!G.weapons)return;
   var ids=WEAPON_ORDER.filter(function(id){return G.weapons.owned[id];});
-  var setSig=ids.join(',');
+  var setSig=ids.join(','),viewSig=viewW+'x'+viewH;
   if(setSig!==barSig){
-    barSig=setSig;barSlots={};
-    weaponBar.className=ids.length>10?'many':'';
-    weaponBar.innerHTML='';
-    ids.forEach(function(id){
-      var w=WEAPONS[id];
-      var b=mk('button','wpSlot');
-      b.innerHTML='<span class="ic">'+ico(w.icon)+'</span><small></small>';
-      b.setAttribute('aria-label','切换到'+w.name);
-      b.addEventListener('pointerdown',function(e){
-        e.preventDefault();e.stopPropagation();
-        if(document.body.classList.contains('layout-edit'))return;
-        if(equipWeapon(id))vibrate(10);
-      });
-      weaponBar.appendChild(b);
-      barSlots[id]={btn:b,small:b.querySelector('small')};
-    });
+    barSig=setSig;barIds=ids;layoutStrip();
+    if(barOpen)centerStripOnCur();
+  }else if(viewSig!==barViewSig){
+    barViewSig=viewSig;layoutStrip();
+    if(barOpen)centerStripOnCur();
   }
-  ids.forEach(function(id){
-    var w=WEAPONS[id],slot=barSlots[id];
-    if(!slot)return;
-    var cls='wpSlot'+(G.weapons.cur===id?' cur':'')+
-      (!w.melee&&totalAmmo(id)<=0?' empty':'');
-    if(slot.btn.className!==cls)slot.btn.className=cls;
-    setText(slot.small,w.melee?
-      (infiniteFireOn()?'∞':w.name):ammoPairText(id));
+  /* 胶囊:当前武器图标+名称+弹药(无限火力 ∞) */
+  var cur=G.weapons.cur,w=WEAPONS[cur];
+  if(wpCapCurId!==cur){
+    wpCapCurId=cur;wpCapIc.innerHTML=ico(w.icon);
+    wpCapName.textContent=w.name;
+  }
+  var ammo=w.melee?(infiniteFireOn()?'∞':'近战'):ammoPairText(cur);
+  setText(wpCapAmmo,ammo);
+  var capCls=!w.melee&&totalAmmo(cur)<=0?'empty':'';
+  if(wpCapsule.className!==capCls)wpCapsule.className=capCls;
+  var aria='当前武器 '+w.name+' '+ammo+'，点开选武器，左右滑轮换';
+  if(wpCapAria!==aria){wpCapAria=aria;
+    wpCapsule.setAttribute('aria-label',aria);}
+  /* 槽位状态(含循环副本):当前白底,没弹药变暗 */
+  barSlots.forEach(function(s){
+    var sw=WEAPONS[s.id];
+    var cls='wpSlot'+(cur===s.id?' cur':'')+
+      (!sw.melee&&totalAmmo(s.id)<=0?' empty':'')+
+      (s.btn.classList.contains('center')?' center':'');
+    if(s.btn.className!==cls)s.btn.className=cls;
+    setText(s.small,sw.melee?
+      (infiniteFireOn()?'∞':'近战'):ammoPairText(s.id));
   });
 }
+applyBarOpen();
 setInterval(renderWeaponBar,180);
+/* 供自检/探针:折叠轮询状态与操作 */
+window.__vcWeaponBar={
+  render:renderWeaponBar,
+  isOpen:function(){return barOpen;},
+  setOpen:function(o){setBarOpen(!!o);return barOpen;},
+  toggle:function(){setBarOpen(!barOpen);return barOpen;},
+  cycle:function(d){return cycleBar(d<0?-1:1);},
+  select:function(id){return selectBarWeapon(id);},
+  state:function(){
+    return{open:barOpen,persisted:!!SETTINGS.weaponBarOpen,
+      cur:G?G.weapons.cur:null,ids:barIds.slice(),
+      loop:stripLoop,copies:stripCopies,viewW:stripViewW,
+      offset:Math.round(stripX),
+      center:barIds[centerIndex()]||null,
+      capsule:wpCapName.textContent+' '+wpCapAmmo.textContent,
+      capsuleW:wpCapsule.offsetWidth,stripW:wpStripWrap.offsetWidth};
+  }
+};
 
 /* ---------- 换弹进度圈 / 开镜按钮字 / 跳跃键翻越提示 ---------- */
 setInterval(function(){
