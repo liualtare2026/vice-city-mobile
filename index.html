@@ -971,9 +971,9 @@ applyPs2fx();
 /* AAA 渲染档位:bloom=辉光强度(0=关后处理直渲) fxaa=后处理抗锯齿
    env=HDRI 环境光强度 dof=开镜景深 blur=速度运动模糊 grain=胶片颗粒 */
 var QUALITY_PRESETS={
-  smooth:  {label:'流畅',prMax:1.25,shadow:512, cull:0.68,particles:70, fog:380,aa:true, peds:46,pedCull:78,bloom:0,   fxaa:0,env:0.70,dof:0,   blur:0,  grain:0},
-  balanced:{label:'均衡',prMax:2.0, shadow:1024,cull:1.0, particles:150,fog:540,aa:true, peds:66,pedCull:98,bloom:0.34,fxaa:1,env:0.88,dof:0.55,blur:0.6,grain:0},
-  pretty:  {label:'精美',prMax:2.6, shadow:2048,cull:1.30,particles:240,fog:660,aa:true, peds:84,pedCull:118,bloom:0.46,fxaa:1,env:1.05,dof:1,   blur:1,  grain:0.016}};
+  smooth:  {label:'流畅',prMax:1.25,shadow:512,shadowRadius:2, cull:0.68,particles:70, fog:380,aa:true, peds:46,pedCull:78,bloom:0,   fxaa:0,env:0.70,dof:0,   blur:0,  grain:0},
+  balanced:{label:'均衡',prMax:2.0, shadow:1024,shadowRadius:3.5,cull:1.0, particles:150,fog:540,aa:true, peds:66,pedCull:98,bloom:0.34,fxaa:1,env:0.88,dof:0.55,blur:0.6,grain:0},
+  pretty:  {label:'精美',prMax:2.6, shadow:2048,shadowRadius:5,cull:1.30,particles:240,fog:660,aa:true, peds:84,pedCull:118,bloom:0.46,fxaa:1,env:1.05,dof:1,   blur:1,  grain:0.016}};
 var Q=QUALITY_PRESETS[SETTINGS.quality];
 /* mulberry32 固定种子:接管 Math.random,全城生成确定性 */
 var _worldSeed=19861227;
@@ -1310,7 +1310,9 @@ try{
 }catch(e){}
 renderer.setPixelRatio(PERF.pr);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+/* THREE r186 已移除 PCFSoftShadowMap(设了会被引擎改回 PCF 并警告),
+   软阴影改走 PCFShadowMap + sun.shadow.radius 模糊半径(档位联动) */
+renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false;   /* 阴影每 3 帧更新一次 */
 renderer.shadowMap.needsUpdate=true;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -1338,7 +1340,7 @@ sun.shadow.camera.top=_shadowSpan;sun.shadow.camera.bottom=-_shadowSpan;
 sun.shadow.camera.near=10;sun.shadow.camera.far=380;
 sun.shadow.bias=-0.00032;
 sun.shadow.normalBias=0.34;
-if('radius' in sun.shadow)sun.shadow.radius=2.2;
+if('radius' in sun.shadow)sun.shadow.radius=Q.shadowRadius||3.5;
 scene.add(sun);scene.add(sun.target);
 var fill=new THREE.DirectionalLight(0xffc4d8,0.52);fill.position.set(120,90,140);scene.add(fill);
 
@@ -1419,9 +1421,39 @@ function addBlob(parent,w,l,y,op){
   m.scale.set(w,1,l);m.position.y=y===undefined?0.09:y;
   m.renderOrder=2;parent.add(m);return m;
 }
+/* ---- 后处理安全(iOS 粉紫花屏加固) ----
+   真机截图:3D 画面粉紫覆盖+几何拖影,HUD 正常,58FPS。
+   疑似自定义 Grade 着色器/辉光在 iOS 上参数失控叠加。
+   对策:iOS 均衡档停用 Grade(只留辉光+OutputPass)、全部后处理
+   参数钳制、后处理分辨率封顶、失败/context lost 自动回退直渲。 */
+var aaaIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var aaaCtxLost=false,aaaCtxLostCount=0,aaaPostFailed=false;
+function aaaPostPr(){
+  return Math.min(PERF.pr,aaaIOS?1.5:1.85);
+}
+function aaaGradeAllowed(){
+  return !(aaaIOS&&SETTINGS.quality!=='pretty');
+}
+function aaaDisablePost(why){
+  if(aaaPostFailed)return;
+  aaaPostFailed=true;
+  try{if(aaaComposer&&aaaComposer.renderTarget1)
+    aaaComposer.renderTarget1.dispose();}catch(e){}
+  try{if(aaaComposer&&aaaComposer.renderTarget2)
+    aaaComposer.renderTarget2.dispose();}catch(e){}
+  try{if(aaaBloom&&aaaBloom.dispose)aaaBloom.dispose();}catch(e){}
+  aaaComposer=null;aaaBloom=null;aaaGrade=null;
+  if(window.__AAA){window.__AAA.composer=null;
+    window.__AAA.bloom=null;window.__AAA.grade=null;
+    window.__AAA.postFailed=true;}
+  if(typeof toast==='function')
+    toast('画面已自动修复','后处理异常('+why+'),已切直渲,玩法不受影响');
+}
 /* ---- HDRI 环境光照(PMREM) ---- */
 var aaaPMREM=null,aaaEnvRT=null,aaaEnvBucket=-1;
 function aaaBuildEnv(dk){
+  if(aaaCtxLost)return;
   try{
     if(!aaaPMREM)aaaPMREM=new THREE.PMREMGenerator(renderer);
     var c=document.createElement('canvas');c.width=256;c.height=128;
@@ -1475,13 +1507,13 @@ function aaaBuildEnv(dk){
 }
 var aaaEnvPending=false;
 function aaaAtmosphere(h,dk,sunElev){
-  var bucket=Math.floor(h*2);
+  var bucket=Math.floor(h/2);   /* 每 2 游戏小时重建,减少显存 churn */
   if(!aaaEnvPending&&(bucket!==aaaEnvBucket||!aaaEnvRT)){
     aaaEnvBucket=bucket;aaaBuildEnv(dk);
   }
   /* 电影级曝光:正午收一点、黄昏抬一点、深夜略压 */
   renderer.toneMappingExposure=
-    1.27+(1-clamp(sunElev,0,1))*0.08-dk*0.05;
+    1.13+(1-clamp(sunElev,0,1))*0.05-dk*0.04;
   scene.environmentIntensity=Q.env*(1-dk*0.22);
   /* 大气景深:夜里雾距收近,远景层次更分明 */
   scene.fog.near=Q.fog*0.44;
@@ -1530,14 +1562,14 @@ var aaaGradeShader={
     ' float aspect=uRes.x/uRes.y;',
     ' vec2 cen=uv-0.5;float r=length(cen*vec2(aspect,1.0));',
     /* 轻微色散:边缘+高速时增强,速度感 */
-    ' float ca=(0.0009+uBlur*0.004)*r*r;',
+    ' float ca=clamp((0.0006+uBlur*0.0022)*r*r,0.0,0.0022);',
     ' vec3 col;',
     ' col.r=texture2D(tDiffuse,uv+cen*ca*2.0).r;',
     ' col.g=texture2D(tDiffuse,uv).g;',
     ' col.b=texture2D(tDiffuse,uv-cen*ca*2.0).b;',
     ' if(uFxaa>0.01)col=mix(col,fxaa(uv,rcp),uFxaa);',
     /* 速度运动模糊:径向拖影,只糊边缘中心保持锐利 */
-    ' float blurAmt=uBlur*smoothstep(0.16,0.72,r);',
+    ' float blurAmt=clamp(uBlur,0.0,0.55)*smoothstep(0.16,0.72,r);',
     ' if(blurAmt>0.003){',
     '  vec2 step=cen*blurAmt*0.055;vec3 acc=col;',
     '  acc+=texture2D(tDiffuse,uv-step).rgb;',
@@ -1547,7 +1579,7 @@ var aaaGradeShader={
     '  acc+=texture2D(tDiffuse,uv+step*2.0).rgb;',
     '  col=mix(col,acc/6.0,clamp(blurAmt*1.15,0.0,0.85));}',
     /* 开镜景深:准星中心锐利,外围泊松采样虚化 */
-    ' float dofAmt=uDof*smoothstep(0.14,0.62,r);',
+    ' float dofAmt=clamp(uDof,0.0,0.75)*smoothstep(0.14,0.62,r);',
     ' if(dofAmt>0.003){',
     '  float rad=dofAmt*0.011;vec3 acc=col;',
     '  acc+=texture2D(tDiffuse,uv+vec2(rad,rad*0.4)).rgb;',
@@ -1565,6 +1597,7 @@ var aaaGradeShader={
     '  float n=fract(sin(dot(uv*uRes+uTime*60.0,',
     '    vec2(12.9898,78.233)))*43758.5453);',
     '  col+=(n-0.5)*uGrain;}',
+    ' col=clamp(col,vec3(0.0),vec3(1.0));',
     ' gl_FragColor=vec4(col,1.0);}'
   ].join('\n')
 };
@@ -1576,10 +1609,11 @@ function aaaInitComposer(){
       aaaComposer.addPass(new THREE.RenderPass(scene,camera));
       aaaBloom=new THREE.UnrealBloomPass(
         new THREE.Vector2(Math.max(viewW/2,2),Math.max(viewH/2,2)),
-        Q.bloom,0.52,0.98);
+        Math.min(Q.bloom,0.42),0.38,1.02);
       aaaComposer.addPass(aaaBloom);
       aaaComposer.addPass(new THREE.OutputPass());
       aaaGrade=new THREE.ShaderPass(aaaGradeShader);
+      aaaGrade.enabled=aaaGradeAllowed();
       aaaComposer.addPass(aaaGrade);
       if(window.__AAA){
         window.__AAA.composer=aaaComposer;
@@ -1588,20 +1622,23 @@ function aaaInitComposer(){
       }
       window.__aaaResize();
     }
-  }catch(e){aaaComposer=null;aaaBloom=null;aaaGrade=null;}
+  }catch(e){aaaDisablePost('初始化失败');}
 }
 /* 后处理链延后初始化:首帧直渲,链就绪后自动切入,不阻塞加载 */
 setTimeout(aaaInitComposer,400);
 window.__aaaResize=function(){
   if(!aaaComposer)return;
-  aaaComposer.setPixelRatio(PERF.pr);
+  var pr=aaaPostPr();
+  aaaComposer.setPixelRatio(pr);
   aaaComposer.setSize(viewW,viewH);
-  aaaGradeUni.uRes.value.set(viewW*PERF.pr,viewH*PERF.pr);
+  aaaGradeUni.uRes.value.set(viewW*pr,viewH*pr);
 };
 window.__aaaResize();
 window.__aaaQuality=function(){
-  scene.environmentIntensity=Q.env;
-  if(aaaBloom)aaaBloom.strength=Q.bloom;
+  scene.environmentIntensity=Math.min(Q.env,0.95);
+  if(aaaBloom){aaaBloom.strength=Math.min(Q.bloom,0.42);
+    aaaBloom.enabled=!!SETTINGS.fxBloom&&Q.bloom>0&&!PERF._shedBloom;}
+  if(aaaGrade)aaaGrade.enabled=aaaGradeAllowed();
   window.__aaaResize();
 };
 /* 动态接触阴影:玩家+行人+车辆共用一个 InstancedMesh(1 次绘制),
@@ -1649,30 +1686,77 @@ function aaaUpdateBlobs(){
   aaaBlobMesh.instanceMatrix.needsUpdate=true;
 }
 function aaaRender(){
+  if(aaaCtxLost)return;   /* context 丢失期间不渲染,等 restored */
   aaaUpdateBlobs();
-  if(!aaaComposer||Q.bloom<=0){renderer.render(scene,camera);return;}
+  if(!aaaComposer||aaaPostFailed||Q.bloom<=0){
+    renderer.render(scene,camera);return;}
   var dk=(typeof lastDark!=='undefined')?lastDark:0;
   aaaBloom.enabled=!!SETTINGS.fxBloom&&!PERF._shedBloom;
-  aaaBloom.strength=Q.bloom*(1+dk*0.55);
+  aaaBloom.strength=clamp(Q.bloom*(1+dk*0.35)*(aaaIOS?0.75:1),0,0.42);
+  if(aaaGrade)aaaGrade.enabled=aaaGradeAllowed();
   var speedK=0;
   if(G&&G.mode==='car'&&G.car)
     speedK=clamp((Math.hypot(G.car.vx,G.car.vz)*3.6-55)/78,0,1);
   else if(G&&G.player)
     speedK=clamp(((G.player.speedNow||0)-7.5)/6,0,1)*0.35;
   var spin=0;
-  if(G){spin=clamp(Math.abs(angDiff(G.camAngle,aaaPrevCam))*20,0,0.55);
+  if(G&&isFinite(G.camAngle)){
+    spin=clamp(Math.abs(angDiff(G.camAngle,aaaPrevCam))*20,0,0.55);
     aaaPrevCam=G.camAngle;}
   aaaGradeUni.uBlur.value=SETTINGS.fxBlur?
-    Q.blur*Math.max(speedK,spin*0.65):0;
-  aaaGradeUni.uDof.value=(G&&G.adsK)?Q.dof*G.adsK:0;
-  aaaGradeUni.uGrain.value=Q.grain*(0.6+dk*0.9);
-  aaaGradeUni.uFxaa.value=Q.fxaa;
-  aaaGradeUni.uTime.value=(G?G.time:0)%10;
-  aaaComposer.render();
+    clamp(Q.blur*Math.max(speedK,spin*0.65),0,aaaIOS?0.35:0.55):0;
+  aaaGradeUni.uDof.value=(G&&G.adsK)?clamp(Q.dof*G.adsK,0,0.75):0;
+  aaaGradeUni.uGrain.value=clamp(Q.grain*(0.6+dk*0.9),0,0.02);
+  aaaGradeUni.uFxaa.value=clamp(Q.fxaa,0,1);
+  aaaGradeUni.uVig.value=0.16;
+  aaaGradeUni.uTime.value=(G&&isFinite(G.time)?G.time:0)%10;
+  try{
+    aaaComposer.render();
+  }catch(e){
+    aaaDisablePost('渲染异常');
+    renderer.render(scene,camera);
+  }
 }
+/* WebGL context lost(iOS 显存压力常见):阻止默认行为以允许恢复,
+   恢复后重建后处理/环境贴图并降一档分辨率;二次丢失切流畅直渲 */
+canvas.addEventListener('webglcontextlost',function(e){
+  e.preventDefault();
+  aaaCtxLost=true;aaaCtxLostCount++;
+  if(window.__AAA)window.__AAA.ctxLost=true;
+},false);
+canvas.addEventListener('webglcontextrestored',function(){
+  aaaCtxLost=false;
+  if(window.__AAA)window.__AAA.ctxLost=false;
+  try{
+    scene.traverse(function(o){
+      var m=o.material;if(!m)return;
+      (Array.isArray(m)?m:[m]).forEach(function(mm){
+        mm.needsUpdate=true;});
+    });
+    if(sun&&sun.shadow&&sun.shadow.map){
+      sun.shadow.map.dispose();sun.shadow.map=null;}
+    renderer.shadowMap.needsUpdate=true;
+  }catch(e){}
+  aaaPostFailed=false;
+  if(window.__AAA)window.__AAA.postFailed=false;
+  aaaEnvBucket=-1;
+  if(aaaCtxLostCount>=2&&window.applyQuality){
+    window.applyQuality('smooth',false);
+    if(typeof toast==='function')
+      toast('画面已恢复','显存压力过大,已切流畅档直渲保稳定');
+  }else{
+    PERF.pr=Math.min(PERF.pr,1.3);PERF.prMax=Math.min(PERF.prMax,1.6);
+    applyPixelRatio();
+    aaaInitComposer();
+    if(typeof toast==='function')
+      toast('画面已恢复','图形上下文已重建,继续游戏');
+  }
+},false);
 window.__AAA={composer:aaaComposer,bloom:aaaBloom,grade:aaaGrade,
   tex:AAA_TEX,env:function(){return scene.environment;},
-  buildEnv:aaaBuildEnv,render:aaaRender};
+  buildEnv:aaaBuildEnv,render:aaaRender,ios:aaaIOS,
+  ctxLost:false,postFailed:false,
+  postPr:aaaPostPr,gradeAllowed:aaaGradeAllowed};
 /* 首次环境贴图延后到加载后生成,不阻塞首屏(半球光先顶上) */
 aaaEnvPending=true;
 setTimeout(function(){
@@ -3093,7 +3177,7 @@ finalizeSigns();
 var ENTERABLES=[],enterableById={},ROOF_DEFS=[];
 var FLOOR_H=3.4;   /* 层高:低层建筑逐层可达,顶层再上楼顶 */
 var WORLD_SEATS=[]; /* 街边长椅等户外可坐点(世界坐标) */
-var interiorLights=null,fadeVeil=null,_transBusy=false;
+var interiorLights=null,fadeVeil=null,_transBusy=false,_transQueued=null;
 function shadeNum(c,f){
   return (clamp(Math.round(((c>>16)&255)*f),0,255)<<16)|
     (clamp(Math.round(((c>>8)&255)*f),0,255)<<8)|
@@ -5628,7 +5712,9 @@ function ensureVeil(){
   (document.getElementById('stage')||document.body).appendChild(fadeVeil);
 }
 function fadeSwap(fn){
-  if(_transBusy)return;
+  /* 转场进行中又来新请求(快速进出/自检连发):排队最新一个,
+     旧版直接丢弃会导致「点了进入没反应」 */
+  if(_transBusy){_transQueued=fn;return;}
   _transBusy=true;
   ensureVeil();
   fadeVeil.style.opacity='0.92';
@@ -5636,7 +5722,9 @@ function fadeSwap(fn){
   setTimeout(function(){
     fn();
     fadeVeil.style.opacity='0';
-    setTimeout(function(){_transBusy=false;refreshContext();},180);
+    setTimeout(function(){_transBusy=false;refreshContext();
+      if(_transQueued){var q=_transQueued;_transQueued=null;fadeSwap(q);}
+    },180);
   },155);
 }
 function enterBuilding(def){
@@ -5865,7 +5953,8 @@ window.__vcInteriors={
   list:function(){return ENTERABLES.map(function(d){
     return{id:d.id,name:d.name,kind:d.kind,door:d.door,
       roofY:d.roofY||0,hasInterior:!!d.hasInterior,ladder:!!d.ladderPt,
-      floors:d.floors||1,prop:d.prop||null};});},
+      floors:d.floors||1,prop:d.prop||null,spawnIn:d.spawnIn||null,
+      bounds:d.bounds||null,roofSpawn:d.roofSpawn||null};});},
   goFloor:function(id,idx){var d=enterableById[id];
     if(d)goFloor(d,idx);return !!d;},
   enter:function(id){var d=enterableById[id];if(d)enterBuilding(d);return !!d;},
@@ -5889,6 +5978,8 @@ window.__vcCombat={
   ads:function(on){setAds(on);return !!G.ads;},
   crouch:function(on){G.crouch=!!on;return G.crouch;},
   heat:function(n){addHeat(n,'自检');return G.wanted;},
+  summonHeli:function(x,z,y){var h=summonHeli(x,z,y);
+    return{active:h.active,state:h.state,hp:h.hp};},
   blast:function(x,y,z){return blastPlayer(x,y,z,12,50);},
   covered:function(sx,sy,sz){return !!coveredFrom(sx,sy,sz);},
   carAt:function(x,z,a,type){var c=makeCar(x,z,a||0,type||'sedan');
@@ -6730,6 +6821,19 @@ function removePedMesh(p){
 var cars=[],peds=[],pickups=[],particles=[],popups=[];
 var G=null,playerMesh=null;
 function districtAt(x,z){
+  /* 桥面优先于海域:大桥跨海不在陆地多边形内,旧版先判海域
+     导致站在加特大桥上显示「San Andreas 海域」 */
+  for(var bi=0;bi<ROAD_SEGS.length;bi++){
+    var bsg=ROAD_SEGS[bi];
+    if(!bsg.bridge)continue;
+    if(x<bsg.bx0-14||x>bsg.bx1+14||z<bsg.bz0-14||z>bsg.bz1+14)continue;
+    if(distToSeg(x,z,bsg).d<13){
+      if(bsg.z0===-1120)return 'Gant Bridge 加特大桥';
+      if(bsg.z0===-700)return 'Garver Bridge 加弗大桥';
+      if(bsg.x0===1420)return 'Sherman Dam 谢尔曼大坝';
+      return 'San Andreas 大桥';
+    }
+  }
   var land=landNameAt(x,z);
   if(!land)return 'San Andreas 海域';
   if(land==='sf'){
@@ -9851,6 +9955,24 @@ function buildHeli(){
     hp:340,maxHp:340,state:'normal',rotorDmg:0,tailDmg:0,suppressT:0,
     orbitR:34,downT:0,crashVy:0,spinDir:1,covered:false,coverT:0,_stage:0};
 }
+/* 召唤/重置警用直升机(3 星出动与自检共用):对象懒生成,
+   自检时若从未涨到 3 星 heli 为 null,必须先召唤再验弱点 */
+function summonHeli(x,z,y){
+  if(!heli)buildHeli();
+  heli.x=(x===undefined?G.player.x+24:x);
+  heli.z=(z===undefined?G.player.z-24:z);
+  heli.y=(y===undefined?30:y);
+  heli.vx=heli.vz=0;heli.crashVy=0;heli.downT=0;
+  heli.hp=heli.maxHp=340;heli.state='normal';
+  heli.rotorDmg=0;heli.tailDmg=0;heli._stage=0;
+  heli.suppressT=0;heli.orbitR=34;heli.covered=false;
+  heli.spot.x=G.player.x;heli.spot.z=G.player.z;
+  heli.active=true;heli.leaving=false;heli.leaveT=0;
+  heli.mesh.rotation.set(0,heli.mesh.rotation.y,0);
+  heli.mesh.position.set(heli.x,heli.y,heli.z);
+  heli.mesh.visible=true;heli.cone.visible=true;heli.disc.visible=true;
+  return heli;
+}
 var _heliDir=new THREE.Vector3(),_heliDown=new THREE.Vector3(0,-1,0);
 function updateHeli(dt){
   if(heli&&heli.downT>0)heli.downT-=dt;   /* 坠毁后增援间隔 */
@@ -12871,8 +12993,8 @@ var SKY_KEYS=[
   {h:7, top:0x4a86d8,mid:0xf58bb0,bot:0xffc07a,fog:0xf0ac8c,sun:0xffb37a,sunI:1.7,hemi:0.72},
   {h:10,top:0x1f9be0,mid:0x8fd4f2,bot:0xd8f2e8,fog:0xa8dcec,sun:0xfff0d0,sunI:2.2,hemi:0.75},
   {h:16,top:0x2f8fd8,mid:0x9fd0e8,bot:0xf7dcb0,fog:0xbcd8da,sun:0xffe2b0,sunI:2.05,hemi:0.72},
-  {h:18.7,top:0x3a4fae,mid:0xf06ba8,bot:0xffa860,fog:0xf2a184,sun:0xffbe78,sunI:1.95,hemi:0.72},
-  {h:20,top:0x161040,mid:0x552a72,bot:0x9a4a7a,fog:0x402c5c,sun:0x9a7ad8,sunI:0.6,hemi:0.34},
+  {h:18.7,top:0x3a4fae,mid:0xd96a9e,bot:0xffa860,fog:0xe8a58e,sun:0xffbe78,sunI:1.95,hemi:0.72},
+  {h:20,top:0x161040,mid:0x4a2a66,bot:0x7a4470,fog:0x3a2a52,sun:0x9a7ad8,sunI:0.6,hemi:0.34},
   {h:24,top:0x0a0e33,mid:0x33245e,bot:0x59306b,fog:0x2e2456,sun:0x8fb8ff,sunI:0.48,hemi:0.32}
 ];
 var tmpC1=new THREE.Color(),tmpC2=new THREE.Color();
@@ -13661,7 +13783,7 @@ setRow(ico('tv')+' PS2 复古滤镜','暗角+扫描线+暖色柔焦,原版拖影
   '<button class="setBtn" id="setPs2fx"></button>');
 setRow(ico('bulb')+' 辉光 Bloom','霓虹/车灯/太阳的微妙辉光(均衡/精美档生效,掉帧自动暂时关闭保帧率)',
   '<button class="setBtn" id="setFxBloom"></button>');
-setRow(ico('gauge')+' 运动模糊','高速驾驶/快速转镜头时画面边缘速度拖影(均衡/精美档生效)',
+setRow(ico('gauge')+' 运动模糊','高速驾驶/快速转镜头时画面边缘速度拖影(精美档生效;iOS 均衡档为防花屏停用边缘特效,辉光保留)',
   '<button class="setBtn" id="setFxBlur"></button>');
 setRow(ico('video')+' 镜头灵敏度','拖动屏幕转视角的速度',
   '<input type="range" id="setSens" min="0.5" max="2" step="0.05">'+
@@ -13748,6 +13870,8 @@ function applyQuality(name,announce){
   if(announce)PERF.pr=PERF.prMax;
   applyPixelRatio();
   sun.castShadow=Q.shadow>0;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
+  if('radius' in sun.shadow)sun.shadow.radius=Q.shadowRadius||3.5;
   if(Q.shadow>0&&(sun.shadow.mapSize.x!==Q.shadow)){
     sun.shadow.mapSize.set(Q.shadow,Q.shadow);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -13762,8 +13886,12 @@ function applyQuality(name,announce){
   if(window.__aaaQuality)window.__aaaQuality();
   saveSettings();syncSettingsUI();
   if(announce)toast(ico('palette')+' 画质:'+Q.label,
-    name==='smooth'?'直渲保帧率,PBR+环境光保留':name==='pretty'?'辉光/景深/颗粒全开+超清远景':'辉光+运动模糊均衡之选');
+    name==='smooth'?'直渲保帧率,PBR+环境光保留':name==='pretty'?'辉光/景深/颗粒全开+超清远景':'辉光均衡之选(iOS 防花屏)');
 }
+/* 暴露给自检/外部探针:本函数在补丁层 IIFE 内,不挂 window 外面找不到 */
+window.applyQuality=applyQuality;
+window.__vcQuality={apply:applyQuality,
+  current:function(){return SETTINGS.quality;}};
 $('setInfiniteFire').addEventListener('click',function(){
   setInfiniteFire(!SETTINGS.infiniteFire);
   syncSettingsUI();
@@ -13785,9 +13913,11 @@ $('setAutoQ').addEventListener('click',function(){
 $('setPs2fx').addEventListener('click',function(){
   SETTINGS.ps2fx=!SETTINGS.ps2fx;applyPs2fx();saveSettings();syncSettingsUI();});
 $('setFxBloom').addEventListener('click',function(){
-  SETTINGS.fxBloom=!SETTINGS.fxBloom;saveSettings();syncSettingsUI();});
+  SETTINGS.fxBloom=!SETTINGS.fxBloom;saveSettings();syncSettingsUI();
+  if(window.__aaaQuality)window.__aaaQuality();});
 $('setFxBlur').addEventListener('click',function(){
-  SETTINGS.fxBlur=!SETTINGS.fxBlur;saveSettings();syncSettingsUI();});
+  SETTINGS.fxBlur=!SETTINGS.fxBlur;saveSettings();syncSettingsUI();
+  if(window.__aaaQuality)window.__aaaQuality();});
 $('setSens').addEventListener('input',function(){
   SETTINGS.sens=parseFloat(this.value);saveSettings();syncSettingsUI();});
 $('setAdsSens').addEventListener('input',function(){
@@ -17636,6 +17766,17 @@ function frames(n){
   });
 }
 function waitMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
+/* 转场(fadeSwap 155ms+180ms)不能按帧数等:真机 60fps 时 6 帧才
+   100ms,旧版断言抢在转场完成前,楼顶/酒店/上楼全误报失败。
+   改轮询状态,慢机快机都等到真完成(超时才判失败)。 */
+async function waitFor(fn,ms){
+  var t0=Date.now();
+  while(Date.now()-t0<(ms||3000)){
+    if(fn())return true;
+    await waitMs(50);
+  }
+  return !!fn();
+}
 async function t(group,name,fn){
   var t0=performance.now();
   try{
@@ -18075,12 +18216,9 @@ async function suite(){
   });
   await t('战斗','直升机弱点:旋翼/尾桨/坠毁',async function(){
     freshGame();await frames(4);
-    assert(typeof heli!=='undefined'&&heli,'直升机对象缺失');
-    heli.active=true;heli.state='normal';heli.hp=heli.maxHp||340;
-    heli.x=G.player.x+20;heli.z=G.player.z-20;heli.y=26;
-    heli.rotorDmg=0;heli.tailDmg=0;heli._stage=0;
-    if(heli.mesh){heli.mesh.visible=true;
-      heli.mesh.position.set(heli.x,heli.y,heli.z);}
+    /* 直升机懒生成(3 星才出动),自检先召唤再验弱点 */
+    summonHeli(G.player.x+20,G.player.z-20,26);
+    assert(heli&&heli.active&&heli.mesh,'直升机召唤失败');
     var part=heliPartAt(heli.x,heli.y+1.55,heli.z+3);
     damageHeli(40,'rotor',heli.x,heli.y+1.55,heli.z);
     assert(heli.hp<(heli.maxHp||340),'直升机未掉血');
@@ -18108,7 +18246,9 @@ async function suite(){
     var def=list.filter(function(d){
       return d.hasInterior&&d.roofY>6;})[0];
     assert(def,'无可上楼顶建筑');
-    window.__vcInteriors.roof(def.id);await frames(6);
+    window.__vcInteriors.roof(def.id);
+    await waitFor(function(){
+      return window.__vcInteriors.state().roof===def.id;});
     var stt=window.__vcInteriors.state();
     assert(stt.roof===def.id&&stt.y>5,'未上楼顶:'+JSON.stringify(stt));
     giveWeapon('sniper',25,true);equipWeapon('sniper');
@@ -18122,10 +18262,14 @@ async function suite(){
     }
     setAds(false);
     /* 室内遮挡:进建筑后室外射手被挡 */
-    window.__vcInteriors.enter(def.id);await frames(5);
+    window.__vcInteriors.enter(def.id);
+    await waitFor(function(){
+      return window.__vcInteriors.state().inside===def.id;});
     var covered=coveredFrom(G.player.x+80,30,G.player.z+80);
     assert(covered,'室内应被墙体遮挡');
-    window.__vcInteriors.exit();await frames(4);
+    window.__vcInteriors.exit();
+    await waitFor(function(){
+      return !window.__vcInteriors.state().inside;});
     return def.name+' 楼顶 y='+stt.y.toFixed(1)+
       (peeked?' · 探身量升起':' · 未贴墙(探身需贴女儿墙)')+
       ' · 室内遮挡成立';
@@ -18250,8 +18394,22 @@ async function suite(){
     var props=list.filter(function(d){return d.prop;});
     assert(interiors.length>=20,'可进入建筑过少:'+interiors.length);
     assert(props.length>=5,'产业建筑不足:'+props.length);
+    /* 全量数据审计:每处门/出生点/楼顶出生点齐全且出生在室内界内 */
+    list.forEach(function(d){
+      assert(d.door&&isFinite(d.door.x)&&isFinite(d.door.z),
+        d.name+' 门坐标异常');
+      if(d.hasInterior){
+        assert(d.spawnIn&&d.bounds,d.name+' 缺室内出生点/边界');
+        assert(d.spawnIn.x>d.bounds.x0&&d.spawnIn.x<d.bounds.x1&&
+          d.spawnIn.z>d.bounds.z0&&d.spawnIn.z<d.bounds.z1,
+          d.name+' 出生点在墙外');
+      }
+      if(d.roofY>0)assert(d.roofSpawn&&isFinite(d.roofSpawn.x),
+        d.name+' 缺楼顶出生点');
+    });
     return '共 '+list.length+' 处 · 可进室内 '+interiors.length+
-      ' · 可上楼顶 '+roofs.length+' · 产业 '+props.length;
+      ' · 可上楼顶 '+roofs.length+' · 产业 '+props.length+
+      ' · 全量门/出生点审计通过';
   });
   await t('室内','进出酒店/俱乐部/枪店',async function(){
     freshGame();await frames(3);
@@ -18261,10 +18419,14 @@ async function suite(){
     for(var i=0;i<kinds.length;i++){
       var def=list.filter(function(d){return d.kind===kinds[i];})[0];
       if(!def)continue;
-      window.__vcInteriors.enter(def.id);await frames(6);
+      window.__vcInteriors.enter(def.id);
+      await waitFor(function(){
+        return window.__vcInteriors.state().inside===def.id;});
       var s=window.__vcInteriors.state();
       assert(s.inside===def.id,def.name+' 进入失败');
-      window.__vcInteriors.exit();await frames(5);
+      window.__vcInteriors.exit();
+      await waitFor(function(){
+        return !window.__vcInteriors.state().inside;});
       assert(!window.__vcInteriors.state().inside,def.name+' 离开失败');
       done.push(def.name);
     }
@@ -18480,10 +18642,17 @@ async function suite(){
   await t('画质','分辨率/阴影/纹理档位',function(){
     assert(QUALITY_PRESETS.pretty.prMax>=2.6,'精美分辨率上限过低');
     assert(QUALITY_PRESETS.balanced.shadow>=1024,'均衡阴影过低');
-    assert(renderer.shadowMap.type===THREE.PCFSoftShadowMap,'未用软阴影');
+    /* r186 移除 PCFSoft:软阴影=PCF+radius 模糊半径 */
+    assert(renderer.shadowMap.type===THREE.PCFShadowMap,
+      '阴影类型异常:'+renderer.shadowMap.type);
+    assert(sun.shadow.radius>=2,'软阴影半径过小:'+sun.shadow.radius);
+    assert(QUALITY_PRESETS.balanced.shadowRadius>=3&&
+      QUALITY_PRESETS.pretty.shadowRadius>
+      QUALITY_PRESETS.balanced.shadowRadius,'档位软阴影半径未联动');
     assert(facadeMats[0][0].map.image.width>=256,'立面纹理未高清');
     assert(roadTex.image.width>=256,'路面纹理未高清');
-    return '精美 '+QUALITY_PRESETS.pretty.prMax+'x · 软阴影 · 立面/路面 2x 纹理';
+    return '精美 '+QUALITY_PRESETS.pretty.prMax+'x · PCF 软阴影半径 '+
+      sun.shadow.radius+' · 立面/路面 2x 纹理';
   });
   await t('AAA渲染','HDRI环境光/PBR/后处理链',function(){
     assert(window.__AAA,'AAA 管线未初始化');
@@ -18517,21 +18686,32 @@ async function suite(){
       ' · 法线贴图 '+nrm+' · '+post;
   });
   await t('AAA渲染','辉光/运动模糊开关与画质档联动',async function(){
+    assert(typeof window.applyQuality==='function','applyQuality 未暴露');
     var b0=SETTINGS.fxBloom,m0=SETTINGS.fxBlur,q0=SETTINGS.quality;
     SETTINGS.fxBloom=false;SETTINGS.fxBlur=false;
-    applyQuality('pretty',false);await frames(3);
+    window.applyQuality('pretty',false);await frames(3);
     if(window.__AAA.bloom)
       assert(window.__AAA.bloom.enabled===false,'辉光开关未生效');
     SETTINGS.fxBloom=true;SETTINGS.fxBlur=true;
-    applyQuality('balanced',false);await frames(3);
+    window.applyQuality('balanced',false);await frames(3);
+    /* 低帧时 PERF 会自动降载关辉光保帧率(_shedBloom),那是预期行为,
+       不算开关失效;真机 60fps 不触发降载,辉光应直接恢复 */
     if(window.__AAA.bloom)
-      assert(window.__AAA.bloom.enabled===true,'辉光未恢复');
+      assert(window.__AAA.bloom.enabled===true||PERF._shedBloom,
+        '辉光未恢复');
     assert(QUALITY_PRESETS.smooth.bloom===0,'流畅档应直渲保帧率');
+    /* 花屏加固:参数钳制+后处理分辨率封顶+iOS 均衡停用 Grade */
+    assert(window.__AAA.postPr()<=1.85,'后处理分辨率未封顶');
+    if(window.__AAA.bloom)
+      assert(window.__AAA.bloom.strength<=0.42,'辉光强度未钳制');
+    assert(!window.__AAA.postFailed,'后处理已回退直渲');
+    assert(!window.__AAA.ctxLost,'图形上下文丢失中');
     assert(QUALITY_PRESETS.pretty.dof>0&&
       QUALITY_PRESETS.pretty.blur>0,'精美档景深/模糊未开');
     SETTINGS.fxBloom=b0;SETTINGS.fxBlur=m0;
-    applyQuality(q0,false);saveSettings();await frames(2);
-    return '辉光/模糊可单独关 · 流畅直渲 · 精美景深+模糊全开';
+    window.applyQuality(q0,false);saveSettings();await frames(2);
+    return '辉光/模糊可单独关 · 流畅直渲 · 精美景深+模糊全开'+
+      (PERF._shedBloom?' · 当前低帧自动降载中':'');
   });
   await t('行人','数量/生活动作/表情',async function(){
     freshGame();await frames(4);
@@ -18575,7 +18755,9 @@ async function suite(){
     cars.push(c);
     tryEnterCar();
     assert(G.carjack,'抢车动画未启动');
-    await waitMs(1750);await frames(4);
+    /* 动画按游戏 dt 推进,慢帧环境墙钟 1.75s 不够,轮询到真上车 */
+    await waitFor(function(){
+      return G.mode==='car'&&G.car===c;},9000);
     assert(G.mode==='car'&&G.car===c,'抢车后未上车');
     var driver=peds.filter(function(x){
       return x.state==='getup'||x.state==='flee'||x.state==='chase';});
@@ -18589,17 +18771,25 @@ async function suite(){
     var def=list.filter(function(d){
       return d.hasInterior&&d.floors>=2;})[0];
     assert(def,'无多层可进入建筑');
-    window.__vcInteriors.enter(def.id);await frames(6);
+    window.__vcInteriors.enter(def.id);
+    await waitFor(function(){
+      return window.__vcInteriors.state().inside===def.id;});
     assert(window.__vcInteriors.state().inside===def.id,'进入失败');
-    window.__vcInteriors.goFloor(def.id,1);await frames(8);
+    window.__vcInteriors.goFloor(def.id,1);
+    await waitFor(function(){
+      return window.__vcInteriors.state().floor===1;});
     var st=window.__vcInteriors.state();
     assert(st.floor===1&&Math.abs(st.y-FLOOR_H)<0.1,
       '未上二楼:'+JSON.stringify(st));
     var seats=enterableById[def.id].seats||[];
     assert(seats.some(function(x){return x.floorY>0;}),'二楼无可坐座位');
-    window.__vcInteriors.goFloor(def.id,0);await frames(8);
+    window.__vcInteriors.goFloor(def.id,0);
+    await waitFor(function(){
+      return window.__vcInteriors.state().floor===0;});
     assert(window.__vcInteriors.state().floor===0,'未下回一楼');
-    window.__vcInteriors.exit();await frames(5);
+    window.__vcInteriors.exit();
+    await waitFor(function(){
+      return !window.__vcInteriors.state().inside;});
     return def.name+' 共 '+def.floors+' 层 · 二楼座位 '+
       seats.filter(function(x){return x.floorY>0;}).length+' 个';
   });
