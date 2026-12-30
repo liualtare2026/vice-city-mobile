@@ -1656,9 +1656,12 @@ function aaaUpdateBlobs(){
     scene.add(aaaBlobMesh);
   }
   var n=0;
+  var spec=aaaUpdateBlobs._spec||(aaaUpdateBlobs._spec={});
   function put(x,y,z,rotY,w,l){
     if(n>=aaaBlobMax)return;
-    composeSpec({x:x,y:y,z:z,ry:rotY,sx:w,sy:1,sz:l});
+    spec.x=x;spec.y=y;spec.z=z;spec.ry=rotY;
+    spec.rx=0;spec.rz=0;spec.sx=w;spec.sy=1;spec.sz=l;
+    composeSpec(spec);   /* 复用对象:旧版每帧造~150个临时对象喂GC */
     aaaBlobMesh.setMatrixAt(n++,_m4);
   }
   if(G&&G.mode!=='car'&&typeof playerMesh!=='undefined'&&playerMesh)
@@ -6108,11 +6111,11 @@ function enhancePersonMat(mat,flower){
       ' pnoise(p*4.41)*0.17;}',
       'bool dIs(float d){return abs(vDetail-d)<0.5;}',
       'float detailFade(vec3 viewPos){float d=length(viewPos);',
-      ' return (1.0-smoothstep(7.0,30.0,d))*(0.30+0.70*smoothstep(0.30,1.25,d));}',
+      /* 拉到贴脸(<1.6m)高频细节再收一档,防近景雪花摩尔纹 */
+      ' return (1.0-smoothstep(7.0,30.0,d))*(0.22+0.78*smoothstep(0.35,1.65,d));}',
       'void personAlbedo(inout vec3 c,vec3 viewPos){',
       ' vec3 p=vLocalPos;float fade=detailFade(viewPos);',
       ' float n=pfbm(p.xy*85.0+p.z*37.0);',
-      ' float n2=pfbm(p.zy*130.0-p.x*53.0);',
       ' if(dIs(0.0)){', /* 皮肤:肤色变化/毛孔/脸颊血色/肌肉纹理 */
       '  c*=0.97+0.05*n;',
       '  float pore=smoothstep(0.78,0.97,pnoise(p.xy*150.0+p.z*80.0));',
@@ -6141,10 +6144,10 @@ function enhancePersonMat(mat,flower){
       '  c=mix(c,vec3(0.55,0.30,0.10),seam*dash*0.55*fade);',
       ' }else if(dIs(3.0)){', /* 头发:发丝走向高光带 */
       '  float strand=sin(atan(p.x-0.0,p.z-0.055)*96.0+p.y*46.0);',
-      '  c*=0.90+0.16*(strand*0.5+0.5)*fade+0.05*n2;',
+      '  c*=0.90+0.16*(strand*0.5+0.5)*fade+0.05*n;',
       ' }else if(dIs(4.0)){', /* 鞋:网面孔+磨损 */
       '  float mesh=sin(p.x*320.0)*sin(p.z*320.0);',
-      '  c*=0.96+0.025*mesh*fade+0.04*n2;',
+      '  c*=0.96+0.025*mesh*fade+0.04*n;',
       ' }else if(dIs(5.0)){', /* 眼:虹膜放射纹/巩膜血丝 */
       '  if(abs(vZone-17.0)<0.5){',
       '   float ang=atan(p.y-1.687,abs(p.x)-0.032);',
@@ -6157,7 +6160,7 @@ function enhancePersonMat(mat,flower){
       ' }else if(dIs(6.0)){', /* 唇:纵纹 */
       '  c*=0.95+0.06*sin(p.x*240.0)*fade+0.03*n;',
       ' }else if(dIs(7.0)){', /* 皮革:毛孔颗粒 */
-      '  c*=0.95+0.07*n2;',
+      '  c*=0.95+0.07*n;',
       ' }',
       '}',
       'void personRough(inout float r){',
@@ -6192,6 +6195,7 @@ function enhancePersonMat(mat,flower){
       ' float fDet=dot(vSigmaX,R1);',
       ' if(abs(fDet)<1e-7)return;',
       ' vec3 grad=sign(fDet)*(dFdx(h)*R1+dFdy(h)*R2);',
+      ' float gl=length(grad);if(gl>2.4)grad*=2.4/gl;',
       ' nrm=normalize(abs(fDet)*nrm-grad*0.006);',
       '}',
       ''
@@ -6994,6 +6998,7 @@ function makePerson(opt){
       lod:initLod,identity:identity},
     _geoCache:geoCache,_zs:zs,_flower:!!opt.flower,
     _detailMeshes:detailMeshes,_detailOn:false,_detailBuilt:false,
+    _goldMesh:goldMesh,_accMesh:accBaseMesh,
     _hairCards:hairDetailCards,_bones:bones,_root:g,
     _genDetail:function(){return genAccessories(true).xpd;},
     browL:browL,browR:browR,mouth:mouth,lidL:lidL,lidR:lidR,
@@ -7061,6 +7066,9 @@ function setPersonLOD(mesh,lod,detail){
 }
 function updatePersonLOD(mesh,dist){
   if(!mesh||!mesh.visible)return;
+  /* 金链/金属件远距不可见:>40m 隐藏省绘制调用(optimize-threejs) */
+  var _gm=mesh.userData._goldMesh;
+  if(_gm)_gm.visible=dist<40||!!mesh.userData.isPlayer;
   var want=personLODFor(mesh,dist);
   /* 滞回:细节层开启后多保留一段距离,避免阈值附近发束反复跳变 */
   var u=mesh.userData;
@@ -7105,10 +7113,11 @@ window.__vcModel={
   refresh:refreshPersonLODs
 };
 /* 步频-步幅匹配(真实人体数据):步长随速度增长,相位速率=π·速度/步长。
-   慢走1.4m/s→步长0.66m/127步每分,小跑4.3→1.32m/195,冲刺7.6→1.90m/240。
-   旧版冲刺步长1.5m/304步每分是卡通式碎步,是跑姿假的主因之一。 */
-var GAIT_STEP=[[0,0.42],[0.8,0.48],[1.4,0.66],[2.0,0.88],[2.9,1.10],
-  [4.3,1.32],[5.2,1.50],[6.2,1.70],[7.6,1.90],[9,2.05]];
+   慢走1.4m/s→步长0.63m/133步每分,小跑4.3→1.30m/198,冲刺7.6→1.88m/243。
+   FK 仿真(character-rig 滑步预算):旧表快走2.0m/s步长0.88m 与走路髋幅
+   不匹配,支撑脚中段滑移27cm;新表+髋曲线前扫后慢走5cm/快走14cm。 */
+var GAIT_STEP=[[0,0.40],[0.8,0.46],[1.4,0.63],[2.0,0.80],[2.9,1.04],
+  [4.3,1.30],[5.2,1.47],[6.2,1.67],[7.6,1.88],[9,2.02]];
 function gaitStepLen(speed){
   var v=Math.abs(speed),t=GAIT_STEP;
   if(v<=t[0][0])return t[0][1];
@@ -7135,14 +7144,14 @@ function resetPersonRoots(u){
    角度单位:度。hip屈髋+/knee屈膝+/pitch脚尖上翘+。FK 仿真校验过:
    支撑脚触地点地面漂移小跑约7cm/冲刺约12cm(旧正弦剪刀摆为数十cm)。 */
 var GAIT_KEYS={
- walk:{ /* 1.4m/s 支撑62% 双支撑 */
-  hip:[[0,29],[0.15,16],[0.31,2],[0.45,-10],[0.55,-14],[0.62,-11],
-       [0.73,9],[0.87,28],[0.96,29]],
-  knee:[[0,5],[0.12,18],[0.31,8],[0.45,6],[0.55,20],[0.62,42],
-        [0.73,66],[0.87,30],[0.96,9]],
+ walk:{ /* 1.4m/s 支撑62% 双支撑;髋中支撑期匀速前扫防滑步(FK实测) */
+  hip:[[0,31],[0.12,20],[0.25,7],[0.38,-6],[0.50,-15],[0.58,-16],
+       [0.70,4],[0.85,26],[0.96,31]],
+  knee:[[0,5],[0.12,17],[0.28,7],[0.42,5],[0.52,16],[0.62,40],
+        [0.73,64],[0.87,28],[0.96,9]],
   pitch:[[0,24],[0.12,0],[0.31,2],[0.45,-6],[0.55,-34],[0.62,-68],
          [0.73,-45],[0.87,-2],[0.96,16]],
-  bob:[[0,-2.6],[0.3,0.6],[0.55,-1.2],[0.8,0.6]]},
+  bob:[[0,-3.8],[0.3,-0.6],[0.55,-2.4],[0.8,-0.6]]},
  jog:{ /* 4.3m/s 支撑30% 腾空期 */
   hip:[[0,28],[0.05,22],[0.10,17],[0.15,8],[0.20,-1],[0.25,-10],
        [0.30,-17],[0.42,8],[0.55,36],[0.70,54],[0.85,46],[0.95,34]],
@@ -7211,12 +7220,14 @@ function animatePerson(mesh,phase,amount,down,opts){
   var speed=opts.speed!==undefined?Math.abs(opts.speed):
     clamp(amount,0,1.2)*4.6;
   var amtK=clamp(amount,0,1);            /* 起步/刹车过渡系数 */
-  /* 走→跑转换约2.1-3.2m/s,小跑→冲刺4.6-7.2m/s,连续混合无跳档 */
-  var runK=smooth01((speed-2.1)/1.1);
+  /* 走→跑转换约1.95-3.1m/s(快走即开始带跑姿,防2-2.9m/s滑步),
+     小跑→冲刺4.6-7.2m/s,连续混合无跳档 */
+  var runK=smooth01((speed-1.95)/1.15);
   var sprK=smooth01((speed-4.6)/2.6);
-  /* 幅度随速度缩放:慢速小步、参考速度全幅,避免慢走大步/滑步 */
-  var rom=speed<1.4?clamp(0.55+0.32*speed,0.6,1):
-    speed<4.3?0.88+0.028*speed:1;
+  /* 幅度随速度缩放:0.8m/s以下小步,1.2m/s起全幅(旧版1.4m/s只给
+     0.92幅,髋扫不够快=支撑脚被拖着滑) */
+  var rom=speed<0.8?clamp(0.62+0.30*speed,0.65,0.86):
+    speed<1.2?0.86+0.35*(speed-0.8):1;
   rom*=clamp(gv.stride,0.92,1.08);
   var uL=phase/(Math.PI*2);
   var D=Math.PI/180;
@@ -7239,8 +7250,11 @@ function animatePerson(mesh,phase,amount,down,opts){
     knee=Math.max(0,knee);              /* 膝不过伸 */
     leg.rotation.x=-hip*D;              /* 屈髋=大腿前摆 */
     leg.rotation.y=psi*0.45;            /* 大腿随骨盆微转,脚尖不外八乱扭 */
-    /* 绑定位脚距37cm过宽像蹲步:内收至脚掌落髋下(约21cm),转弯微张防交叉 */
-    leg.rotation.z=-side*(0.098-turnWiden)*Math.max(amtK,0.85);
+    /* 夹腿修复:旧版恒定内收0.098把膝距压到15.6cm,大腿互相擦。
+       改相位相关内收:支撑期0.085(脚落髋下)、摆动期0.045(膝外让
+       轨迹不向中线收拢),FK实测膝距最小18.4cm、脚距约27cm */
+    var adduct=0.065+0.020*Math.cos(Math.PI*2*(uu-0.15))-turnWiden;
+    leg.rotation.z=-side*adduct*Math.max(amtK,0.85);
     shin.rotation.x=knee*D;
     if(ankle){
       var dorsi=pitch-hip+knee;         /* 由脚掌俯仰反推踝角 */
@@ -7250,20 +7264,24 @@ function animatePerson(mesh,phase,amount,down,opts){
   }
   legPose(u.legL,u.shinL,u.ankleL,uL,-1);
   legPose(u.legR,u.shinR,u.ankleR,uL+0.5,1);
-  /* 摆臂:与对侧腿同步(左臂前摆峰值在右脚触地后),肘角随速度:
-     走肘微屈16°、小跑72°、冲刺88°,前摆时肘再屈深,手不过中线乱甩 */
-  var armAmp=(15+11*runK+8*sprK)*D*amtK*rom*
+  /* 摆臂:与对侧腿同步(左臂前摆峰值在右脚触地后)。
+     夹手臂修复:旧版rotation.z符号把双臂向内收进肋骨(手距中线
+     仅19cm、贴肋),且肘角变化小手永远在肚子前泵。改上臂自然
+     外展(肘离体侧、手与肋骨留隙,FK实测手距中线25cm)、摆幅
+     走16°/小跑30°/冲刺40°、肘角动态:前摆屈深92°后摆打开48°,
+     手前后摆不过身体中线、过腰侧 */
+  var armAmp=(16+14*runK+10*sprK)*D*amtK*rom*
     clamp(gv.arm,0.75,1.15);
-  var elbowBase=(16+56*runK+16*sprK);
-  var elbowVar=(6+6*runK+2*sprK)*amtK;
+  var elbowBase=(18+52*runK+14*sprK);
+  var elbowVar=(8+14*runK+2*sprK)*amtK;
   var armPh=Math.PI*2*(uL-0.54);
   var armSwingL=armAmp*Math.cos(armPh);
-  var tuck=(0.03+0.07*runK)*Math.max(amtK,0.7);
+  var abduct=(0.06+0.04*runK+0.015*sprK)*Math.max(amtK,0.7);
   u.armL.rotation.x=-armSwingL;         /* 前摆为负 */
   u.armR.rotation.x=armSwingL;
   u.armL.rotation.y=torsoYaw;u.armR.rotation.y=torsoYaw;
-  u.armL.rotation.z=tuck;               /* 手臂贴身不外张(旧版反向外撇) */
-  u.armR.rotation.z=-tuck;
+  u.armL.rotation.z=-abduct;            /* 左臂外展:肘离体侧不夹 */
+  u.armR.rotation.z=abduct;             /* 右臂外展 */
   var elbowL=elbowBase+elbowVar*Math.cos(armPh);
   var elbowR=elbowBase-elbowVar*Math.cos(armPh);
   u.foreL.rotation.x=-(14+(elbowL-14)*Math.max(amtK,0.55))*D;
@@ -8793,7 +8811,13 @@ function meleeWeapon(){
     if(d>1.3&&diff>1.35)return;
     if(d+diff<bs){bs=d+diff;best=pd;ba=ang;}
   });
-  if(best){pl.a=ba;hitPed(best,ba,w.dmg,{weapon:G.weapons.cur});return true;}
+  if(best){pl.a=ba;
+    (function(pd,ang,dmg,wid,range){
+      queueMeleeHit(function(){hitPed(pd,ang,dmg,{weapon:wid});},0.11,
+        function(){return pd.state!=='down'&&
+          dist(pd.x,pd.z,G.player.x,G.player.z)<range+0.9;});
+    })(best,ba,w.dmg,G.weapons.cur,w.range);
+    return true;}
   var car=nearestCar(w.range+1.2);
   if(car){
     var cang=Math.atan2(car.z-pl.z,car.x-pl.x);
@@ -12037,6 +12061,21 @@ function jump(){
    步行点「拳头」/按 F、J:左右拳交替挥拳(动画在 updatePlayer 里播),
    身前约 2 米扇形内行人被打中:后退踉跄→逃跑→倒地掉钱;
    打 SAPD 警察/警车涨通缉星;打空气只有挥拳+风声。 */
+/* 近战时序(design-action-combat):出拳startup约0.09s后拳峰才到,
+   命中在active帧结算,不再按键瞬间隔空掉血;目标跑出范围则挥空 */
+var pendingMelee=[];
+function queueMeleeHit(fn,delay,valid){
+  pendingMelee.push({fn:fn,t:delay,valid:valid});
+}
+function updatePendingMelee(dt){
+  for(var i=pendingMelee.length-1;i>=0;i--){
+    var q=pendingMelee[i];q.t-=dt;
+    if(q.t<=0){
+      pendingMelee.splice(i,1);
+      if(!q.valid||q.valid())q.fn();
+    }
+  }
+}
 function punch(){
   if(!G||G.mode!=='foot'||G.over||G.paused||!running)return false;
   var P=G.punch||(G.punch={t:0,cd:0,side:-1,combo:0,comboT:-99});
@@ -12066,7 +12105,11 @@ function punch(){
     var step=Math.min(0.5,Math.max(0,bd-1.15));   /* 垫步上前够到人 */
     var nx=pl.x+Math.cos(ba)*step,nz=pl.z+Math.sin(ba)*step;
     if(!collideCheck(nx,nz,0.5)){pl.x=nx;pl.z=nz;}
-    hitPed(best,ba);
+    (function(pd,ang){
+      queueMeleeHit(function(){hitPed(pd,ang);},0.09,function(){
+        return pd.state!=='down'&&
+          dist(pd.x,pd.z,G.player.x,G.player.z)<3.4;});
+    })(best,ba);
     return true;
   }
   /* 没打到人:看看是不是砸在车身上(砸警车涨星) */
@@ -12720,6 +12763,28 @@ function policeAI(c,dt){
   else if(d<6&&G.wanted>0&&!G.evading)
     throttle=(c.type==='tank'||c.type==='fbi')?0.85:0.22;  /* 坦克/FBI 直接撞 */
   else if(G.evading&&d<8)throttle=0.3;
+  /* 卡死脱困(tune-enemy-ai):顶墙/顶车时油门大但车速近零持续1.1秒,
+     判定卡死→倒车+反打方向0.85秒脱困,方向朝目标侧偏转;旧版只会
+     一直顶墙,玩家躲楼后警车集体罚站 */
+  var spdNow=Math.hypot(c.vx,c.vz);
+  if(c._escapeT>0){
+    c._escapeT-=dt;throttle=-0.92;
+    steer=c._escapeSteer||1;
+    c._stuckRef=null;
+  }else if(throttle>0.5&&d>7){
+    /* 位移窗口判定:撞墙反弹时瞬时速度不低,看1.2秒实际挪了多少 */
+    if(!c._stuckRef)c._stuckRef={x:c.x,z:c.z,t:0};
+    c._stuckRef.t+=dt;
+    if(c._stuckRef.t>=1.2){
+      var moved=Math.hypot(c.x-c._stuckRef.x,c.z-c._stuckRef.z);
+      c._stuckRef={x:c.x,z:c.z,t:0};
+      if(moved<1.4){
+        c._escapeT=0.85;
+        c._escapeSteer=diff>=0?-1:1;
+        throttle=-0.92;steer=c._escapeSteer;
+      }
+    }
+  }else c._stuckRef=null;
   /* 车速随星级递增(原版高星追兵更快更凶) */
   var boost=1+G.wanted*0.022;
   var baseMax={police:39,swat:36,fbi:46,army:34,tank:25}[c.type]||39;
@@ -12773,6 +12838,19 @@ function carCarCollisions(){
 }
 
 /* ================= 行人与玩家 ================= */
+/* 绕墙转向:前方1.7m有建筑时试切向角度,选第一个通畅方向。
+   旧版步行警/逃跑行人直冲墙面靠碰撞推出,正对墙心会原地罚站 */
+function steerAround(x,z,ang){
+  if(!collideCheck(x+Math.cos(ang)*1.7,z+Math.sin(ang)*1.7,0.5))
+    return ang;
+  var offs=[0.75,-0.75,1.35,-1.35,2.0,-2.0];
+  for(var i=0;i<offs.length;i++){
+    var a2=ang+offs[i];
+    if(!collideCheck(x+Math.cos(a2)*1.7,z+Math.sin(a2)*1.7,0.5))
+      return a2;
+  }
+  return ang+Math.PI;
+}
 var footCopNear=false;
 function updatePeds(dt){
   footCopNear=false;footCopTouch=0;
@@ -12855,7 +12933,8 @@ function updatePeds(dt){
       /* 增援警撤离:背向玩家走开,走远后由调度移除 */
       var lang=Math.atan2(p.z-G.player.z,p.x-G.player.x);
       p.x+=Math.cos(lang)*2.3*dt;p.z+=Math.sin(lang)*2.3*dt;
-      p.a=lang;p.phase+=dt*gaitPhaseRate(2.3);
+      p.a=lang;p.phase+=dt*gaitPhaseRate(2.3)/
+        ((p.mesh.userData.gaitVar||{}).stride||1);
       collideBuildings(p,0.45);
     }else if(p.state==='chase'){
       /* 步行执法:1 星警棍逮捕,2 星起开枪;贴身控制涨逮捕条 */
@@ -12886,9 +12965,12 @@ function updatePeds(dt){
           var runSp=(p.unit==='swat'?5.55:p.unit==='soldier'?5.4:5.15)
             +G.wanted*0.05;
           if(G.mode==='car'&&playerSpeed>13&&cd2>24)runSp=2.2; /* 追不上就放弃 */
-          p.x+=Math.cos(cang2)*runSp*dt;
-          p.z+=Math.sin(cang2)*runSp*dt;
-          p.phase+=dt*gaitPhaseRate(runSp);
+          var moveA=steerAround(p.x,p.z,cang2);
+          p.a=moveA;
+          p.x+=Math.cos(moveA)*runSp*dt;
+          p.z+=Math.sin(moveA)*runSp*dt;
+          p.phase+=dt*gaitPhaseRate(runSp)/
+            ((p.mesh.userData.gaitVar||{}).stride||1);
           collideBuildings(p,0.45);
         }else if(G.evading){
           p.phase+=dt*3;   /* 最后目击点附近搜查 */
@@ -12908,9 +12990,10 @@ function updatePeds(dt){
       }
     }else if(p.state==='flee'){
       var src=danger||G.player;
-      var ang=Math.atan2(p.z-src.z,p.x-src.x);
+      var ang=steerAround(p.x,p.z,Math.atan2(p.z-src.z,p.x-src.x));
       p.x+=Math.cos(ang)*6.2*dt;p.z+=Math.sin(ang)*6.2*dt;
-      p.a=ang;p.phase+=dt*gaitPhaseRate(6.2);
+      p.a=ang;p.phase+=dt*gaitPhaseRate(6.2)/
+        ((p.mesh.userData.gaitVar||{}).stride||1);
       if(p.t<=0)p.state=(p.isCop&&G.wanted>0)?'chase':'walk';
       if(p.state==='chase')p.t=30;
       collideBuildings(p,0.45);
@@ -13341,6 +13424,7 @@ function updatePlayer(dt){
     if(P){
       P.cd=Math.max(0,P.cd-dt);
       P.t=Math.max(0,P.t-dt);
+      updatePendingMelee(dt);
       if(input.punchHeld||input.fireHeld||input.keys['f']||input.keys['j']){
         if(G.weapons.cur==='fist')punch();
         else if(curWeapon().auto||curWeapon().melee)attack();
@@ -14094,7 +14178,8 @@ function updateCamera(dt){
     }
   }
   var distModes=[1,1.45,0.68];
-  var baseDist=G.mode==='car'?11.5:(G.inside?5.4:7.6);
+  /* 标准距6.4m:旧7.6m在手机上人物太小、窄街两侧房子占半屏 */
+  var baseDist=G.mode==='car'?10.8:(G.inside?5.4:6.4);
   var speedK=G.mode==='car'?1+clamp(Math.hypot(G.car.vx,G.car.vz)/130,0,0.30):1;
   var dist=baseDist*distModes[G.camMode]*speedK;
   /* 开镜:镜头拉近到过肩位,FOV 按武器倍率收窄(狙击最高倍) */
@@ -14121,19 +14206,42 @@ function updateCamera(dt){
   /* 镜头防穿墙:沿玩家->镜头射线步进(带高度+过肩偏移,矮墙/护栏上方
      不误挡),停在第一面墙前;开镜贴墙时偏移后的镜头也不进墙 */
   var tryDist=dist;
-  for(var cd=0.55;cd<dist;cd+=0.55){
+  for(var cd=0.4;cd<dist;cd+=0.4){
     var ch=lerp(baseY+1.7+Math.sin(pitch)*cd*0.92,baseY+1.92,G.adsK);
     if(collideCheck(p.x-fx*Math.cos(pitch)*cd+shX,
                     p.z-fz*Math.cos(pitch)*cd+shZ,0.45,ch,true)){
-      tryDist=Math.max(G.mode==='car'?0.55:0.92,cd-0.55);break;
+      tryDist=Math.max(0.55,cd-0.4);break; /* 墙极近时允许更近,靠侧移+抬高补距离 */
     }
   }
   var height=baseY+1.7+Math.sin(pitch)*tryDist*0.92;
+  /* 背贴墙镜头被压到贴脸(<2.4m):向开阔侧侧移+抬高俯拍,
+     保持人物全身可视而不是大头贴墙(build-game-camera-controls) */
+  var wallSideX=0,wallSideZ=0;
+  if(G.mode==='foot'&&!G.inside&&G.adsK<0.05&&tryDist<2.4){
+    var squeeze=(2.4-tryDist)/2.4;
+    var baseCamX=p.x-fx*Math.cos(pitch)*tryDist+shX;
+    var baseCamZ=p.z-fz*Math.cos(pitch)*tryDist+shZ;
+    var candH=height+squeeze*1.15;
+    /* 侧移候选逐个验碰撞:死角里盲目侧移会被推出循环压回贴脸,
+       两侧都堵就只抬高俯拍,不硬挤 */
+    var found=false;
+    var mags=[1.6,1.15,0.7];
+    for(var mi=0;mi<mags.length&&!found;mi++)
+      for(var sgnI=0;sgnI<2&&!found;sgnI++){
+        var sgn=sgnI===0?1:-1;
+        var ox2=-fz*sgn*squeeze*mags[mi];
+        var oz2=fx*sgn*squeeze*mags[mi];
+        if(!collideCheck(baseCamX+ox2,baseCamZ+oz2,0.4,candH,true)){
+          wallSideX=ox2;wallSideZ=oz2;found=true;
+        }
+      }
+    height=candH+(found?0:squeeze*0.85);
+  }
   /* 开镜真实俯仰:镜头贴过肩高,注视点随 aimPitch 上下移动,
      准星可自由瞄向地面车胎与高处目标(旧版俯仰被钳死,上下动不了) */
   height=lerp(height,baseY+1.92,G.adsK);
-  camPosV.set(p.x-fx*Math.cos(pitch)*tryDist+shX,height,
-    p.z-fz*Math.cos(pitch)*tryDist+shZ);
+  camPosV.set(p.x-fx*Math.cos(pitch)*tryDist+shX+wallSideX,height,
+    p.z-fz*Math.cos(pitch)*tryDist+shZ+wallSideZ);
   if(G.peekK>0){camPosV.x+=fx*0.8*G.peekK;camPosV.z+=fz*0.8*G.peekK;
     camPosV.y+=0.30*G.peekK;}
   camPosV.y=Math.max(camPosV.y,1.1);
@@ -14173,10 +14281,16 @@ function updateCamera(dt){
         (G.floor||0)*FLOOR_H+_ib2.ceil-0.22);
     }
   }
-  /* 兜底:平滑后仍在墙内就沿视线往玩家方向推出来 */
+  /* 兜底:平滑途中穿墙时,优先吸附到已验碰撞的候选位(旧版只往
+     玩家方向推,死角里把镜头压到贴脸0.5m);候选也撞才往玩家推 */
+  if(collideCheck(G.camPos.x,G.camPos.z,0.35,G.camPos.y,true)&&
+     !collideCheck(camPosV.x,camPosV.z,0.35,camPosV.y,true)){
+    G.camPos.copy(camPosV);
+  }
   for(var push=0;push<8&&collideCheck(G.camPos.x,G.camPos.z,0.35,G.camPos.y,true);push++){
     G.camPos.x+=(p.x-G.camPos.x)*0.35;
     G.camPos.z+=(p.z-G.camPos.z)*0.35;
+    G.camPos.y+=0.12;   /* 同时抬高,矮墙/道具上方脱困 */
   }
   camera.position.copy(G.camPos);
   if(G.shake>0.003){
@@ -19197,7 +19311,7 @@ async function suite(){
     G.player.a=Math.atan2(pd.z-G.player.z,pd.x-G.player.x);
     var hp0=pd.hp;
     for(var i=0;i<6&&pd.state!=='down';i++){
-      G.punch.cd=0;punch();await frames(3);
+      G.punch.cd=0;punch();await frames(9); /* 命中在出拳0.09s后结算 */
     }
     assert(pd.hp<hp0||pd.state==='down','拳头未造成伤害');
     clearWanted();
@@ -19849,9 +19963,37 @@ async function suite(){
     var _aL=new THREE.Vector3(),_aR=new THREE.Vector3();
     u.ankleL.getWorldPosition(_aL);u.ankleR.getWorldPosition(_aR);
     var footGap=Math.abs(_aL.x-_aR.x);
-    assert(footGap>0.13&&footGap<0.30,'脚距异常:'+footGap);
+    assert(footGap>0.13&&footGap<0.32,'脚距异常:'+footGap);
+    /* 夹手臂夹腿全程采样:手距中线/膝距/脚距最小值(小跑+冲刺) */
+    function clearanceAt(spd){
+      var handMin=9,kneeMin=9,ankMin=9;
+      for(var i=0;i<60;i++){
+        animatePerson(playerMesh,i/60*Math.PI*2,1,false,{speed:spd});
+        playerMesh.position.set(0,0.08,0);playerMesh.rotation.set(0,0,0);
+        playerMesh.updateMatrixWorld(true);
+        [[u.foreL,-1],[u.foreR,1]].forEach(function(pr){
+          var hp=pr[0].localToWorld(new THREE.Vector3(pr[1]*0.03,-0.29,0.02));
+          handMin=Math.min(handMin,Math.abs(hp.x));});
+        var kL=new THREE.Vector3(),kR=new THREE.Vector3();
+        u.shinL.getWorldPosition(kL);u.shinR.getWorldPosition(kR);
+        kneeMin=Math.min(kneeMin,Math.abs(kL.x-kR.x));
+        var aL2=new THREE.Vector3(),aR2=new THREE.Vector3();
+        u.ankleL.getWorldPosition(aL2);u.ankleR.getWorldPosition(aR2);
+        ankMin=Math.min(ankMin,Math.abs(aL2.x-aR2.x));
+      }
+      return{hand:handMin,knee:kneeMin,ank:ankMin};
+    }
+    var clrJog=clearanceAt(4.3),clrSpr=clearanceAt(7.6);
+    assert(clrJog.hand>0.21&&clrSpr.hand>0.20,
+      '手臂夹肋:手距中线小跑'+clrJog.hand.toFixed(2)+
+      '冲刺'+clrSpr.hand.toFixed(2));
+    assert(clrJog.knee>0.16&&clrSpr.knee>0.16,
+      '双腿夹擦:膝距小跑'+clrJog.knee.toFixed(2)+
+      '冲刺'+clrSpr.knee.toFixed(2));
+    assert(clrJog.ank>0.20&&clrSpr.ank>0.20,
+      '脚距过窄交叉:'+clrJog.ank.toFixed(2)+'/'+clrSpr.ank.toFixed(2));
     /* 支撑脚滑移实测:采样完整周期,触地点(前掌)地面位置漂移 */
-    function slipAt(spd,u0,u1){
+    function slipAt(spd,u0,u1,toeZ){
       var rate=gaitPhaseRate(spd),lo=1e9,hi=-1e9;
       for(var i=0;i<=60;i++){
         var uu=u0+(u1-u0)*i/60,ph=uu*Math.PI*2;
@@ -19860,13 +20002,19 @@ async function suite(){
         playerMesh.updateMatrixWorld(true);
         var ap=new THREE.Vector3(),aq=new THREE.Quaternion();
         u.ankleL.getWorldPosition(ap);u.ankleL.getWorldQuaternion(aq);
-        var toe=new THREE.Vector3(0,-0.10,0.17).applyQuaternion(aq);
+        var toe=new THREE.Vector3(0,-0.10,toeZ===undefined?0.17:toeZ)
+          .applyQuaternion(aq);
         var gz=ap.z+toe.z+spd*(ph/rate);
         if(gz<lo)lo=gz;if(gz>hi)hi=gz;
       }
       return hi-lo;
     }
     var slipJog=slipAt(4.3,0.03,0.27),slipSprint=slipAt(7.6,0.03,0.22);
+    /* 慢走/快走支撑脚中段滑移(FK实测旧版13/27cm,character-rig预算) */
+    var slipWalk=slipAt(1.4,0.12,0.45,0.03);
+    var slipFast=slipAt(2.0,0.12,0.45,0.03);
+    assert(slipWalk<0.10,'慢走支撑脚滑移过大:'+slipWalk);
+    assert(slipFast<0.20,'快走支撑脚滑移过大:'+slipFast);
     assert(slipJog<0.17,'小跑支撑脚滑移过大:'+slipJog);
     assert(slipSprint<0.22,'冲刺支撑脚滑移过大:'+slipSprint);
     /* 重心起伏全身根骨骼同步,不再躯干独飘 */
@@ -19881,9 +20029,13 @@ async function suite(){
     animatePerson(playerMesh,0,0,false,{speed:0});
     return '步频 '+Math.round(cadWalk)+'/'+Math.round(rJog/Math.PI*60)+
       '/'+Math.round(cadSprint)+'步每分 · 冲刺步长 '+
-      stepSprint.toFixed(2)+'m · 支撑脚滑移 小跑'+
-      Math.round(slipJog*100)+'cm/冲刺'+Math.round(slipSprint*100)+
-      'cm · 脚距'+Math.round(footGap*100)+'cm · 摆臂对侧同步';
+      stepSprint.toFixed(2)+'m · 支撑脚滑移 慢走'+
+      Math.round(slipWalk*100)+'cm/快走'+Math.round(slipFast*100)+
+      'cm/小跑'+Math.round(slipJog*100)+'cm/冲刺'+
+      Math.round(slipSprint*100)+
+      'cm · 脚距'+Math.round(footGap*100)+'cm · 手距中线'+
+      Math.round(clrJog.hand*100)+'cm/膝距'+Math.round(clrJog.knee*100)+
+      'cm不夹 · 摆臂对侧同步';
   });
   await t('步态实测','摇杆真跑:起步/慢走/小跑/冲刺/转弯/刹车逐帧采样',async function(){
     freshGame();await frames(3);
@@ -20059,6 +20211,72 @@ async function suite(){
       'cm不交叉 起步'+tAccel.toFixed(2)+'s前倾'+
       Math.round(pitchMax*57.3)+'° 刹车'+brakeDist.toFixed(1)+
       'm '+pedInfo;
+  });
+  await t('步态','实测修复:镜头贴墙/警车脱困/绕墙/近战时序/性能预算',async function(){
+    freshGame();await frames(3);
+    /* 镜头:扫描找一个背靠西墙的空位(葛洛夫街房子东侧),面朝东 */
+    var spot=null;
+    for(var sx2=1144;sx2<=1162&&!spot;sx2+=0.5)
+      for(var sz2=998;sz2<=1032;sz2+=1){
+        if(collideCheck(sx2,sz2,0.55))continue;
+        if(!collideCheck(sx2-2.2,sz2,0.45,2.2,true))continue;
+        if(collideCheck(sx2+3,sz2,0.55))continue;
+        spot={x:sx2,z:sz2};break;
+      }
+    assert(spot,'未找到背靠墙测试位');
+    teleport(spot.x,spot.z,0,0);G.camIdle=0;G.ads=false;G.adsK=0;
+    G.camPos.set(spot.x,2.2,spot.z);
+    for(var ci=0;ci<40;ci++)updateCamera(0.05);
+    var camD=Math.hypot(G.camPos.x-spot.x,G.camPos.z-spot.z);
+    assert(!collideCheck(G.camPos.x,G.camPos.z,0.3,G.camPos.y,true),
+      '镜头进了墙:'+G.camPos.x.toFixed(1)+','+G.camPos.z.toFixed(1)+
+      ' spot'+spot.x+','+spot.z);
+    assert(camD>1.2||G.camPos.y>3.4,
+      '贴墙镜头贴脸,距离仅'+camD.toFixed(2)+'高'+G.camPos.y.toFixed(2));
+    assert(G.camPos.y>2.5,'贴墙镜头未抬高:'+G.camPos.y.toFixed(2));
+    /* 绕墙转向:正对墙面应改切向 */
+    var sa=steerAround(spot.x,spot.z,Math.PI);
+    assert(Math.abs(angDiff(sa,Math.PI))>0.4,'绕墙转向未生效');
+    assert(!collideCheck(spot.x+Math.cos(sa)*1.7,
+      spot.z+Math.sin(sa)*1.7,0.5),'绕墙方向仍撞墙');
+    /* 警车顶墙脱困:玩家在房子西侧,警车从东侧直冲墙面 */
+    teleport(1105,1015,0,0);
+    G.wanted=1;G.evading=false;G.mode='foot';
+    var cop=makeCar(1154,1015,Math.PI,'police');
+    cop.ai={kind:'police'};
+    var minX=1e9,escaped=false,maxAfter=0;
+    for(var si=0;si<160;si++){
+      policeAI(cop,0.05);
+      if(cop.x<minX)minX=cop.x;
+      if(cop._escapeT>0)escaped=true;
+      if(escaped&&cop.x>maxAfter)maxAfter=cop.x;
+    }
+    scene.remove(cop.mesh);
+    assert(minX<1148,'警车未接近墙面,minX='+minX.toFixed(1));
+    assert(escaped,'警车顶墙未触发脱困倒车 cop@'+
+      cop.x.toFixed(1)+','+cop.z.toFixed(1)+' a'+cop.a.toFixed(2));
+    assert(maxAfter>minX+1.6,'警车脱困倒车距离不足:'+
+      minX.toFixed(1)+'→'+maxAfter.toFixed(1));
+    clearWanted();
+    /* 近战时序:按键瞬间不掉血,拳峰到时才结算 */
+    freshGame();await frames(3);
+    var pd=peds.filter(function(p){return !p.isCop;})[0];
+    pd.state='walk';pd.hp=3;pd.x=G.player.x+1.4;pd.z=G.player.z;
+    G.player.a=0;G.punch.cd=0;
+    punch();
+    assert(pd.hp===3,'挥拳按键瞬间就掉血,时序错误');
+    await frames(16);
+    assert(pd.hp<3||pd.state==='down','拳峰到达未结算命中');
+    clearWanted();
+    /* 性能预算:出生点绘制调用/几何数(optimize-threejs) */
+    freshGame();await frames(6);
+    var calls=renderer.info.render.calls;
+    var geos=renderer.info.memory.geometries;
+    /* 含阴影Pass+后处理多Pass的整帧口径,出生点实测约1200 */
+    assert(calls>0&&calls<1400,'绘制调用超预算:'+calls);
+    return '贴墙镜头距'+camD.toFixed(1)+'m高'+G.camPos.y.toFixed(1)+
+      ' · 警车顶墙'+minX.toFixed(0)+'→倒车脱困'+maxAfter.toFixed(0)+
+      ' · 绕墙转向 · 挥拳0.09s时序 · 绘制'+calls+' 几何'+geos;
   });
   await t('近景','五官贴合/表情不漂移',async function(){
     freshGame();await frames(3);
