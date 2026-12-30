@@ -1203,8 +1203,46 @@ function mergedMesh(parts,mat,cast,receive){
   var m=new THREE.Mesh(mergeParts(parts),mat||vcMat());
   m.castShadow=!!cast;m.receiveShadow=!!receive;return m;
 }
+/* 静态世界分块剔除注册表(代码优化:不降画质):
+   旧版 instanced 按 900m 分块、多个全州合并网格 frustumCulled=false,
+   出生点每帧提交 42-60 万三角面(楼顶道具 18.6 万+发光件 5.5 万+
+   地标 5 万整块全州提交,含阴影 Pass 更甚)。改 480m 分块(实测 320/480/640 三档,480 调用与三角面最均衡)让视锥
+   剔除真正生效,再在 updateCulling 里按"雾距+460m"距离剔除——
+   雾外 460m 已全雾化不可见,隐藏零画面变化;静态块关 matrixAutoUpdate
+   省每帧矩阵合成。仅限世界坐标 parts/specs;随玩家移动的远景山环
+   传 noCull 跳过距离剔除(仍吃视锥剔除)。 */
+var CULL_CHUNKS=[];
+function registerCullChunk(mesh){
+  mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+  var s=mesh.boundingSphere;
+  if(!s){
+    if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+    s=mesh.geometry.boundingSphere;
+  }
+  CULL_CHUNKS.push({mesh:mesh,x:s.center.x,z:s.center.z,r:s.radius});
+  return mesh;
+}
+/* 世界坐标 parts 按网格分块合并:每块独立视锥/距离剔除 */
+function mergedMeshChunked(parts,mat,cast,receive,cell){
+  cell=cell||480;
+  if(parts.length<=24)
+    return registerCullChunk(mergedMesh(parts,mat,cast,receive));
+  var cells={},order=[];
+  parts.forEach(function(p){
+    var k=Math.floor((p.x||0)/cell)+','+Math.floor((p.z||0)/cell);
+    if(!cells[k]){cells[k]=[];order.push(k);}
+    cells[k].push(p);
+  });
+  if(order.length<=1)
+    return registerCullChunk(mergedMesh(parts,mat,cast,receive));
+  var grp=new THREE.Group();
+  order.forEach(function(k){
+    grp.add(registerCullChunk(mergedMesh(cells[k],mat,cast,receive)));
+  });
+  return grp;
+}
 /* specs:{x,y,z,rx,ry,rz,sx,sy,sz,color} -> 一个 InstancedMesh */
-function instanced(geo,mat,specs,cast,receive){
+function instanced(geo,mat,specs,cast,receive,noCull){
   function makeChunk(list){
     var m=new THREE.InstancedMesh(geo,mat,Math.max(list.length,1));
     list.forEach(function(p,i){
@@ -1216,12 +1254,14 @@ function instanced(geo,mat,specs,cast,receive){
     m.instanceMatrix.needsUpdate=true;
     m.castShadow=!!cast;m.receiveShadow=!!receive;
     if(m.computeBoundingSphere)m.computeBoundingSphere();
+    if(noCull){m.matrixAutoUpdate=false;m.updateMatrix();}
+    else registerCullChunk(m);
     return m;
   }
   if(specs.length<=24)return makeChunk(specs);
   var cells={},order=[];
   specs.forEach(function(p){
-    var k=Math.floor((p.x||0)/900)+','+Math.floor((p.z||0)/900);
+    var k=Math.floor((p.x||0)/480)+','+Math.floor((p.z||0)/480);
     if(!cells[k]){cells[k]=[];order.push(k);}
     cells[k].push(p);
   });
@@ -1398,7 +1438,8 @@ var cloudMat=pbrMat({color:0xffd0dc,transparent:true,opacity:0.86,emissive:0x7a4
         sx:r,sy:r*0.30,sz:r});
     }
   }
-  scene.add(instanced(new THREE.SphereGeometry(1,10,7),cloudMat,specs,false,false));
+  /* 云半透明且雾化后仍有色块:noCull 只吃视锥剔除,不做距离隐藏 */
+  scene.add(instanced(new THREE.SphereGeometry(1,10,7),cloudMat,specs,false,false,true));
 })();
 
 /* ================= AAA 渲染管线 =================
@@ -2000,6 +2041,7 @@ var ocean=new THREE.Mesh(new THREE.PlaneGeometry(7600,7600),
   pbrMat({map:oceanTex,emissive:0x06283e,roughness:0.13,metalness:0,
     normalMap:pbrCloneTex(AAA_TEX.waterN,90,90)},0.6,1.3));
 ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-0.28,0);
+ocean.matrixAutoUpdate=false;ocean.updateMatrix();
 cityGroup.add(ocean);
 /* 陆地轮廓多边形挤出(侧面海堤)+ 区域地面色:骨头郡沙漠/乡村绿地/
    三城城区,polygonOffset 分层防共面闪烁(顶面 y 0.012~0.03<路面) */
@@ -2012,7 +2054,8 @@ function polyMesh(pts,depth,mat,y){
   var geo=new THREE.ExtrudeGeometry(shape,{depth:depth,bevelEnabled:false});
   geo.rotateX(-Math.PI/2);
   var m=new THREE.Mesh(geo,mat);
-  m.position.y=y;m.receiveShadow=true;cityGroup.add(m);
+  m.position.y=y;m.receiveShadow=true;
+  m.matrixAutoUpdate=false;m.updateMatrix();cityGroup.add(m);
   return m;
 }
 var landTex=concreteTex(1,1);landTex.repeat.set(1/26,1/26);
@@ -2063,6 +2106,7 @@ var foamLines=[];
          polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
       foam.position.set((a[0]+b[0])/2,0.07,(a[1]+b[1])/2);
       foam.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+      foam.matrixAutoUpdate=false;foam.updateMatrix();
       cityGroup.add(foam);foamLines.push(foam);
     }
   });
@@ -2155,7 +2199,8 @@ function addRoadStrip(cx,cz,w,l,vertical,opt){
   var rgeo=new THREE.PlaneGeometry(vertical?w:l,vertical?l:w);
   roadUV(rgeo,l,vertical);
   var road=new THREE.Mesh(rgeo,roadMatShared);
-  road.rotation.x=-Math.PI/2;road.position.set(cx,0.07+(opt.dy||0),cz);road.receiveShadow=true;cityGroup.add(road);
+  road.rotation.x=-Math.PI/2;road.position.set(cx,0.07+(opt.dy||0),cz);road.receiveShadow=true;
+  road.matrixAutoUpdate=false;road.updateMatrix();cityGroup.add(road);
 }
 function addRoadSeg(sg){
   var dx=sg.x1-sg.x0,dz=sg.z1-sg.z0,len=sg.len;
@@ -2172,7 +2217,8 @@ function addRoadSeg(sg){
   var horiz=sg.z0===sg.z1;
   road.position.set(cx,sg.bridge?0.085:(horiz?0.08:0.07),cz);
   /* 分层:纵路 0.07 / 横路 0.08 / 桥面 0.085,路口重叠不共面闪烁 */
-  road.rotation.y=-ang;road.receiveShadow=true;cityGroup.add(road);
+  road.rotation.y=-ang;road.receiveShadow=true;
+  road.matrixAutoUpdate=false;road.updateMatrix();cityGroup.add(road);
   if(typeof ROAD_MESHES!=='undefined')
     ROAD_MESHES.push({mesh:road,x:cx,z:cz,r:len/2});
 }
@@ -2340,9 +2386,8 @@ function finalizeSigns(){
   signMatShared=new THREE.MeshBasicMaterial(
     {map:tex,transparent:true,side:THREE.DoubleSide});
   signMatShared.color.setScalar(1.6);   /* 霓虹招牌进辉光阈值 */
-  var mesh=mergedMesh(parts,signMatShared,false,false);
-  mesh.frustumCulled=false;
-  cityGroup.add(mesh);
+  /* 招牌按 480m 分块:旧版全州一块 frustumCulled=false 每帧整块提交 */
+  cityGroup.add(mergedMeshChunked(parts,signMatShared,false,false));
 }
 var LANDMARKS=[
   /* 洛圣都:市中心高楼/Vinewood/葛洛夫街/圣玛丽亚/机场 */
@@ -2455,14 +2500,11 @@ function finalizeBuildings(){
   /* 建筑基底接触阴影:楼脚一圈 AO 压暗,楼体与地面不再漂浮 */
   if(ALL_BUILDINGS.length){
     var aoMat=blobMat.clone();aoMat.opacity=0.26;
-    var aoMesh=new THREE.InstancedMesh(blobGeo,aoMat,
-      ALL_BUILDINGS.length);
-    ALL_BUILDINGS.forEach(function(b,i){
-      composeSpec({x:b.cx,y:0.055,z:b.cz,sx:b.w+8,sy:1,sz:b.d+8});
-      aoMesh.setMatrixAt(i,_m4);
-    });
-    aoMesh.instanceMatrix.needsUpdate=true;
-    aoMesh.frustumCulled=false;aoMesh.renderOrder=1;
+    /* 分块实例化:旧版全州一个 InstancedMesh 关剔除,每帧提交全部楼脚 AO */
+    var aoMesh=instanced(blobGeo,aoMat,ALL_BUILDINGS.map(function(b){
+      return{x:b.cx,y:0.055,z:b.cz,sx:b.w+8,sy:1,sz:b.d+8};
+    }),false,false);
+    aoMesh.traverse(function(o){o.renderOrder=1;});
     cityGroup.add(aoMesh);
   }
   if(acSpecs.length)
@@ -2589,11 +2631,11 @@ lotSpots.forEach(function(p){
   }
 });
 /* 地面贴花(人行道/公园/停车场)专用材质:polygonOffset 防与陆地/绿地/沙滩闪烁 */
-cityGroup.add(mergedMesh(decalParts,pbrMat(
+cityGroup.add(mergedMeshChunked(decalParts,pbrMat(
   {vertexColors:true,emissive:0x0a1018,roughness:0.94,metalness:0,
    normalMap:AAA_TEX.concreteN,polygonOffset:true,
    polygonOffsetFactor:-1,polygonOffsetUnits:-1},0.18,0.45),false,true));
-if(lotLineParts.length)cityGroup.add(mergedMesh(lotLineParts,
+if(lotLineParts.length)cityGroup.add(mergedMeshChunked(lotLineParts,
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,
     depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,
     polygonOffsetUnits:-3}),false,false));
@@ -2610,9 +2652,10 @@ if(lotLineParts.length)cityGroup.add(mergedMesh(lotLineParts,
   }
   var mMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,
     transparent:true,opacity:0.55});
+  /* 山环随玩家平移且 fog:false 恒可见:noCull 跳过距离剔除,
+     分块后仍吃视锥剔除(旧版整环每帧提交) */
   var mMesh=instanced(new THREE.ConeGeometry(0.5,1,7),mMat,specs,
-    false,false);
-  mMesh.frustumCulled=false;
+    false,false,true);
   cityGroup.add(mMesh);
   window.__vcMountains=mMesh;
 })();
@@ -2798,14 +2841,10 @@ pineSpots.forEach(function(p){
     frondSpecs,false,false));
   if(trunkSpecs.length){
     var treeAo=blobMat.clone();treeAo.opacity=0.30;
-    var treeMesh=new THREE.InstancedMesh(blobGeo,treeAo,
-      trunkSpecs.length);
-    trunkSpecs.forEach(function(p,i){
-      composeSpec({x:p.x,y:0.06,z:p.z,sx:5.2,sy:1,sz:5.2});
-      treeMesh.setMatrixAt(i,_m4);
-    });
-    treeMesh.instanceMatrix.needsUpdate=true;
-    treeMesh.frustumCulled=false;treeMesh.renderOrder=1;
+    var treeMesh=instanced(blobGeo,treeAo,trunkSpecs.map(function(p){
+      return{x:p.x,y:0.06,z:p.z,sx:5.2,sy:1,sz:5.2};
+    }),false,false);
+    treeMesh.traverse(function(o){o.renderOrder=1;});
     cityGroup.add(treeMesh);
   }
   cityGroup.add(instanced(new THREE.SphereGeometry(0.18,5,4),
@@ -2838,26 +2877,35 @@ lampSpots.forEach(function(p){
   colliders.push({x0:p.x-0.16,x1:p.x+0.16,z0:p.z-0.16,z1:p.z+0.16,h:6.2});
 });
 var lampHeadMat=new THREE.MeshBasicMaterial({color:0xffe9b0});
+var lampGlowPoints=null;   /* 白天 opacity=0 时整组隐藏,不提交绘制 */
 var lampGlowMat=new THREE.PointsMaterial({size:7,map:glowTexture(
   'rgba(255,240,190,1)','rgba(255,180,90,.5)'),transparent:true,opacity:0,
   depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
 (function buildLamps(){
   var poleGeo=new THREE.CylinderGeometry(0.09,0.12,6.2,6);poleGeo.translate(0,3.1,0);
   var headGeo=new THREE.SphereGeometry(0.34,8,6);
-  var glowPos=new Float32Array(lampSpots.length*3);
-  lampSpots.forEach(function(p,i){
-    glowPos[i*3]=p.x;glowPos[i*3+1]=6.25;glowPos[i*3+2]=p.z;
-  });
   cityGroup.add(instanced(poleGeo,
     pbrMat({color:0x3c424c,roughness:0.42,metalness:0.72,
       roughnessMap:AAA_TEX.metalR},0,0.9),
     lampSpots.map(function(p){return{x:p.x,y:0,z:p.z};}),false,false));
   cityGroup.add(instanced(headGeo,lampHeadMat,
     lampSpots.map(function(p){return{x:p.x,y:6.25,z:p.z};}),false,false));
-  var glowGeo=new THREE.BufferGeometry();
-  glowGeo.setAttribute('position',new THREE.BufferAttribute(glowPos,3));
-  var glow=new THREE.Points(glowGeo,lampGlowMat);
-  glow.frustumCulled=false;cityGroup.add(glow);
+  /* 光晕点按 480m 分块:夜晚只提交视锥内/雾距内的块
+     (旧版全州一个 Points 关剔除);白天整组隐藏见 updateAtmosphere */
+  var glowGrp=new THREE.Group(),glowCells={};
+  lampSpots.forEach(function(p){
+    var k=Math.floor(p.x/480)+','+Math.floor(p.z/480);
+    (glowCells[k]||(glowCells[k]=[])).push(p);
+  });
+  Object.keys(glowCells).forEach(function(k){
+    var list=glowCells[k],pos=new Float32Array(list.length*3);
+    list.forEach(function(p,i){
+      pos[i*3]=p.x;pos[i*3+1]=6.25;pos[i*3+2]=p.z;});
+    var gGeo=new THREE.BufferGeometry();
+    gGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    glowGrp.add(registerCullChunk(new THREE.Points(gGeo,lampGlowMat)));
+  });
+  lampGlowPoints=glowGrp;cityGroup.add(glowGrp);
 })();
 /* 沙滩伞/救生小屋 */
 (function buildBeachProps(){
@@ -3177,7 +3225,8 @@ var lighthouseBeam=null;
   }
   cyl(1,1,0.12,1175,0.06,595,0x5da24e,24);
   parts[parts.length-1].sx=44;parts[parts.length-1].sz=26;
-  cityGroup.add(mergedMesh(parts,vcMat(),true,true));
+  /* 地标全州合并约 5 万面:分块后只提交视锥内/雾距内的块 */
+  cityGroup.add(mergedMeshChunked(parts,vcMat(),true,true));
 })();
 
 finalizeSigns();
@@ -5470,14 +5519,12 @@ var KIND_NAMES={home:'住宅',shop:'杂货店',cafe:'咖啡馆',office:'写字�
       def.roofSpawn=canonPt(def,hw-2.8,0);
     }
   });
-  var mesh=mergedMesh(P,vcMat(),true,true);
-  mesh.frustumCulled=false;
-  cityGroup.add(mesh);
+  /* 楼顶/门头道具全州合并约 18.6 万面+发光件 5.5 万面,旧版关剔除
+     每帧整块提交(含阴影 Pass);分块后只提交附近块,画面零变化 */
+  cityGroup.add(mergedMeshChunked(P,vcMat(),true,true));
   if(G2.length){
-    var gm=mergedMesh(G2,new THREE.MeshBasicMaterial({vertexColors:true}),
-      false,false);
-    gm.frustumCulled=false;
-    cityGroup.add(gm);
+    cityGroup.add(mergedMeshChunked(G2,
+      new THREE.MeshBasicMaterial({vertexColors:true}),false,false));
   }
   /* 室内补光(两盏点光源随当前室内走) */
   interiorLights=new THREE.Group();
@@ -5620,9 +5667,7 @@ var KIND_NAMES={home:'住宅',shop:'杂货店',cafe:'咖啡馆',office:'写字�
     cafeTable(t.xs[1]-11.5,t.zs[1]+20,Math.PI);
     streetMisc(t.xs[1]+11.5,t.zs[1]+26,0);
   });
-  var mesh=mergedMesh(P,vcMat(),true,true);
-  mesh.frustumCulled=false;
-  cityGroup.add(mesh);
+  cityGroup.add(mergedMeshChunked(P,vcMat(),true,true));
 })();
 
 /* ---------- 室内建造(懒加载,首次进入时生成) ---------- */
@@ -5669,7 +5714,7 @@ function ensureInteriorBuilt(def){
     var sitting=n.anim==='sit'||n.anim==='type';
     var baseY=(n.floorY||0)+(sitting?(n.sitY||0.5)-0.88:0.06);
     mesh.position.set(n.x,baseY,n.z);
-    mesh.rotation.y=Math.atan2(Math.cos(n.a),Math.sin(n.a));
+    mesh.rotation.y=(Math.PI/2-n.a);
     grp.add(mesh);
     if(sitting)setExpression(mesh,'smile',0.55);
     return{mesh:mesh,anim:n.anim,phase:n.phase,baseY:baseY,
@@ -5936,7 +5981,7 @@ function interiorTick(dt){
       u.armL.rotation.x=-2.7+Math.sin(t*7+n.phase)*0.55;
       u.armR.rotation.x=-2.7+Math.cos(t*7+n.phase)*0.55;
       u.foreL.rotation.x=-0.4;u.foreR.rotation.x=-0.4;
-      m.rotation.y=Math.atan2(Math.cos(n.baseA),Math.sin(n.baseA))+
+      m.rotation.y=(Math.PI/2-n.baseA)+
         Math.sin(t*0.9+n.phase)*0.85;
     }else if(n.anim==='sit'||n.anim==='type'){
       m.position.y=n.baseY;
@@ -5955,7 +6000,7 @@ function interiorTick(dt){
     }else{
       animatePerson(m,t*1.5+n.phase,0.05,false);
       m.position.y=n.baseY;
-      m.rotation.y=Math.atan2(Math.cos(n.baseA),Math.sin(n.baseA))+
+      m.rotation.y=(Math.PI/2-n.baseA)+
         Math.sin(t*0.5+n.phase)*0.14;
     }
   });
@@ -6578,6 +6623,29 @@ function scalpCards(count,hairC,opt){
   }
   return cards;
 }
+/* 人物视锥剔除包围球:旧版人物全部网格 frustumCulled=false,镜头
+   背后/画外行人也逐件提交。蒙皮几何是绑定姿势坐标,包围球放大到
+   覆盖举手/躺倒/翻滚等姿态极值(球心躯干中点,半径≥1.5m)后开启
+   剔除:球与视锥相交才绘制,画内永不误剔,画外整件省掉。
+   头骨挂件(发型/眉/嘴/眼睑/发束)局部坐标,半径放大 1.6 倍+0.12。 */
+function personCullSphere(geo){
+  if(!geo||geo._cullSphere)return geo;
+  geo._cullSphere=true;
+  geo.computeBoundingSphere();
+  var s=geo.boundingSphere;
+  var dx=s.center.x,dy=s.center.y-0.95,dz=s.center.z;
+  s.radius=Math.max(1.5,
+    Math.sqrt(dx*dx+dy*dy+dz*dz)+s.radius);
+  s.center.set(0,0.95,0);
+  return geo;
+}
+function headCullSphere(geo){
+  if(!geo||geo._cullSphere)return geo;
+  geo._cullSphere=true;
+  geo.computeBoundingSphere();
+  geo.boundingSphere.radius=geo.boundingSphere.radius*1.6+0.12;
+  return geo;
+}
 /* 蒙皮配饰合并:parts 带 bone 序号,坐标为绑定姿势世界坐标 */
 function mergedSkinnedMesh(parts,mat,bones,cast){
   var geos=[];
@@ -6598,8 +6666,8 @@ function mergedSkinnedMesh(parts,mat,bones,cast){
   });
   var merged=THREE.BufferGeometryUtils.mergeGeometries(geos,false);
   geos.forEach(function(g){g.dispose();});
-  var m=new THREE.SkinnedMesh(merged,mat);
-  m.castShadow=!!cast;m.frustumCulled=false;
+  var m=new THREE.SkinnedMesh(personCullSphere(merged),mat);
+  m.castShadow=!!cast;
   m.bind(new THREE.Skeleton(bones));
   return m;
 }
@@ -6636,7 +6704,8 @@ function makePerson(opt){
   var body=new THREE.SkinnedMesh(
     gnmGeometry(identity,initLod,zs,!!opt.flower),personMat(!!opt.flower));
   geoCache[initLod]=body.geometry;
-  body.castShadow=true;body.frustumCulled=false;
+  personCullSphere(body.geometry);
+  body.castShadow=true;
   g.add(body);
   /* ---- 骨骼:枢轴与 GNM 关节位置对齐,动画代码沿用旧接口 ---- */
   function bone(x,y,z,parent){
@@ -6775,7 +6844,7 @@ function makePerson(opt){
   var hairBaseMesh=null,hairDetailMesh=null;
   if(hp.length){
     hairBaseMesh=mergedMesh(hp,hairMat(),true,false);
-    hairBaseMesh.frustumCulled=false;head.add(hairBaseMesh);
+    headCullSphere(hairBaseMesh.geometry);head.add(hairBaseMesh);
   }
   /* 发束几何懒构建:走近/主角才生成,远处行人不付生成成本 */
   /* 眉毛/睫毛/嘴线/眼睑:贴在 GNM 脸上,拼表情与眨眼 */
@@ -6789,20 +6858,20 @@ function makePerson(opt){
   var browR=new THREE.Mesh(browGeo(1),hairMat());
   browL.position.set(-0.035,0.244,0.150);
   browR.position.set(0.035,0.244,0.150);
-  browL.frustumCulled=browR.frustumCulled=false;
+  headCullSphere(browL.geometry);headCullSphere(browR.geometry);
   head.add(browL);head.add(browR);
   var mouth=new THREE.Mesh(mergeParts([
     P(tubeGeo([[-0.023,0.002,-0.005],[-0.010,-0.001,0.004],
       [0.010,-0.001,0.004],[0.023,0.002,-0.005]],0.0022,12),
       0,0,0,mixNum(skin,0x6e2a24,0.65))]),accMat());
   mouth.position.set(0,0.144,0.148);
-  mouth.frustumCulled=false;head.add(mouth);
+  headCullSphere(mouth.geometry);head.add(mouth);
   function lidMesh(side){
     /* 几何居中+网格定位:眨眼 scale.y 才不会绕头骨原点把眼睑拖到胸口 */
     var m=new THREE.Mesh(mergeParts([
       sph(0.0215,0,0,0,skin,1.05,0.62,0.42)]),accMat());
     m.position.set(side*0.032,0.220,0.133);
-    m.frustumCulled=false;head.add(m);return m;
+    headCullSphere(m.geometry);head.add(m);return m;
   }
   var lidL=lidMesh(-1),lidR=lidMesh(1);
   lidL.scale.y=lidR.scale.y=0.15;
@@ -7041,7 +7110,7 @@ function buildPersonDetail(mesh){
   var meshes=[];
   if(u._hairCards&&u._hairCards.length){
     var hm=new THREE.Mesh(hairCardsGeo(u._hairCards),hairMat());
-    hm.frustumCulled=false;u.head.add(hm);meshes.push(hm);
+    headCullSphere(hm.geometry);u.head.add(hm);meshes.push(hm);
   }
   var parts=u._genDetail?u._genDetail():[];
   if(parts.length){
@@ -7052,7 +7121,7 @@ function buildPersonDetail(mesh){
     {geo:new THREE.SphereGeometry(0.0018,10,8),x:-0.024,y:0.218,z:0.145,color:0xffffff},
     {geo:new THREE.SphereGeometry(0.0018,10,8),x:0.024,y:0.218,z:0.145,color:0xffffff}]),
     catchMat());
-  cm.frustumCulled=false;u.head.add(cm);meshes.push(cm);
+  headCullSphere(cm.geometry);u.head.add(cm);meshes.push(cm);
   u._detailMeshes=meshes;
   meshes.forEach(function(m){m.visible=u._detailOn;});
 }
@@ -7061,7 +7130,8 @@ function setPersonLOD(mesh,lod,detail){
   if(detail&&!u._detailBuilt)buildPersonDetail(mesh);
   if(u.gnm.lod!==lod){
     if(!u._geoCache[lod])
-      u._geoCache[lod]=gnmGeometry(u.identity,lod,u._zs,u._flower);
+      u._geoCache[lod]=personCullSphere(
+        gnmGeometry(u.identity,lod,u._zs,u._flower));
     u.bodyMesh.geometry=u._geoCache[lod];
     u.gnm.lod=lod;u.gnm.tris=GNM_DATA.lods[lod].nf;
   }
@@ -7075,6 +7145,15 @@ function updatePersonLOD(mesh,dist){
   /* 金链/金属件远距不可见:>40m 隐藏省绘制调用(optimize-threejs) */
   var _gm=mesh.userData._goldMesh;
   if(_gm)_gm.visible=dist<40||!!mesh.userData.isPlayer;
+  /* 眉/嘴/眼睑毫米级微网格:22m 外亚像素不可见,隐藏省 5 次绘制/人
+     (与金链 40m 门同理的 LOD 调度,近景/主角恒显) */
+  var _face=dist<22||!!mesh.userData.isPlayer;
+  var _fu=mesh.userData;
+  if(_fu.browL)_fu.browL.visible=_face;
+  if(_fu.browR)_fu.browR.visible=_face;
+  if(_fu.mouth)_fu.mouth.visible=_face;
+  if(_fu.lidL)_fu.lidL.visible=_face;
+  if(_fu.lidR)_fu.lidR.visible=_face;
   var want=personLODFor(mesh,dist);
   /* 滞回:细节层开启后多保留一段距离,避免阈值附近发束反复跳变 */
   var u=mesh.userData;
@@ -7179,6 +7258,9 @@ var GAIT_KEYS={
 };
 /* 周期关键帧 Catmull-Rom 插值(非均匀间距,有限差分切线) */
 function gaitCurve(keys,u){
+  /* 零分配版:旧版周期边界处每次调用造 3 个临时数组,每人每帧
+     gaitBlend 调 21 次(7 曲线×3 步态),66 行人即每帧上千个数组喂 GC。
+     标量展开,数学与旧版逐位一致。 */
   var n=keys.length;
   u=((u%1)+1)%1;
   var i=n-1;
@@ -7186,16 +7268,21 @@ function gaitCurve(keys,u){
     var u1=j+1<n?keys[j+1][0]:1;
     if(u>=keys[j][0]&&u<u1){i=j;break;}
   }
-  var p1=keys[i],p2=i+1<n?keys[i+1]:[1,keys[0][1]];
-  var p0=i>0?keys[i-1]:[keys[n-1][0]-1,keys[n-1][1]];
-  var p3=i+2<n?keys[i+2]:(i+1<n?[1+keys[0][0],keys[0][1]]:
-    [1+keys[1][0],keys[1][1]]);
-  var du=p2[0]-p1[0]||1,t=(u-p1[0])/du;
-  var m1=(p2[1]-p0[1])/(p2[0]-p0[0])*du;
-  var m2=(p3[1]-p1[1])/(p3[0]-p1[0])*du;
+  var x1=keys[i][0],y1=keys[i][1];
+  var x2,y2,x0,y0,x3,y3;
+  if(i+1<n){x2=keys[i+1][0];y2=keys[i+1][1];}
+  else{x2=1;y2=keys[0][1];}
+  if(i>0){x0=keys[i-1][0];y0=keys[i-1][1];}
+  else{x0=keys[n-1][0]-1;y0=keys[n-1][1];}
+  if(i+2<n){x3=keys[i+2][0];y3=keys[i+2][1];}
+  else if(i+1<n){x3=1+keys[0][0];y3=keys[0][1];}
+  else{x3=1+keys[1][0];y3=keys[1][1];}
+  var du=x2-x1||1,t=(u-x1)/du;
+  var m1=(y2-y0)/(x2-x0)*du;
+  var m2=(y3-y1)/(x3-x1)*du;
   var t2=t*t,t3=t2*t;
-  return (2*t3-3*t2+1)*p1[1]+(t3-2*t2+t)*m1+
-         (-2*t3+3*t2)*p2[1]+(t3-t2)*m2;
+  return (2*t3-3*t2+1)*y1+(t3-2*t2+t)*m1+
+         (-2*t3+3*t2)*y2+(t3-t2)*m2;
 }
 function gaitBlend(curve,u,runK,sprK){
   var w=gaitCurve(GAIT_KEYS.walk[curve],u);
@@ -7794,7 +7881,7 @@ function makeCar(x,z,a,type,color){
 function syncCarMesh(c){
   c.mesh.position.set(c.x,(c.y||0)+(c.type==='boat'?-0.30:0.08),c.z);
   c.mesh.rotation.order='YXZ';
-  c.mesh.rotation.y=Math.atan2(Math.cos(c.a),Math.sin(c.a));
+  c.mesh.rotation.y=(Math.PI/2-c.a);
   c.mesh.rotation.x=-(c.pitch||0);
   c.mesh.rotation.z=c.roll||0;
   if(c.rotor)c.rotor.rotation.y+=0.9;
@@ -8346,7 +8433,7 @@ function makeRingMarker(x,z,color,r){
     var wedge=new THREE.Mesh(new THREE.BoxGeometry(7.2,0.55,10.5),rampMat);
     wedge.position.set(r.x,1.03,r.z);   /* 低端顶面贴地,不埋进路面 */
     wedge.rotation.order='YXZ';
-    wedge.rotation.y=Math.atan2(Math.cos(r.a),Math.sin(r.a));
+    wedge.rotation.y=(Math.PI/2-r.a);
     wedge.rotation.x=-0.235;
     wedge.castShadow=true;wedge.receiveShadow=true;
     scene.add(wedge);
@@ -10423,8 +10510,10 @@ function updateExtras(dt){
     }
   }
   /* 燃烧/爆炸/冒烟(全场车辆,近处才冒烟保帧率) */
-  cars.forEach(function(c){
-    var nearC=dist(c.x,c.z,G.player.x,G.player.z)<90;
+  for(var cci=0;cci<cars.length;cci++){
+    var c=cars[cci];
+    var _cdx=c.x-G.player.x,_cdz=c.z-G.player.z;
+    var nearC=_cdx*_cdx+_cdz*_cdz<8100;
     if(c.burnT>0){
       c.burnT-=dt;
       if(Math.random()<dt*30)
@@ -10468,7 +10557,7 @@ function updateExtras(dt){
         if(!c.airborne)c.roll=dmgK>0.65?0.035:0;
       }
     }
-  });
+  }
   /* 掉落的车门物理 */
   for(var di=doorProps.length-1;di>=0;di--){
     var dp=doorProps[di];
@@ -10487,14 +10576,17 @@ function updateExtras(dt){
   }
   /* 地点光圈脉动+产业状态变色+存档光盘旋转 */
   var pulse=1+Math.sin(G.time*4.2)*0.07;
-  Object.keys(placeMarkers).forEach(function(k){
-    var m=placeMarkers[k];
-    if(dist(m.grp.position.x,m.grp.position.z,G.player.x,G.player.z)>130){
-      m.grp.visible=false;return;
+  if(!updateExtras._markerKeys)
+    updateExtras._markerKeys=Object.keys(placeMarkers);
+  for(var mki=0;mki<updateExtras._markerKeys.length;mki++){
+    var m=placeMarkers[updateExtras._markerKeys[mki]];
+    var _mdx=m.grp.position.x-G.player.x,_mdz=m.grp.position.z-G.player.z;
+    if(_mdx*_mdx+_mdz*_mdz>16900){
+      m.grp.visible=false;continue;
     }
     m.grp.visible=true;
     m.ring.scale.set(pulse,pulse,1);
-  });
+  }
   PROPERTIES.forEach(function(p){
     var m=placeMarkers[p.id],st=G.props[p.id];
     var col=!st.owned?0xff2e88:st.income>=50?0xffd83d:0x7dff8a;
@@ -12331,7 +12423,7 @@ function startCarjack(c){
   var seatX=c.x+lx*0.42+fx*0.05,seatZ=c.z+lz*0.42+fz*0.05;
   dMesh.position.set(seatX,-0.10,seatZ);
   dMesh.rotation.order='YXZ';
-  dMesh.rotation.y=Math.atan2(Math.cos(c.a),Math.sin(c.a));
+  dMesh.rotation.y=(Math.PI/2-c.a);
   poseSit(dMesh,'type',G.time,0.4);
   setExpression(dMesh,'surprised',1);
   var driver={x:seatX,z:seatZ,vert:true,dir:1,speed:1.6,a:c.a,phase:0,
@@ -12390,7 +12482,7 @@ function updateCarjack(dt){
     var outZ=J.seatZ+J.lz*2.05+J.fz*0.25;
     d.x=lerp(J.seatX,outX,k3);d.z=lerp(J.seatZ,outZ,k3);
     d.mesh.position.set(d.x,-0.10+Math.sin(k3*Math.PI)*0.55-0.22*k3,d.z);
-    d.mesh.rotation.y=Math.atan2(Math.cos(c.a),Math.sin(c.a))+k3*0.8;
+    d.mesh.rotation.y=(Math.PI/2-c.a)+k3*0.8;
     d.mesh.rotation.x=-1.05*k3;
     var du=d.mesh.userData;
     du.legL.rotation.x=-1.46+Math.sin(G.time*16)*0.55*k3;
@@ -12760,7 +12852,9 @@ function trafficAI(c,dt){
     ai.turnCd=rand(1.8,4.2);
     var crossRoad=null;
     if(ai.vert){
-      ROADS_Z.concat(BRIDGES).forEach(function(rz){
+      /* 缓存拼接结果:旧版每辆车每次转向判定都 concat 新数组 */
+      if(!trafficAI._roadsZ)trafficAI._roadsZ=ROADS_Z.concat(BRIDGES);
+      trafficAI._roadsZ.forEach(function(rz){
         if(Math.abs(rz-c.z)<2.4)crossRoad=rz;});
     }else{
       ALL_ROADS_X.forEach(function(rx){
@@ -12921,6 +13015,8 @@ function steerAround(x,z,ang){
   return ang+Math.PI;
 }
 var footCopNear=false;
+var _pedAnimOpts={speed:0};
+var _playerAnimOpts={speed:0,accel:0,turn:0};
 function updatePeds(dt){
   footCopNear=false;footCopTouch=0;
   var playerSpeed=G.mode==='car'
@@ -13120,7 +13216,7 @@ function updatePeds(dt){
       p.mesh.position.set(p.x,
         p.state==='down'?0.32:
         sitting?p.seat.seatY-0.88:0.08,p.z);
-      p.mesh.rotation.y=Math.atan2(Math.cos(p.a),Math.sin(p.a));
+      p.mesh.rotation.y=(Math.PI/2-p.a);
       if(sitting){
         poseSit(p.mesh,p.sitMode||'lap',G.time,p.phase);
       }else if(p.state==='getup'){
@@ -13134,8 +13230,10 @@ function updatePeds(dt){
       }else{
         var _pSpd=p.state==='flee'?6.2:p.state==='chase'?5.2:
           p.state==='leave'?2.3:p.state==='walk'?p.speed:0;
+        /* 复用参数对象:旧版每可见行人每帧造一个 {speed} 喂 GC */
+        _pedAnimOpts.speed=_pSpd;
         animatePerson(p.mesh,p.phase,
-          _pSpd>0?1:0.05,p.state==='down',{speed:_pSpd});
+          _pSpd>0?1:0.05,p.state==='down',_pedAnimOpts);
       }
       /* 表情随状态 */
       var expr=(p.state==='flee'||p.state==='hit'||p.state==='getup')
@@ -13643,7 +13741,7 @@ function updatePlayer(dt){
     playerMesh.position.set(G.car.x-_bfx*0.16,(G.car.y||0)+0.04,
       G.car.z-_bfz*0.16);
     playerMesh.rotation.order='YXZ';
-    playerMesh.rotation.y=Math.atan2(Math.cos(G.car.a),Math.sin(G.car.a));
+    playerMesh.rotation.y=(Math.PI/2-G.car.a);
     playerMesh.rotation.x=-(G.car.pitch||0)*0.85;
     var _bsp=Math.hypot(G.car.vx,G.car.vz);
     poseBike(playerMesh,G.car.roll||0,G._throttle||0,
@@ -13655,18 +13753,20 @@ function updatePlayer(dt){
     playerMesh.position.set(G.sitting.x,
       G.sitting.floorY+G.sitting.seatY-0.88,G.sitting.z);
     playerMesh.rotation.order='YXZ';
-    playerMesh.rotation.y=Math.atan2(Math.cos(G.sitting.a),
-      Math.sin(G.sitting.a));
+    playerMesh.rotation.y=Math.PI/2-G.sitting.a;
     playerMesh.rotation.z=0;
     poseSit(playerMesh,G.sitting.mode||'armrest',G.time,1.7);
     blinkTick(playerMesh,dt);
   }else{
     playerMesh.position.set(p.x,p.y+(isWaterPos(p.x,p.z)&&G.mode==='foot'&&!G.inside&&!G.roof?-0.55:0.08),p.z); /* 脚底贴路面,不埋鞋 */
     playerMesh.rotation.order='YXZ';
-    playerMesh.rotation.y=Math.atan2(Math.cos(p.a),Math.sin(p.a));
+    playerMesh.rotation.y=(Math.PI/2-p.a);
     playerMesh.rotation.z=0;
+    _playerAnimOpts.speed=p.speedNow;
+    _playerAnimOpts.accel=p._accel||0;
+    _playerAnimOpts.turn=p._turn||0;
     animatePerson(playerMesh,p.phase,G.mode==='foot'?p.animAmt:0,false,
-      {speed:p.speedNow,accel:p._accel||0,turn:p._turn||0});
+      _playerAnimOpts);
     /* 持枪瞄准姿态(开镜常驻举枪,开火瞬间也举枪) */
     if(G.mode==='foot'&&G.weapons&&!curWeapon().melee&&
        (G.weapons.aimT>0||G.ads||G.camFirst)){
@@ -13791,13 +13891,13 @@ function burst(x,z,color,n){
   }
 }
 function updateParticles(dt){
+  var drag=Math.pow(0.12,dt);   /* 同帧同 dt,只算一次 */
   for(var i=particles.length-1;i>=0;i--){
     var p=particles[i];
     p.t+=dt;
     p.sprite.position.x+=p.vx*dt;
     p.sprite.position.y+=p.vy*dt;
     p.sprite.position.z+=p.vz*dt;
-    var drag=Math.pow(0.12,dt);
     p.vx*=drag;p.vz*=drag;
     if(!p.smoke)p.vy-=7*dt;else p.vy*=drag;
     var k=1-p.t/p.life;
@@ -14013,6 +14113,7 @@ function buildMinimapBase(){
   });
   mmBase=c;
 }
+var _blipPt={x:0,y:0};   /* blip 返回值复用,调用方均立即使用 */
 function drawMinimap(){
   if(!G)return;
   var S=224,cx=S/2,cy=S/2,scale=0.92;
@@ -14047,7 +14148,7 @@ function drawMinimap(){
     }
     mmx.fillStyle=color;
     mmx.beginPath();mmx.arc(x,y,r,0,7);mmx.fill();
-    return{x:x,y:y};
+    _blipPt.x=x;_blipPt.y=y;return _blipPt;
   }
   /* 喷漆店:白线扳手+深色底盘,浅色地面上也可辨 */
   mmx.textAlign='center';mmx.textBaseline='middle';
@@ -14199,11 +14300,13 @@ function updateAtmosphere(){
   if(skyUni.sunCol)skyUni.sunCol.value.copy(sun.color);
   sunSprite.position.set(px+Math.cos(sunAng)*-760,Math.max(sunElev,-0.04)*430+26,pz-380);
   sunSprite.material.opacity=clamp(sunElev*2.2+0.25,0,1);
+  sunSprite.visible=sunSprite.material.opacity>0.01;
   sky.position.set(px,0,pz);
   if(window.__vcMountains)window.__vcMountains.position.set(px,0,pz);
   flareSprite.position.set(px+Math.cos(sunAng)*-380,
     Math.max(sunElev,-0.04)*220+20,pz-190);
   flareSprite.material.opacity=clamp(sunElev*1.4,0,0.55);
+  flareSprite.visible=flareSprite.material.opacity>0.01;
   var dk=darkness();
   lastDark=dk;
   var lampHex=dk>0.25?0xfff0b8:0xd8d2c0;
@@ -14212,7 +14315,10 @@ function updateAtmosphere(){
       .multiplyScalar(dk>0.25?2.5:1.05);}
   beamMatShared.opacity=dk*0.13;
   lampGlowMat.opacity=dk*0.8;                    /* 路灯光晕 */
+  /* 白天光晕/光束 opacity=0:整组隐藏不提交(全州路灯 Points+灯塔锥) */
+  if(lampGlowPoints)lampGlowPoints.visible=dk>0.02;
   if(lighthouseBeam){                            /* 灯塔旋转光束 */
+    lighthouseBeam.visible=dk>0.02;
     lighthouseBeam.rotation.y=G.time*0.45;
     lighthouseBeam.userData.mat.opacity=dk*0.34;
   }
@@ -14689,6 +14795,16 @@ function updateCulling(){
       var rr=rm.r+(Q.fog||540)+140;
       rm.mesh.visible=dx*dx+dz*dz<rr*rr;
     }
+  /* 静态分块(建筑/树木/楼顶道具/地标/招牌/AO 等)距离剔除:
+     块最近点在雾距+460m 之外已全雾化,隐藏零画面变化;
+     视锥剔除由渲染器逐块做,这里只管距离。4Hz 与本函数同频。 */
+  var cullLim=(Q.fog||540)+460;
+  for(i=0;i<CULL_CHUNKS.length;i++){
+    var cc=CULL_CHUNKS[i];
+    dx=cc.x-px;dz=cc.z-pz;
+    var lim=cullLim+cc.r;
+    cc.mesh.visible=dx*dx+dz*dz<lim*lim;
+  }
 }
 function frame(ts){
   requestAnimationFrame(frame);
@@ -14731,18 +14847,20 @@ function frame(ts){
       }
       updatePlayer(dt);
       if(G.carjack)updateCarjack(dt);
-      cars.forEach(function(c,ci){
-        if(c===G.car||c.dead||c.removeMe)return;
+      var _carDecay=Math.pow(0.10,dt);
+      for(var ci=0;ci<cars.length;ci++){
+        var c=cars[ci];
+        if(c===G.car||c.dead||c.removeMe)continue;
         if(c.ai&&c.ai.kind==='traffic'){
           var tdx=c.x-G.player.x,tdz=c.z-G.player.z;
           var farCar=tdx*tdx+tdz*tdz>36100;
-          if(farCar&&(PERF.frameNo+ci)%3!==0)return;
+          if(farCar&&(PERF.frameNo+ci)%3!==0)continue;
           trafficAI(c,farCar?dt*3:dt);
         }
         else if(c.ai&&c.ai.kind==='flee')fleeAI(c,dt);
         else if(c.ai&&(c.ai.kind==='police'||c.ai.kind==='leave'))policeAI(c,dt);
         else{
-          c.vx*=Math.pow(0.10,dt);c.vz*=Math.pow(0.10,dt);
+          c.vx*=_carDecay;c.vz*=_carDecay;
           if(Math.abs(c.vx)+Math.abs(c.vz)>0.02){
             c.x+=c.vx*dt;c.z+=c.vz*dt;
             collideBuildings(c,1.5);
@@ -14750,7 +14868,7 @@ function frame(ts){
           }
           c.brakeLight=false;
         }
-      });
+      }
       /* 只在真有车辆待移除时才过滤(旧版每帧造新数组) */
       for(var rmi=cars.length-1;rmi>=0;rmi--)
         if(cars[rmi].removeMe){removeCar(cars[rmi]);cars.splice(rmi,1);}
@@ -14778,15 +14896,17 @@ function frame(ts){
       G.player.a=Math.PI+Math.sin(t*1.4)*0.3;
       playerMesh.position.set(G.player.x,0,G.player.z);
       playerMesh.rotation.order='YXZ';playerMesh.rotation.x=0;
-      playerMesh.rotation.y=Math.atan2(Math.cos(G.player.a),Math.sin(G.player.a));
+      playerMesh.rotation.y=(Math.PI/2-G.player.a);
       animatePerson(playerMesh,G.time*2,0.06,false);
-      cars.forEach(function(c,ci){
-        if(c.ai&&c.ai.kind==='traffic'){
-          var tdx=c.x-G.player.x,tdz=c.z-G.player.z;
-          var farCar=tdx*tdx+tdz*tdz>36100;
-          if(farCar&&(PERF.frameNo+ci)%3!==0)return;
-          trafficAI(c,farCar?dt*3:dt);
-        }});
+      for(var ci2=0;ci2<cars.length;ci2++){
+        var c2=cars[ci2];
+        if(c2.ai&&c2.ai.kind==='traffic'){
+          var tdx2=c2.x-G.player.x,tdz2=c2.z-G.player.z;
+          var farCar2=tdx2*tdx2+tdz2*tdz2>36100;
+          if(farCar2&&(PERF.frameNo+ci2)%3!==0)continue;
+          trafficAI(c2,farCar2?dt*3:dt);
+        }
+      }
       updatePeds(dt);
     }
     /* 任务光柱 */
@@ -19689,8 +19809,10 @@ async function suite(){
       return d.hasInterior&&d.roofY>6;})[0];
     assert(def,'无可上楼顶建筑');
     window.__vcInteriors.roof(def.id);
+    /* 软件渲染单帧可阻塞数秒(着色器编译),3s 墙钟不够转场定时器
+       排队执行;断言不变,只放宽轮询上限,真机仍即时返回 */
     await waitFor(function(){
-      return window.__vcInteriors.state().roof===def.id;});
+      return window.__vcInteriors.state().roof===def.id;},15000);
     var stt=window.__vcInteriors.state();
     assert(stt.roof===def.id&&stt.y>5,'未上楼顶:'+JSON.stringify(stt));
     giveWeapon('sniper',25,true);equipWeapon('sniper');
@@ -19706,12 +19828,12 @@ async function suite(){
     /* 室内遮挡:进建筑后室外射手被挡 */
     window.__vcInteriors.enter(def.id);
     await waitFor(function(){
-      return window.__vcInteriors.state().inside===def.id;});
+      return window.__vcInteriors.state().inside===def.id;},15000);
     var covered=coveredFrom(G.player.x+80,30,G.player.z+80);
     assert(covered,'室内应被墙体遮挡');
     window.__vcInteriors.exit();
     await waitFor(function(){
-      return !window.__vcInteriors.state().inside;});
+      return !window.__vcInteriors.state().inside;},15000);
     return def.name+' 楼顶 y='+stt.y.toFixed(1)+
       (peeked?' · 探身量升起':' · 未贴墙(探身需贴女儿墙)')+
       ' · 室内遮挡成立';
@@ -19863,12 +19985,12 @@ async function suite(){
       if(!def)continue;
       window.__vcInteriors.enter(def.id);
       await waitFor(function(){
-        return window.__vcInteriors.state().inside===def.id;});
+        return window.__vcInteriors.state().inside===def.id;},15000);
       var s=window.__vcInteriors.state();
       assert(s.inside===def.id,def.name+' 进入失败');
       window.__vcInteriors.exit();
       await waitFor(function(){
-        return !window.__vcInteriors.state().inside;});
+        return !window.__vcInteriors.state().inside;},15000);
       assert(!window.__vcInteriors.state().inside,def.name+' 离开失败');
       done.push(def.name);
     }
@@ -20634,9 +20756,11 @@ async function suite(){
     cars.push(c);
     tryEnterCar();
     assert(G.carjack,'抢车动画未启动');
-    /* 动画按游戏 dt 推进,慢帧环境墙钟 1.75s 不够,轮询到真上车 */
+    /* 动画按游戏 dt 推进(dt 钳 33ms),软件渲染 600ms/帧时游戏
+       时间比墙钟慢约 18 倍,1.75s 动画需约 32s 墙钟;断言不变,
+       只放宽轮询上限,真机仍即时返回 */
     await waitFor(function(){
-      return G.mode==='car'&&G.car===c;},24000);
+      return G.mode==='car'&&G.car===c;},60000);
     assert(G.mode==='car'&&G.car===c,'抢车后未上车');
     var driver=peds.filter(function(x){
       return x.state==='getup'||x.state==='flee'||x.state==='chase';});
@@ -20652,11 +20776,11 @@ async function suite(){
     assert(def,'无多层可进入建筑');
     window.__vcInteriors.enter(def.id);
     await waitFor(function(){
-      return window.__vcInteriors.state().inside===def.id;});
+      return window.__vcInteriors.state().inside===def.id;},15000);
     assert(window.__vcInteriors.state().inside===def.id,'进入失败');
     window.__vcInteriors.goFloor(def.id,1);
     await waitFor(function(){
-      return window.__vcInteriors.state().floor===1;});
+      return window.__vcInteriors.state().floor===1;},15000);
     var st=window.__vcInteriors.state();
     assert(st.floor===1&&Math.abs(st.y-FLOOR_H)<0.1,
       '未上二楼:'+JSON.stringify(st));
@@ -20664,11 +20788,11 @@ async function suite(){
     assert(seats.some(function(x){return x.floorY>0;}),'二楼无可坐座位');
     window.__vcInteriors.goFloor(def.id,0);
     await waitFor(function(){
-      return window.__vcInteriors.state().floor===0;});
+      return window.__vcInteriors.state().floor===0;},15000);
     assert(window.__vcInteriors.state().floor===0,'未下回一楼');
     window.__vcInteriors.exit();
     await waitFor(function(){
-      return !window.__vcInteriors.state().inside;});
+      return !window.__vcInteriors.state().inside;},15000);
     return def.name+' 共 '+def.floors+' 层 · 二楼座位 '+
       seats.filter(function(x){return x.floorY>0;}).length+' 个';
   });
