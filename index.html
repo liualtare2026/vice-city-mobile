@@ -6986,8 +6986,8 @@ function makePerson(opt){
     armL:armL,armR:armR,foreL:foreL,foreR:foreR,
     _boneBase:bones.map(function(b){return b.position.clone();}),
     gaitVar:isPlayer?{stride:1,arm:1,bob:1,lean:1}:
-      {stride:0.90+_gr()*0.20,arm:0.72+_gr()*0.55,
-       bob:0.8+_gr()*0.45,lean:0.85+_gr()*0.35},
+      {stride:0.94+_gr()*0.12,arm:0.78+_gr()*0.37,
+       bob:0.85+_gr()*0.35,lean:0.88+_gr()*0.27},
     torso:torso,head:head,headMesh:body,bodyMesh:body,style:style,
     variant:variant,identity:identity,isPlayer:isPlayer,
     gnm:{kind:isPlayer?'cj':'npc',tris:GNM_DATA.lods[initLod].nf,
@@ -7104,21 +7104,94 @@ window.__vcModel={
   setLOD:function(mesh,lod,detail){setPersonLOD(mesh||playerMesh,lod,!!detail);},
   refresh:refreshPersonLODs
 };
-/* 步频与移速匹配:步长随速度增长,相位速率=π·速度/步长,
-   支撑脚相对地面速度≈移速,不滑步(慢走/小跑/冲刺三档连续过渡) */
+/* 步频-步幅匹配(真实人体数据):步长随速度增长,相位速率=π·速度/步长。
+   慢走1.4m/s→步长0.66m/127步每分,小跑4.3→1.32m/195,冲刺7.6→1.90m/240。
+   旧版冲刺步长1.5m/304步每分是卡通式碎步,是跑姿假的主因之一。 */
+var GAIT_STEP=[[0,0.42],[0.8,0.48],[1.4,0.66],[2.0,0.88],[2.9,1.10],
+  [4.3,1.32],[5.2,1.50],[6.2,1.70],[7.6,1.90],[9,2.05]];
+function gaitStepLen(speed){
+  var v=Math.abs(speed),t=GAIT_STEP;
+  if(v<=t[0][0])return t[0][1];
+  for(var i=1;i<t.length;i++)if(v<=t[i][0]){
+    var k=(v-t[i-1][0])/(t[i][0]-t[i-1][0]);
+    return t[i-1][1]+(t[i][1]-t[i-1][1])*k;}
+  return t[t.length-1][1];
+}
 function gaitPhaseRate(speed){
-  var step=clamp(0.52+Math.abs(speed)*0.155,0.55,1.50);
-  return Math.PI*Math.abs(speed)/step;
+  var v=Math.abs(speed);
+  return v<0.01?0:Math.PI*v/gaitStepLen(v);
 }
 function resetPersonRoots(u){
   if(!u._boneBase||!u._bones)return;
   for(var i=0;i<u._bones.length;i++)
     u._bones[i].position.copy(u._boneBase[i]);
 }
-/* 步态动画 v2(配合 GNM 人体比例):整形摆腿(支撑相匀速防滑步)、
-   膝弯时序(摆动相折叠/支撑相微弯承重)、踝部脚掌滚动(跟-掌-趾)、
-   重心起伏+髋部横移、骨盆与肩臂反向摆动、躯干前倾随速度/加速度、
-   转弯倾斜。opts:{speed 移速m/s,accel 加速度,turn 转向角速度} */
+/* ===== 步态 v3:真实人体步态关键帧(慢走/小跑/冲刺三套,按速度混合) =====
+   周期 u=0 为该腿触地。时序按真实步态:走支撑期62%(双支撑)、跑30%/25%
+   (含腾空期);膝:支撑期微屈缓冲→摆动期大屈折叠→触地前伸直不过伸;
+   髋:触地前屈、离地后伸、摆动期屈髋前摆;踝以脚掌俯仰角给曲线
+   (走:脚跟触地→放平→蹬地;跑:前掌触地→缓冲→蹬地跖屈),关节角由
+   俯仰-髋+膝反推,保证脚掌滚动不拍地/不脚尖先落地。
+   角度单位:度。hip屈髋+/knee屈膝+/pitch脚尖上翘+。FK 仿真校验过:
+   支撑脚触地点地面漂移小跑约7cm/冲刺约12cm(旧正弦剪刀摆为数十cm)。 */
+var GAIT_KEYS={
+ walk:{ /* 1.4m/s 支撑62% 双支撑 */
+  hip:[[0,29],[0.15,16],[0.31,2],[0.45,-10],[0.55,-14],[0.62,-11],
+       [0.73,9],[0.87,28],[0.96,29]],
+  knee:[[0,5],[0.12,18],[0.31,8],[0.45,6],[0.55,20],[0.62,42],
+        [0.73,66],[0.87,30],[0.96,9]],
+  pitch:[[0,24],[0.12,0],[0.31,2],[0.45,-6],[0.55,-34],[0.62,-68],
+         [0.73,-45],[0.87,-2],[0.96,16]],
+  bob:[[0,-2.6],[0.3,0.6],[0.55,-1.2],[0.8,0.6]]},
+ jog:{ /* 4.3m/s 支撑30% 腾空期 */
+  hip:[[0,28],[0.05,22],[0.10,17],[0.15,8],[0.20,-1],[0.25,-10],
+       [0.30,-17],[0.42,8],[0.55,36],[0.70,54],[0.85,46],[0.95,34]],
+  knee:[[0,30],[0.05,40],[0.10,45],[0.15,47],[0.20,42],[0.25,33],
+        [0.30,26],[0.42,80],[0.55,97],[0.70,64],[0.85,35],[0.95,31]],
+  pitch:[[0,-16],[0.10,-13],[0.17,-16],[0.24,-28],[0.30,-62],
+         [0.42,-72],[0.55,-48],[0.70,-6],[0.85,8],[0.95,-4]],
+  bob:[[0,-0.8],[0.15,-3.4],[0.30,0.8],[0.40,2.8],[0.5,-0.8],
+       [0.65,-3.4],[0.80,0.8],[0.90,2.8]]},
+ sprint:{ /* 7.6m/s 支撑25% 长腾空,屈髋抬膝但不夸张高抬腿 */
+  hip:[[0,35],[0.05,26],[0.10,18],[0.15,6],[0.20,-7],[0.25,-19],
+       [0.36,10],[0.48,44],[0.62,72],[0.78,63],[0.90,45]],
+  knee:[[0,32],[0.05,41],[0.10,46],[0.15,45],[0.20,37],[0.25,27],
+        [0.36,90],[0.48,116],[0.62,80],[0.78,43],[0.90,33]],
+  pitch:[[0,-18],[0.07,-13],[0.13,-17],[0.19,-30],[0.25,-68],
+         [0.36,-80],[0.48,-62],[0.62,-18],[0.78,12],[0.90,2]],
+  bob:[[0,-1.0],[0.12,-2.2],[0.25,1.6],[0.37,3.4],[0.5,-1.0],
+       [0.62,-2.2],[0.75,1.6],[0.87,3.4]]}
+};
+/* 周期关键帧 Catmull-Rom 插值(非均匀间距,有限差分切线) */
+function gaitCurve(keys,u){
+  var n=keys.length;
+  u=((u%1)+1)%1;
+  var i=n-1;
+  for(var j=0;j<n;j++){
+    var u1=j+1<n?keys[j+1][0]:1;
+    if(u>=keys[j][0]&&u<u1){i=j;break;}
+  }
+  var p1=keys[i],p2=i+1<n?keys[i+1]:[1,keys[0][1]];
+  var p0=i>0?keys[i-1]:[keys[n-1][0]-1,keys[n-1][1]];
+  var p3=i+2<n?keys[i+2]:(i+1<n?[1+keys[0][0],keys[0][1]]:
+    [1+keys[1][0],keys[1][1]]);
+  var du=p2[0]-p1[0]||1,t=(u-p1[0])/du;
+  var m1=(p2[1]-p0[1])/(p2[0]-p0[0])*du;
+  var m2=(p3[1]-p1[1])/(p3[0]-p1[0])*du;
+  var t2=t*t,t3=t2*t;
+  return (2*t3-3*t2+1)*p1[1]+(t3-2*t2+t)*m1+
+         (-2*t3+3*t2)*p2[1]+(t3-t2)*m2;
+}
+function gaitBlend(curve,u,runK,sprK){
+  var w=gaitCurve(GAIT_KEYS.walk[curve],u);
+  var j=gaitCurve(GAIT_KEYS.jog[curve],u);
+  var s=gaitCurve(GAIT_KEYS.sprint[curve],u);
+  var v=w+(j-w)*runK;
+  return v+(s-v)*sprK;
+}
+function smooth01(x){x=clamp(x,0,1);return x*x*(3-2*x);}
+/* 步态动画 v3。opts:{speed 移速m/s,accel 加速度,turn 转向角速度}
+   phase 每 π 一步,phase 为 π 整数倍时一侧脚触地(脚步声对齐)。 */
 function animatePerson(mesh,phase,amount,down,opts){
   var u=mesh.userData;
   if(down){
@@ -7138,73 +7211,96 @@ function animatePerson(mesh,phase,amount,down,opts){
   var speed=opts.speed!==undefined?Math.abs(opts.speed):
     clamp(amount,0,1.2)*4.6;
   var amtK=clamp(amount,0,1);            /* 起步/刹车过渡系数 */
-  var runK=clamp((speed-2.2)/4.6,0,1);   /* 0慢走 1冲刺 */
-  var sinP=Math.sin(phase),cosP=Math.cos(phase);
-  /* 整形波:支撑相角速度更匀,脚掌贴地段不忽快忽慢 */
-  function shape(v){return 0.55*v+0.45*Math.tanh(1.1*v)/0.8005;}
-  var hipAmp=clamp(0.30+speed*0.076,0.30,0.88)*gv.stride*amtK;
-  var pelvisYaw=0.10*amtK*(0.6+0.4*runK);
-  var maxKnee=clamp(0.38+speed*0.135,0.42,1.42)*amtK;
-  function legPose(leg,shin,ankle,th,side){
-    var hip=hipAmp*shape(Math.sin(th));   /* 正=腿后摆 */
-    leg.rotation.x=hip;
-    leg.rotation.y=-pelvisYaw*Math.sin(phase);
-    leg.rotation.z=side*0.065;            /* 脚掌收回髋下,不外八 */
-    /* 膝:摆动相(θ=π)折叠最弯;支撑初期微弯承重 */
-    var swing=Math.pow(Math.max(0,-Math.cos(th)),1.35);
-    var load=0.14*Math.pow(Math.max(0,Math.cos(th-0.7)),6)*(0.5+runK);
-    var knee=0.045*amtK+maxKnee*swing+load*amtK;
-    shin.rotation.x=knee;
+  /* 走→跑转换约2.1-3.2m/s,小跑→冲刺4.6-7.2m/s,连续混合无跳档 */
+  var runK=smooth01((speed-2.1)/1.1);
+  var sprK=smooth01((speed-4.6)/2.6);
+  /* 幅度随速度缩放:慢速小步、参考速度全幅,避免慢走大步/滑步 */
+  var rom=speed<1.4?clamp(0.55+0.32*speed,0.6,1):
+    speed<4.3?0.88+0.028*speed:1;
+  rom*=clamp(gv.stride,0.92,1.08);
+  var uL=phase/(Math.PI*2);
+  var D=Math.PI/180;
+  /* 骨盆横摆:触地侧髋前送;肩带反向摆动(幅度收敛,真实约±5°) */
+  var pelvisAmp=(5+runK+sprK*1.5)*D*amtK*rom;
+  var psi=pelvisAmp*Math.cos(phase);
+  var torsoYaw=-psi*0.75;
+  /* 骨盆侧倾:支撑侧抬高、摆动侧微落;躯干向支撑侧微倾 */
+  var msPhase=0.31-0.16*runK;           /* 支撑中期相位 */
+  var roll=(4-runK)*D*amtK*
+    Math.cos(Math.PI*2*(uL-msPhase));
+  /* 双腿:关键帧髋/膝/脚掌俯仰,左右相位差半周期 */
+  var turnWiden=Math.min(0.035,Math.abs(opts.turn||0)*0.016);
+  function legPose(leg,shin,ankle,uu,side){
+    var hip=gaitBlend('hip',uu,runK,sprK)*rom;
+    var knee=4+(gaitBlend('knee',uu,runK,sprK)-4)*rom;
+    var pitch=gaitBlend('pitch',uu,runK,sprK)*rom;
+    /* 起停过渡:向站立中立位(髋0/膝4/脚平)收拢 */
+    hip*=amtK;knee=4+(knee-4)*amtK;pitch*=amtK;
+    knee=Math.max(0,knee);              /* 膝不过伸 */
+    leg.rotation.x=-hip*D;              /* 屈髋=大腿前摆 */
+    leg.rotation.y=psi*0.45;            /* 大腿随骨盆微转,脚尖不外八乱扭 */
+    /* 绑定位脚距37cm过宽像蹲步:内收至脚掌落髋下(约21cm),转弯微张防交叉 */
+    leg.rotation.z=-side*(0.098-turnWiden)*Math.max(amtK,0.85);
+    shin.rotation.x=knee*D;
     if(ankle){
-      /* 踝:支撑相脚掌放平(跟-掌滚动)→离地蹬地跖屈;摆动相背屈防拖脚 */
-      var stance=Math.pow(0.5+0.5*Math.cos(th),1.5);
-      var flat=-(hip+knee)*0.9;
-      var push=0.75*Math.pow(Math.max(0,Math.sin(th-0.2)),3)*
-        (0.35+0.65*runK)*amtK;
-      ankle.rotation.x=clamp(flat*stance-0.12*(1-stance)+push,
-        -0.55,0.80)*amtK;
+      var dorsi=pitch-hip+knee;         /* 由脚掌俯仰反推踝角 */
+      ankle.rotation.x=-clamp(dorsi,-38,30)*D;
+      ankle.rotation.y=0;ankle.rotation.z=0;
     }
   }
-  legPose(u.legL,u.shinL,u.ankleL,phase,-1);
-  legPose(u.legR,u.shinR,u.ankleR,phase+Math.PI,1);
-  /* 肩臂与同侧腿反向摆动,肘弯随速度加深(冲刺抱臂泵动) */
-  var armAmp=clamp(0.34+speed*0.058,0.34,0.80)*gv.arm*amtK;
-  var armSw=armAmp*shape(sinP);
-  u.armL.rotation.x=-armSw;u.armR.rotation.x=armSw;
-  u.armL.rotation.y=pelvisYaw*1.15*sinP;
-  u.armR.rotation.y=pelvisYaw*1.15*sinP;
-  u.armL.rotation.z=-0.07-0.03*amtK+0.05*runK*amtK;
-  u.armR.rotation.z=0.07+0.03*amtK-0.05*runK*amtK;
-  var elbow=0.32+0.62*runK;
-  u.foreL.rotation.x=-(elbow*amtK+0.10+
-    (0.22+0.30*runK)*amtK*Math.max(0,sinP));
-  u.foreR.rotation.x=-(elbow*amtK+0.10+
-    (0.22+0.30*runK)*amtK*Math.max(0,-sinP));
-  /* 躯干:肩与骨盆反摆、前倾随速度+加速度、侧倾随步态 */
+  legPose(u.legL,u.shinL,u.ankleL,uL,-1);
+  legPose(u.legR,u.shinR,u.ankleR,uL+0.5,1);
+  /* 摆臂:与对侧腿同步(左臂前摆峰值在右脚触地后),肘角随速度:
+     走肘微屈16°、小跑72°、冲刺88°,前摆时肘再屈深,手不过中线乱甩 */
+  var armAmp=(15+11*runK+8*sprK)*D*amtK*rom*
+    clamp(gv.arm,0.75,1.15);
+  var elbowBase=(16+56*runK+16*sprK);
+  var elbowVar=(6+6*runK+2*sprK)*amtK;
+  var armPh=Math.PI*2*(uL-0.54);
+  var armSwingL=armAmp*Math.cos(armPh);
+  var tuck=(0.03+0.07*runK)*Math.max(amtK,0.7);
+  u.armL.rotation.x=-armSwingL;         /* 前摆为负 */
+  u.armR.rotation.x=armSwingL;
+  u.armL.rotation.y=torsoYaw;u.armR.rotation.y=torsoYaw;
+  u.armL.rotation.z=tuck;               /* 手臂贴身不外张(旧版反向外撇) */
+  u.armR.rotation.z=-tuck;
+  var elbowL=elbowBase+elbowVar*Math.cos(armPh);
+  var elbowR=elbowBase-elbowVar*Math.cos(armPh);
+  u.foreL.rotation.x=-(14+(elbowL-14)*Math.max(amtK,0.55))*D;
+  u.foreR.rotation.x=-(14+(elbowR-14)*Math.max(amtK,0.55))*D;
+  /* 躯干:前倾走5°/小跑8°/冲刺11°(旧版冲刺15°过俯),加速度修正 */
   var accelK=clamp((opts.accel||0)/9,-1,1);
-  var pitch=(0.035+0.030*speed)*gv.lean*amtK+0.055*accelK*amtK+
-    0.012*Math.sin(phase*2.2)*(1-amtK);
-  u.torso.rotation.y=pelvisYaw*1.25*sinP;
-  u.torso.rotation.x=clamp(pitch,-0.06,0.34);
-  u.torso.rotation.z=0.045*amtK*sinP;
-  /* 重心:起伏(跑动腾空相位后移)+向支撑腿横移,全身根骨骼同步 */
-  var bobAmp=clamp(0.016+speed*0.0085,0.016,0.082)*gv.bob*amtK;
-  var bob=bobAmp*0.5*Math.cos(2*phase-runK*1.15)-bobAmp*0.18;
-  var sway=-0.030*amtK*(0.7+0.3*runK)*cosP;
+  var pitchT=(5+3*runK+3*sprK)*D*clamp(gv.lean,0.85,1.15)*amtK+
+    0.045*accelK*amtK+0.012*Math.sin(phase)*(1-amtK);
+  u.torso.rotation.x=clamp(pitchT,-0.05,0.26);
+  u.torso.rotation.y=torsoYaw;
+  u.torso.rotation.z=roll*0.6;
+  /* 重心起伏(关键帧:走最高在支撑中期、跑最低在支撑中期腾空最高)
+     +向支撑腿横移;全身根骨骼同步,骨盆横摆/侧倾落到髋关节位移 */
+  var bob=gaitBlend('bob',uL,runK,sprK)/100*
+    clamp(gv.bob,0.8,1.2)*amtK;
+  var swayAmp=(0.026-0.014*runK)*amtK;
+  var sway=-swayAmp*Math.cos(Math.PI*2*(uL-msPhase));
   if(u._boneBase&&u._bones){
-    /* 只动根骨(躯干/双上臂/双大腿),子骨随父级走,不双重偏移拉伸 */
-    var rootIdx=[0,2,4,6,8];
-    for(var bi=0;bi<rootIdx.length;bi++){
-      var ri=rootIdx[bi];
-      var bp=u._bones[ri].position,bb=u._boneBase[ri];
-      bp.set(bb.x+sway,bb.y+bob,bb.z);
-    }
+    var B=u._bones,BB=u._boneBase;
+    /* 躯干根 */
+    B[0].position.set(BB[0].x+sway,BB[0].y+bob,BB[0].z);
+    /* 双上臂根:随肩带横摆前后错动 */
+    B[2].position.set(BB[2].x+sway,BB[2].y+bob+Math.sin(roll)*0.05,
+      BB[2].z+0.184*Math.sin(torsoYaw));
+    B[4].position.set(BB[4].x+sway,BB[4].y+bob-Math.sin(roll)*0.05,
+      BB[4].z-0.184*Math.sin(torsoYaw));
+    /* 双大腿根:骨盆横摆(髋前送)+侧倾(支撑侧抬高) */
+    B[6].position.set(BB[6].x+sway,BB[6].y+bob+0.101*Math.sin(roll),
+      BB[6].z+0.101*Math.sin(psi));
+    B[8].position.set(BB[8].x+sway,BB[8].y+bob-0.101*Math.sin(roll),
+      BB[8].z-0.101*Math.sin(psi));
   }
-  /* 转弯倾斜:向弯内压身 */
-  mesh.rotation.z=clamp((opts.turn||0)*speed*0.014,-0.26,0.26)*amtK;
+  /* 转弯倾斜:向弯内压身(幅度收敛防交叉腿) */
+  mesh.rotation.z=clamp((opts.turn||0)*speed*0.012,-0.22,0.22)*amtK;
   if(u.head){u.head.rotation.set(
-    -pitch*0.55+Math.sin(phase*2)*0.016*amtK,0,
-    -0.035*amtK*sinP);}
+    -pitchT*0.55+Math.sin(phase*2)*0.012*amtK,
+    -torsoYaw*0.4,-roll*0.4);}
 }
 /* 表情:眉毛角度/高低 + 嘴巴缩放倾斜 + 眼睑开合,拼出喜怒惊 */
 function setExpression(mesh,expr,k){
@@ -18625,6 +18721,7 @@ overlay.innerHTML='<div id="selfTestTitle">全方位自检</div>'+
  '<div id="selfTestList"></div>'+
  '<div id="selfTestBtns">'+
  '<button class="menuBtn" id="selfTestRun">'+ico('play')+' 开始自检</button>'+
+ '<button class="menuBtn alt" id="selfTestGait">步态实测</button>'+
  '<button class="menuBtn alt" id="selfTestCopy">'+ico('copy')+' 复制报告</button>'+
  '<button class="menuBtn alt" id="selfTestClose">'+ico('check')+' 关闭</button>'+
  '</div>';
@@ -18636,17 +18733,24 @@ var runBtn=document.getElementById('selfTestRun');
 var row=document.createElement('div');row.className='setRow';
 row.innerHTML='<div>'+ico('checkCircle')+' 全方位自检'+
  '<small>逐项测试全部系统+性能量化,跑完恢复进度/设置/存档,不丢档</small></div>'+
- '<div class="setCtl"><button class="setBtn" id="setSelfTest">运行</button></div>';
+ '<div class="setCtl"><button class="setBtn" id="setGaitTest">步态</button>'+
+ '<button class="setBtn" id="setSelfTest">运行</button></div>';
 /* 放在第二行(无限火力之后):首屏可见,不用滚到底找 */
 var _panel=document.getElementById('settingsPanel');
 _panel.insertBefore(row,_panel.children[1]||null);
 document.getElementById('setSelfTest').addEventListener('click',function(){
-  overlay.classList.remove('hidden');run();
+  overlay.classList.remove('hidden');run(false);
+});
+document.getElementById('setGaitTest').addEventListener('click',function(){
+  overlay.classList.remove('hidden');run(true);
+});
+document.getElementById('selfTestGait').addEventListener('click',function(){
+  run(true);
 });
 document.getElementById('selfTestClose').addEventListener('click',function(){
   if(!runningTest)overlay.classList.add('hidden');
 });
-runBtn.addEventListener('click',function(){run();});
+runBtn.addEventListener('click',function(){run(false);});
 document.getElementById('selfTestCopy').addEventListener('click',function(){
   var txt=lastReport||'尚未运行自检';
   function done(){sumEl.textContent='报告已复制,可粘贴发给 Muse 看';}
@@ -18663,7 +18767,7 @@ document.getElementById('selfTestCopy').addEventListener('click',function(){
   }
 });
 
-var runningTest=false,lastReport='',results=[];
+var runningTest=false,lastReport='',results=[],onlyGaitMode=false;
 function logLine(cls,text){
   var d=document.createElement('div');d.className=cls;d.textContent=text;
   listEl.appendChild(d);listEl.scrollTop=listEl.scrollHeight;
@@ -18691,6 +18795,7 @@ async function waitFor(fn,ms){
   return !!fn();
 }
 async function t(group,name,fn){
+  if(onlyGaitMode&&group!=='步态'&&group!=='步态实测')return;
   var t0=performance.now();
   try{
     var detail=await fn();
@@ -18746,8 +18851,9 @@ function freshGame(){
   if(typeof clearWanted==='function')clearWanted();
 }
 
-async function run(){
+async function run(onlyGait){
   if(runningTest)return;
+  onlyGaitMode=!!onlyGait;
   runningTest=true;results=[];listEl.innerHTML='';
   runBtn.disabled=true;runBtn.textContent='自检中…';
   var tAll=performance.now();
@@ -19704,7 +19810,10 @@ async function suite(){
         rSprint=gaitPhaseRate(7.6);
     assert(rWalk<rJog&&rJog<rSprint,'步频未随速度递进');
     var stepSprint=Math.PI*7.6/rSprint;
-    assert(stepSprint>1.2&&stepSprint<1.7,'冲刺步长异常:'+stepSprint);
+    assert(stepSprint>1.75&&stepSprint<2.1,'冲刺步长异常:'+stepSprint);
+    var cadSprint=rSprint/Math.PI*60,cadWalk=rWalk/Math.PI*60;
+    assert(cadSprint>215&&cadSprint<260,'冲刺步频异常:'+cadSprint);
+    assert(cadWalk>105&&cadWalk<145,'慢走步频异常:'+cadWalk);
     function poseAt(ph,spd,extra){
       var o={speed:spd};if(extra)for(var k in extra)o[k]=extra[k];
       animatePerson(playerMesh,ph,1,false,o);
@@ -19715,19 +19824,54 @@ async function suite(){
         bobLeg:u.legL.position.y-u._boneBase[6].y,
         lean:playerMesh.rotation.z};
     }
-    var walkSwing=poseAt(Math.PI/2,1.5),sprintSwing=poseAt(Math.PI/2,7.6);
-    assert(Math.abs(sprintSwing.legL)>Math.abs(walkSwing.legL)*1.5,
-      '冲刺摆腿幅度未明显大于慢走');
-    assert(sprintSwing.pitch>walkSwing.pitch+0.08,'冲刺躯干前倾不足');
+    /* phase=0 左脚触地;摆动期屈髋峰值冲刺明显大于慢走 */
+    function hipPeak(spd){var m=0;
+      for(var i=0;i<40;i++){var q=poseAt(i/40*Math.PI*2,spd);
+        m=Math.max(m,-q.legL);}return m;}
+    assert(hipPeak(7.6)>hipPeak(1.5)*1.7,'冲刺屈髋幅度未明显大于慢走');
+    var sprintSwing=poseAt(0,7.6),walkSwing=poseAt(0,1.5);
+    assert(sprintSwing.pitch>walkSwing.pitch+0.05,'冲刺躯干前倾不足');
+    assert(sprintSwing.pitch<0.30,'冲刺躯干过度前倾:'+sprintSwing.pitch);
     /* 摆动相膝折叠 > 支撑相;踝角在生理范围内变化 */
     var kneeSwing=poseAt(Math.PI,5.2).kneeL;
     var kneeStance=poseAt(0,5.2).kneeL;
     assert(kneeSwing>kneeStance+0.5,'摆动相膝弯时序错误');
-    var ankA=poseAt(1.4,5.2).ankL,ankB=poseAt(Math.PI,5.2).ankL;
-    assert(ankA>0&&ankB<0&&ankA-ankB>0.18,'踝部脚掌滚动无变化:'+ankA+'/'+ankB);
+    var ankA=poseAt(Math.PI*0.56,5.2).ankL,ankB=poseAt(Math.PI,5.2).ankL;
+    assert(ankA>0.1&&ankB<0.1&&ankA-ankB>0.18,'踝部脚掌滚动无变化:'+ankA+'/'+ankB);
+    /* 摆臂与对侧腿同步:左臂前摆峰值时右腿在前(非同手同脚) */
+    var armSync=poseAt(Math.PI*1.08,4.3);
+    assert(armSync.armL<-0.25&&armSync.legR<-0.15,
+      '摆臂相位错误(同手同脚?):'+armSync.armL+'/'+armSync.legR);
+    /* 脚距收回髋下:双踝间距约21cm,不外八蹲步 */
+    animatePerson(playerMesh,0,1,false,{speed:4.3});
+    playerMesh.position.set(0,0.08,0);playerMesh.rotation.set(0,0,0);
+    playerMesh.updateMatrixWorld(true);
+    var _aL=new THREE.Vector3(),_aR=new THREE.Vector3();
+    u.ankleL.getWorldPosition(_aL);u.ankleR.getWorldPosition(_aR);
+    var footGap=Math.abs(_aL.x-_aR.x);
+    assert(footGap>0.13&&footGap<0.30,'脚距异常:'+footGap);
+    /* 支撑脚滑移实测:采样完整周期,触地点(前掌)地面位置漂移 */
+    function slipAt(spd,u0,u1){
+      var rate=gaitPhaseRate(spd),lo=1e9,hi=-1e9;
+      for(var i=0;i<=60;i++){
+        var uu=u0+(u1-u0)*i/60,ph=uu*Math.PI*2;
+        animatePerson(playerMesh,ph,1,false,{speed:spd});
+        playerMesh.position.set(0,0.08,0);playerMesh.rotation.set(0,0,0);
+        playerMesh.updateMatrixWorld(true);
+        var ap=new THREE.Vector3(),aq=new THREE.Quaternion();
+        u.ankleL.getWorldPosition(ap);u.ankleL.getWorldQuaternion(aq);
+        var toe=new THREE.Vector3(0,-0.10,0.17).applyQuaternion(aq);
+        var gz=ap.z+toe.z+spd*(ph/rate);
+        if(gz<lo)lo=gz;if(gz>hi)hi=gz;
+      }
+      return hi-lo;
+    }
+    var slipJog=slipAt(4.3,0.03,0.27),slipSprint=slipAt(7.6,0.03,0.22);
+    assert(slipJog<0.17,'小跑支撑脚滑移过大:'+slipJog);
+    assert(slipSprint<0.22,'冲刺支撑脚滑移过大:'+slipSprint);
     /* 重心起伏全身根骨骼同步,不再躯干独飘 */
     var mid=poseAt(0,4.3);
-    assert(Math.abs(mid.bobT-mid.bobLeg)<0.001,'重心起伏根骨骼不同步');
+    assert(Math.abs(mid.bobT-mid.bobLeg)<0.006,'重心起伏根骨骼不同步:'+mid.bobT+'/'+mid.bobLeg);
     /* 转弯倾斜方向正确 */
     var turnL=poseAt(0,5,{turn:1.2}),turnR=poseAt(0,5,{turn:-1.2});
     assert(turnL.lean>0.03&&turnR.lean<-0.03,'转弯倾斜异常');
@@ -19735,9 +19879,186 @@ async function suite(){
     var acc=poseAt(0,4,{accel:9}),brk=poseAt(0,4,{accel:-9});
     assert(acc.pitch>brk.pitch+0.05,'加减速姿态过渡缺失');
     animatePerson(playerMesh,0,0,false,{speed:0});
-    return '步频 '+rWalk.toFixed(1)+'/'+rJog.toFixed(1)+'/'+
-      rSprint.toFixed(1)+' · 冲刺步长 '+stepSprint.toFixed(2)+
-      'm · 膝踝时序/重心同步/转弯倾斜正常';
+    return '步频 '+Math.round(cadWalk)+'/'+Math.round(rJog/Math.PI*60)+
+      '/'+Math.round(cadSprint)+'步每分 · 冲刺步长 '+
+      stepSprint.toFixed(2)+'m · 支撑脚滑移 小跑'+
+      Math.round(slipJog*100)+'cm/冲刺'+Math.round(slipSprint*100)+
+      'cm · 脚距'+Math.round(footGap*100)+'cm · 摆臂对侧同步';
+  });
+  await t('步态实测','摇杆真跑:起步/慢走/小跑/冲刺/转弯/刹车逐帧采样',async function(){
+    freshGame();await frames(3);
+    var u=playerMesh.userData,p=G.player;
+    function joyFor(v){return JOY_DEAD+(1-JOY_DEAD)*
+      Math.pow(clamp(v/SPRINT_SPEED,0,1),1/0.78);}
+    function setJoy(v,turnK){
+      if(v<=0){input.joyX=input.joyY=input.joyMag=0;return;}
+      var m=joyFor(v),a=turnK||0;
+      input.joyX=Math.sin(a);input.joyY=-Math.cos(a);input.joyMag=m;
+    }
+    var _v1=new THREE.Vector3(),_q1=new THREE.Quaternion();
+    function toeWorld(ankle,fx){
+      ankle.getWorldPosition(_v1);ankle.getWorldQuaternion(_q1);
+      var off=new THREE.Vector3(0,-0.10,fx).applyQuaternion(_q1);
+      return{x:_v1.x+off.x,y:_v1.y+off.y,z:_v1.z+off.z};
+    }
+    /* 在机场跑道上真跑一段:逐帧采样速度/相位/关节/触地点/重心/摆臂 */
+    /* 选一条长直路段的人行道真跑(跑道坐标可能卡建筑碰撞) */
+    var _seg=null,_segScore=-1e9;
+    ROAD_SEGS.forEach(function(sg){
+      if(sg.bridge||sg.len<260)return;
+      var mx=(sg.x0+sg.x1)/2,mz=(sg.z0+sg.z1)/2;
+      var score=sg.len-Math.hypot(mx-1160,mz-1045)*0.9;
+      if(score>_segScore){_segScore=score;_seg=sg;}});
+    var _dx=(_seg.x1-_seg.x0)/_seg.len,_dz=(_seg.z1-_seg.z0)/_seg.len;
+    var _head=Math.atan2(_dz,_dx);
+    var _sx=_seg.x0+_dx*14,_sz=_seg.z0+_dz*14;
+    /* 起点+前方36m碰撞预检,选空旷车道/人行道(卡建筑会原地不动) */
+    [7,-7,0,10,-10,4,-4].forEach(function(off){
+      if(_sx!==_seg.x0+_dx*14)return;
+      var cx=_seg.x0+_dx*14-_dz*off,cz=_seg.z0+_dz*14+_dx*off,clear=true;
+      for(var d=0;d<=36;d+=3)
+        if(collideCheck(cx+_dx*d,cz+_dz*d,0.55)||
+           isWaterPos(cx+_dx*d,cz+_dz*d)||
+           isWaterPos(cx+_dx*d-_dz*4,cz+_dz*d+_dx*4)||
+           isWaterPos(cx+_dx*d+_dz*4,cz+_dz*d-_dx*4)){clear=false;break;}
+      if(clear){_sx=cx;_sz=cz;}
+    });
+    async function drive(vTarget,seconds,turnK){
+      teleport(_sx,_sz,0,_head);G.camIdle=0;
+      p.phase=0;p.speedNow=0;setJoy(vTarget,turnK);
+      var S={n:0,t0:G.time,ph0:p.phase,x0:p.x,z0:p.z,spd:[],slip:[],
+        hip:[],knee:[],pitch:[],bob:[],armL:[],legR:[],uu:[],gapMin:9,
+        cross:0,prevToe:null,prevU:0,prevT:G.time,dist:0,px:p.x,pz:p.z};
+      var endT=G.time+seconds,guard=0;
+      while(G.time<endT&&guard++<3000){
+        await frames(2); /* frames(1)立即返回不等待rAF */
+        if(guard===12)S.dbg='run'+running+' pau'+G.paused+' over'+
+          G.over+' shop'+G.shopOpen+' mode'+G.mode+' in'+G.inside+
+          ' sit'+!!G.sitting+' vau'+!!G.vault+' jack'+!!G.carjack+
+          ' joy'+input.joyMag.toFixed(2)+'/'+input.joyY.toFixed(2)+
+          ' spd'+p.speedNow.toFixed(2)+' t'+G.time.toFixed(2)+'/'+S.t0.toFixed(2)+' fn'+PERF.frameNo+' pos'+Math.round(p.x)+','+
+          Math.round(p.z)+' err'+(document.getElementById('errBox')
+          .textContent||'无');
+        var dtG=G.time-S.prevT;S.prevT=G.time;
+        S.dist+=Math.hypot(p.x-S.px,p.z-S.pz);S.px=p.x;S.pz=p.z;
+        if(p.speedNow<vTarget*0.82)continue;   /* 只统计稳态段 */
+        S.n++;S.spd.push(p.speedNow);
+        S.hip.push(-u.legL.rotation.x);S.knee.push(u.shinL.rotation.x);
+        S.pitch.push(u.torso.rotation.x);
+        S.bob.push(u.torso.position.y-u._boneBase[0].y);
+        S.armL.push(-u.armL.rotation.x);S.legR.push(-u.legR.rotation.x);
+        S.uu.push(((p.phase/(Math.PI*2))%1+1)%1);
+        playerMesh.updateMatrixWorld(true);
+        var aL=new THREE.Vector3(),aR=new THREE.Vector3();
+        u.ankleL.getWorldPosition(aL);u.ankleR.getWorldPosition(aR);
+        var gap=Math.hypot(aL.x-aR.x,aL.z-aR.z);
+        if(gap<S.gapMin)S.gapMin=gap;
+        /* 左右脚不交叉:模型面朝+Z,左脚在+X侧,左踝相对右踝
+           在右向量上的投影应恒为正,变负即交叉 */
+        var rx=Math.cos(p.a),rz=-Math.sin(p.a);
+        if((aL.x-aR.x)*rx+(aL.z-aR.z)*rz<-0.02)S.cross++;
+        /* 支撑脚滑移:触地点世界坐标应近乎静止 */
+        var uu=((p.phase/(Math.PI*2))%1+1)%1;
+        var duty=vTarget<2.2?0.62:vTarget<5?0.30:0.25;
+        var toe=toeWorld(u.ankleL,vTarget<2.2&&uu<0.18?-0.06:0.17);
+        if(S.prevToe&&uu>0.04&&uu<duty-0.03&&dtG>0.001&&
+           Math.abs(uu-S.prevU)<0.1){
+          S.slip.push(Math.hypot(toe.x-S.prevToe.x,
+            toe.z-S.prevToe.z)/dtG);
+        }
+        S.prevToe=toe;S.prevU=uu;
+      }
+      setJoy(0);
+      function rng(a){return a.length?
+        Math.max.apply(null,a)-Math.min.apply(null,a):0;}
+      function med(a){if(!a.length)return 0;
+        var b=a.slice().sort(function(x,y){return x-y;});
+        return b[Math.floor(b.length/2)];}
+      var steps=Math.abs(p.phase-S.ph0)/Math.PI;
+      /* 摆臂相位:右脚支撑期(uL 0.35~0.75)左臂应在前,反之在后 */
+      var corr=0,corrN=0;
+      for(var i=0;i<S.armL.length;i++){var qu=S.uu[i];
+        if(qu>0.35&&qu<0.75){corrN++;if(S.armL[i]>0)corr++;}
+        else if(qu>0.85||qu<0.25){corrN++;if(S.armL[i]<0)corr++;}}
+      corr=corrN?corr/corrN:0;
+      return{v:med(S.spd),cad:steps/Math.max(0.1,G.time-S.t0)*60,
+        step:steps>0.5?S.dist/steps:0,slip:med(S.slip),
+        hipDeg:rng(S.hip)*57.3,kneeDeg:rng(S.knee)*57.3,
+        pitchDeg:med(S.pitch)*57.3,bobCm:rng(S.bob)*100,
+        armDeg:rng(S.armL)*57.3,corr:corr,gapMin:S.gapMin,
+        cross:S.cross,n:S.n,dist:S.dist,dbg:S.dbg||''};
+    }
+    var walk=await drive(1.4,3.4,0);
+    var jog=await drive(4.3,2.6,0);
+    var sprint=await drive(7.6,2.4,0);
+    var turn=await drive(6.2,2.4,0.85);
+    /* 起步+刹车:全推冲刺再松杆,测加速前倾与制动距离 */
+    teleport(_sx,_sz,0,_head);p.phase=0;setJoy(7.6,0);
+    var tStart=G.time,pitchMax=0,guard2=0;
+    while(p.speedNow<7.0&&guard2++<240){await frames(2); /* frames(1)立即返回不等待rAF */
+      pitchMax=Math.max(pitchMax,u.torso.rotation.x);}
+    var tAccel=G.time-tStart;
+    setJoy(0);var bx=p.x,bz=p.z,pitchMin=9;guard2=0;
+    while(p.speedNow>0.25&&guard2++<240){await frames(2); /* frames(1)立即返回不等待rAF */
+      pitchMin=Math.min(pitchMin,u.torso.rotation.x);}
+    var brakeDist=Math.hypot(p.x-bx,p.z-bz);
+    /* 行人采样:全体步行行人相位推进中位数(单人可能被回收/转状态) */
+    freshGame();await frames(3);
+    var pedSnap=peds.filter(function(x){return x.state==='walk';})
+      .map(function(x){return{p:x,ph:x.phase};});
+    var tA=G.time;
+    for(var fi=0;fi<60;fi++)await frames(2); /* frames(1)立即返回不等待rAF */
+    var pedCads=[];
+    pedSnap.forEach(function(snp){
+      if(snp.p.state!=='walk')return;
+      var cad=Math.abs(snp.p.phase-snp.ph)/Math.PI/
+        Math.max(0.1,G.time-tA)*60;
+      if(cad>40&&cad<220)pedCads.push(cad);
+    });
+    pedCads.sort(function(a,b){return a-b;});
+    var pedCad=pedCads.length?pedCads[Math.floor(pedCads.length/2)]:0;
+    var pedInfo='行人样本'+pedCads.length+'/'+pedSnap.length+
+      ' 步频中位'+Math.round(pedCad)+' dt'+(G.time-tA).toFixed(2)+
+      (pedSnap.length?' 首相位差'+
+        Math.abs(pedSnap[0].p.phase-pedSnap[0].ph).toFixed(2)+
+        ' 态'+pedSnap[0].p.state:'');
+    setJoy(0);
+    function fmt0(r){return r.v.toFixed(1)+'m/s 步频'+Math.round(r.cad)+
+      ' 步长'+r.step.toFixed(2)+' 滑移'+r.slip.toFixed(2)+' 髋幅'+
+      Math.round(r.hipDeg)+' 膝幅'+Math.round(r.kneeDeg)+' 躯干'+
+      r.pitchDeg.toFixed(0)+' 起伏'+r.bobCm.toFixed(1)+' 摆臂'+
+      Math.round(r.armDeg)+' n'+r.n+' 距'+r.dist.toFixed(0)+'m';}
+    var segSum='慢走['+fmt0(walk)+'] 小跑['+fmt0(jog)+'] 冲刺['+
+      fmt0(sprint)+'] 转弯脚距'+Math.round(turn.gapMin*100)+
+      ' cross'+turn.cross+' 起步'+tAccel.toFixed(2)+'s 刹车'+
+      brakeDist.toFixed(1)+'m '+pedInfo+' ['+walk.dbg+']';
+    assert(walk.n>30&&jog.n>30&&sprint.n>30,'采样帧不足 '+segSum);
+    assert(Math.abs(walk.v-1.4)<0.35&&Math.abs(jog.v-4.3)<0.6&&
+      Math.abs(sprint.v-7.6)<0.7,'稳态速度未达档位 '+segSum);
+    assert(walk.cad>100&&walk.cad<150,'慢走步频异常:'+walk.cad+' '+segSum);
+    assert(jog.cad>165&&jog.cad<225,'小跑步频异常:'+jog.cad+' '+segSum);
+    assert(sprint.cad>210&&sprint.cad<270,'冲刺步频异常:'+sprint.cad+' '+segSum);
+    assert(jog.slip<1.1,'小跑支撑脚滑移速度过大:'+jog.slip+' '+segSum);
+    assert(sprint.slip<1.7,'冲刺支撑脚滑移速度过大:'+sprint.slip+' '+segSum);
+    assert(jog.corr>0.8&&sprint.corr>0.8,'摆臂与对侧腿不同步 '+segSum);
+    assert(sprint.pitchDeg>5&&sprint.pitchDeg<17,
+      '冲刺躯干倾角异常:'+sprint.pitchDeg+' '+segSum);
+    assert(sprint.bobCm>2.5&&sprint.bobCm<11,
+      '冲刺重心起伏异常:'+sprint.bobCm+' '+segSum);
+    assert(turn.cross===0&&turn.gapMin>0.07,
+      '转弯交叉腿:cross='+turn.cross+' gap='+turn.gapMin);
+    assert(pedCad>85&&pedCad<165,'行人步频异常:'+pedCad+' '+segSum);
+    assert(brakeDist<3.2,'刹车滑行过远:'+brakeDist+' '+segSum);
+    function fmt(r){return r.v.toFixed(1)+'m/s 步频'+Math.round(r.cad)+
+      ' 步长'+r.step.toFixed(2)+' 滑移'+r.slip.toFixed(2)+'m/s 髋幅'+
+      Math.round(r.hipDeg)+'° 膝幅'+Math.round(r.kneeDeg)+
+      '° 躯干'+r.pitchDeg.toFixed(0)+'° 起伏'+r.bobCm.toFixed(1)+
+      'cm 摆臂'+Math.round(r.armDeg)+'°';}
+    return '慢走['+fmt(walk)+'] 小跑['+fmt(jog)+'] 冲刺['+
+      fmt(sprint)+'] 转弯最小脚距'+Math.round(turn.gapMin*100)+
+      'cm不交叉 起步'+tAccel.toFixed(2)+'s前倾'+
+      Math.round(pitchMax*57.3)+'° 刹车'+brakeDist.toFixed(1)+
+      'm '+pedInfo;
   });
   await t('近景','五官贴合/表情不漂移',async function(){
     freshGame();await frames(3);
