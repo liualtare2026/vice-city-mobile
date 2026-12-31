@@ -1027,7 +1027,7 @@ applyPs2fx();
    env=HDRI 环境光强度 dof=开镜景深 blur=速度运动模糊 grain=胶片颗粒 */
 var QUALITY_PRESETS={
   smooth:  {label:'流畅',prMax:1.25,shadow:512,shadowRadius:2, cull:0.68,particles:70, fog:380,aa:true, peds:46,pedCull:78,bloom:0,   fxaa:0,env:0.70,dof:0,   blur:0,  grain:0,modelPlayer0:6,modelPlayer1:22,modelNpcClose:0,modelNpc0:9, modelNpc1:30,modelDetail:14},
-  balanced:{label:'均衡',prMax:2.0, shadow:1024,shadowRadius:3.5,cull:1.0, particles:150,fog:540,aa:true, peds:66,pedCull:98,bloom:0.34,fxaa:1,env:0.88,dof:0.55,blur:0.6,grain:0,modelPlayer0:20, modelPlayer1:48,modelNpcClose:8,modelNpc0:20,modelNpc1:58,modelDetail:27},
+  balanced:{label:'均衡',prMax:2.0, shadow:1024,shadowRadius:3.5,cull:1.0, particles:150,fog:540,aa:true, peds:66,pedCull:98,bloom:0.34,fxaa:1,env:0.88,dof:0.55,blur:0.6,grain:0,modelPlayer0:20, modelPlayer1:48,modelNpcClose:11,modelNpc0:20,modelNpc1:58,modelDetail:27},
   pretty:  {label:'精美',prMax:2.6, shadow:2048,shadowRadius:5,cull:1.30,particles:240,fog:660,aa:true, peds:84,pedCull:118,bloom:0.46,fxaa:1,env:1.05,dof:1,   blur:1,  grain:0.010,modelPlayer0:38, modelPlayer1:85,modelNpcClose:14,modelNpc0:30,modelNpc1:74,modelDetail:42}};
 var Q=QUALITY_PRESETS[SETTINGS.quality];
 /* mulberry32 固定种子:接管 Math.random,全城生成确定性 */
@@ -7780,7 +7780,14 @@ function personLODFor(mesh,dist){
       dist<(q.modelNpc1||58)?2:3;
     detail=dist<(q.modelDetail||27);
   }
-  if(shed){lod=Math.min(3,lod+1);if(dist>14)detail=false;}
+  if(shed){
+    /* 低帧降载只降远处:近/中距 NPC 与贴身主角保 LOD,
+       否则均衡档 5m 处 NPC 被降载打回 LOD1,近景人物糊掉 */
+    var nearKeep=u.isPlayer?
+      dist<Math.max(8,(q.modelPlayer0||20)*0.6):
+      dist<(q.modelNpc0||20);
+    if(!nearKeep){lod=Math.min(3,lod+1);if(dist>14)detail=false;}
+  }
   if(window.__vcSoftwareGL){lod=Math.max(lod,u.isPlayer?1:2);detail=false;}
   return{lod:lod,detail:detail};
 }
@@ -13807,12 +13814,18 @@ function policeAI(c,dt){
     throttle=(c.type==='tank'||c.type==='fbi')?0.85:0.22;  /* 坦克/FBI 直接撞 */
   else if(G.evading&&d<8)throttle=0.3;
   /* 卡死脱困(tune-enemy-ai):顶墙/顶车时油门大但车速近零持续1.1秒,
-     判定卡死→倒车+反打方向0.85秒脱困,方向朝目标侧偏转;旧版只会
+     判定卡死→先直倒拉开距离再反打方向脱困(倒满5.2m或2.6秒封顶);旧版只会
      一直顶墙,玩家躲楼后警车集体罚站 */
   var spdNow=Math.hypot(c.vx,c.vz);
   if(c._escapeT>0){
-    c._escapeT-=dt;throttle=-0.92;
-    steer=c._escapeSteer||1;
+    c._escapeT-=dt;throttle=-1;
+    /* 先直倒拉开与墙的距离再打方向:旧版一上来全打方向,
+       车头在倒车中快速甩转,离墙方向的位移被吃掉只剩1米出头。
+       倒满约5.2m提前结束,2.6秒封顶防倒过头撞别处 */
+    var escMoved=c._escapeFrom?
+      Math.hypot(c.x-c._escapeFrom.x,c.z-c._escapeFrom.z):0;
+    steer=escMoved<1.8?0:(c._escapeSteer||1)*0.8;
+    if(escMoved>5.2)c._escapeT=0;
     c._stuckRef=null;
   }else if(throttle>0.5&&d>7){
     /* 位移窗口判定:撞墙反弹时瞬时速度不低,看1.2秒实际挪了多少 */
@@ -13822,9 +13835,10 @@ function policeAI(c,dt){
       var moved=Math.hypot(c.x-c._stuckRef.x,c.z-c._stuckRef.z);
       c._stuckRef={x:c.x,z:c.z,t:0};
       if(moved<1.4){
-        c._escapeT=0.85;
+        c._escapeT=2.6;
+        c._escapeFrom={x:c.x,z:c.z};
         c._escapeSteer=diff>=0?-1:1;
-        throttle=-0.92;steer=c._escapeSteer;
+        throttle=-1;steer=0;
       }
     }
   }else c._stuckRef=null;
@@ -21217,8 +21231,10 @@ byId('keyHintClose').addEventListener('click',function(){
 });
 function wake(){lastWake=Date.now();bar.classList.remove('faded');}
 function modalOpen(){
+  /* 自检层不算:它 z-index 90 本就盖住提示条(z30),计入会让
+     自检期间提示条恒隐藏,桌面显示逻辑永远验不过 */
   var ids=['startOverlay','settingsOverlay','mapOverlay','pauseOverlay','shopOverlay',
-    'endOverlay','selfTestOverlay'];
+    'endOverlay'];
   for(var i=0;i<ids.length;i++){
     var e=byId(ids[i]);
     if(e&&!e.classList.contains('hidden'))return true;
