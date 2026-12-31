@@ -332,29 +332,29 @@
     #btnB{width:calc(var(--btn)*1.12*var(--btnScale,1));
       height:calc(var(--btn)*1.12*var(--btnScale,1));
       right:calc(24px + var(--sar));
-      bottom:calc(var(--sab) + 30px + var(--btn)*1.34)}
-    #brakeBtn{right:calc(32px + var(--btn)*1.34 + var(--sar));
+      bottom:calc(var(--sab) + 30px + var(--btn)*1.34*var(--btnScale,1))}
+    #brakeBtn{right:calc(32px + var(--btn)*1.34*var(--btnScale,1) + var(--sar));
       bottom:calc(16px + var(--sab))}
-    #btnC{right:calc(28px + var(--btn)*1.34 + var(--sar));
+    #btnC{right:calc(28px + var(--btn)*1.34*var(--btnScale,1) + var(--sar));
       bottom:calc(var(--sab) + 86px)}
     #aimBtn{width:calc(var(--btn)*0.94*var(--btnScale,1));
       height:calc(var(--btn)*0.94*var(--btnScale,1));
-      right:calc(30px + var(--btn)*1.34 + var(--sar));
+      right:calc(30px + var(--btn)*1.34*var(--btnScale,1) + var(--sar));
       bottom:calc(var(--sab) + 98px + var(--btn))}
     #reloadBtn{width:calc(var(--btn)*0.9*var(--btnScale,1));
       height:calc(var(--btn)*0.9*var(--btnScale,1));
       right:calc(28px + var(--sar));
-      bottom:calc(var(--sab) + 44px + var(--btn)*2.46)}
+      bottom:calc(var(--sab) + 44px + var(--btn)*2.46*var(--btnScale,1))}
     /* 蹲伏/翻滚是 .extraBtn,父容器 #controls 为 pointer-events:none,
        必须显式 auto,否则触摸穿透到画布转视角(曾导致两键失灵) */
     #crouchBtn,#rollBtn,#btnWeapon{position:absolute;z-index:9;pointer-events:auto;
       width:calc(var(--btn)*0.9*var(--btnScale,1));
       height:calc(var(--btn)*0.9*var(--btnScale,1))}
-    #crouchBtn{right:calc(52px + var(--btn)*2.34 + var(--sar));
+    #crouchBtn{right:calc(52px + var(--btn)*2.34*var(--btnScale,1) + var(--sar));
       bottom:calc(18px + var(--sab))}
-    #rollBtn{right:calc(48px + var(--btn)*2.34 + var(--sar));
+    #rollBtn{right:calc(48px + var(--btn)*2.34*var(--btnScale,1) + var(--sar));
       bottom:calc(var(--sab) + 90px)}
-    #btnWeapon{right:calc(52px + var(--btn)*2.34 + var(--sar));
+    #btnWeapon{right:calc(52px + var(--btn)*2.34*var(--btnScale,1) + var(--sar));
       bottom:calc(var(--sab) + 102px + var(--btn)*0.9)}
     /* 翻滚/蹲伏两键:平时隐藏,只在奔跑加速时淡入(见 sprintKeysStep);
        隐藏时 opacity 0 + visibility hidden + pointer-events none,
@@ -1981,6 +1981,13 @@ function pointInPoly(x,z,pts){
   }
   return inside;
 }
+function distToSegSq(x,z,sg){ /* 零分配版:热路径用,不产生临时对象喂GC */
+  var dx=sg.x1-sg.x0,dz=sg.z1-sg.z0;
+  var t=dx||dz?((x-sg.x0)*dx+(z-sg.z0)*dz)/(dx*dx+dz*dz):0;
+  t=Math.max(0,Math.min(1,t));
+  var px=sg.x0+dx*t-x,pz=sg.z0+dz*t-z;
+  return px*px+pz*pz;
+}
 function distToSeg(x,z,sg){
   var dx=sg.x1-sg.x0,dz=sg.z1-sg.z0;
   var t=dx||dz?((x-sg.x0)*dx+(z-sg.z0)*dz)/(dx*dx+dz*dz):0;
@@ -1993,7 +2000,7 @@ function nearAnyRoad(x,z,padFn){
   for(var i=0;i<ROAD_SEGS.length;i++){
     var sg=ROAD_SEGS[i],pad=padFn(sg);
     if(x<sg.bx0-pad||x>sg.bx1+pad||z<sg.bz0-pad||z>sg.bz1+pad)continue;
-    if(distToSeg(x,z,sg).d<pad)return true;
+    if(distToSegSq(x,z,sg)<pad*pad)return true;
   }
   return false;
 }
@@ -2002,7 +2009,7 @@ function isWaterPos(x,z){
     if(pointInPoly(x,z,LAND_POLYS[i].pts))return false;
   for(var j=0;j<ROAD_SEGS.length;j++){
     var sg=ROAD_SEGS[j];
-    if(sg.bridge&&distToSeg(x,z,sg).d<10.6)return false;   /* 桥面 */
+    if(sg.bridge&&x>sg.bx0-10.6&&x<sg.bx1+10.6&&z>sg.bz0-10.6&&z<sg.bz1+10.6&&distToSegSq(x,z,sg)<112.36)return false; /* 桥面 */
   }
   if(x>295&&x<405&&z>1032&&z<1068)return false;   /* 圣玛丽亚码头 */
   return true;
@@ -8689,8 +8696,11 @@ function nearestRoadPoint(x,z){
 function onRoadAhead(x,z,ang,distAhead){
   var px=x+Math.cos(ang)*distAhead,pz=z+Math.sin(ang)*distAhead;
   if(isWaterPos(px,pz))return false;
-  for(var i=0;i<ROAD_SEGS.length;i++)
-    if(distToSeg(px,pz,ROAD_SEGS[i]).d<ROAD_SEGS[i].w/2+1.5)return true;
+  for(var i=0;i<ROAD_SEGS.length;i++){
+    var sg2=ROAD_SEGS[i],_pad2=sg2.w/2+1.5;
+    if(px<sg2.bx0-_pad2||px>sg2.bx1+_pad2||pz<sg2.bz0-_pad2||pz>sg2.bz1+_pad2)continue;
+    if(distToSegSq(px,pz,sg2)<_pad2*_pad2)return true;
+  }
   return false;
 }
 var _segTotalLen=0;
@@ -8928,7 +8938,17 @@ function clearEntities(){
   peds.forEach(removePedMesh);peds=[];
   pickups.forEach(function(p){
     scene.remove(p.sprite);disposeMeshTree(p.sprite);});pickups=[];
-  particles.forEach(function(p){scene.remove(p.sprite);particlePool.push(p.sprite)});particles=[];
+  particles.forEach(function(p){scene.remove(p.sprite);
+    if(particlePool.length<150)particlePool.push(p.sprite);
+    else if(p.sprite.material)p.sprite.material.dispose();});particles=[];
+  if(typeof doorProps!=='undefined'&&doorProps){
+    doorProps.forEach(function(dp){scene.remove(dp.mesh);disposeMeshTree(dp.mesh);});
+    doorProps=[];}
+  if(typeof tireMarks!=='undefined'&&tireMarks){
+    tireMarks.forEach(function(tm){scene.remove(tm.mesh);
+      if(typeof tireMarkPool!=='undefined'&&tireMarkPool.length<90)tireMarkPool.push(tm.mesh);
+      else disposeMeshTree(tm.mesh);});
+    tireMarks=[];}
   popups.forEach(function(p){if(p.el)p.el.remove()});popups=[];
   if(typeof projectiles!=='undefined'){
     projectiles.forEach(function(pr){scene.remove(pr.mesh);disposeMeshTree(pr.mesh)});projectiles=[];
@@ -9427,8 +9447,8 @@ function startReload(){
   }
   if(ensureMag(id)>=(w.mag||0))return false;
   if((W.ammo[id]||0)<=0){hint('备弹没了——去 Ammu-Nation 补弹');return false;}
-  W.reloadDur=w.reload||1.2;W.reloadT=W.reloadDur;
-  sfx('pickup');
+  W.reloadDur=w.reload||1.2;W.reloadT=W.reloadDur;W._rlStage=0;
+  sfx('reloadOut');
   return true;
 }
 function finishReload(){
@@ -9439,7 +9459,7 @@ function finishReload(){
   var need=(w.mag||0)-ensureMag(id);
   var take=Math.min(need,W.ammo[id]||0);
   W.mag[id]+=take;W.ammo[id]-=take;
-  sfx('checkpoint');vib(12);updateHUD();syncButtons();
+  sfx('bolt');vib(12);updateHUD();syncButtons(); /* 换弹完成走音效轨,不被音乐音量吞 */
 }
 function equipWeapon(id){
   if(!G||!G.weapons.owned[id])return false;
@@ -9450,7 +9470,7 @@ function equipWeapon(id){
   if(WEAPONS[id].melee&&G.ads)setAds(false);
   if(typeof syncScope==='function')syncScope();
   ensureMag(id);
-  sfx('pickup');syncWeaponMesh();syncButtons();updateHUD();
+  sfx('equip');syncWeaponMesh();syncButtons();updateHUD();
   /* 折叠胶囊即时跟随,不等 180ms 轮询渲染 */
   if(window.__vcWeaponBar)window.__vcWeaponBar.render();
   return true;
@@ -9606,7 +9626,7 @@ function meleeWeapon(){
   var W=G.weapons,w=curWeapon();
   if(W.cd>0)return false;
   W.cd=Math.max(W.cd,-w.cd)+w.cd;
-  var P=G.punch;P.t=0.30;P.side=1;
+  var P=G.punch;P.dur=P.t=clamp(w.cd*0.75,0.16,0.38);P.side*=-1; /* 左右交替,动画时长随武器 */
   G.stats.punches++;
   sfx(w.sfx||'swing');
   var pl=G.player,best=null,bs=1e9,ba=0;
@@ -9838,7 +9858,7 @@ function shootWeapon(driveBy){
   var W=G.weapons,id=G.weapons.cur,w=curWeapon();
   if(w.melee||W.cd>0||W.reloadT>0)return false;
   if(ensureMag(id)<=0){
-    if((W.ammo[id]||0)>0){startReload();hint(ico('reload')+' 换弹中…');}
+    if((W.ammo[id]||0)>0){sfx('dry');startReload();hint(ico('reload')+' 换弹中…');}
     else{
       W.cur='fist';if(G.ads)setAds(false);
       toast(ico('pistol')+' 没弹药了','自动切回拳头,去枪店补弹');
@@ -9935,6 +9955,11 @@ function shootWeapon(driveBy){
   }
   sfx(w.sfx);
   G.shake=Math.max(G.shake,w.kick||0.13);
+  /* 后坐累积+散布bloom:首发准、压枪抬头越打越散,停火恢复 */
+  G.recoilP=Math.min(0.09,(G.recoilP||0)+(w.kick||0.13)*0.13);
+  G.recoilY=clamp((G.recoilY||0)+rand(-1,1)*(w.kick||0.13)*0.03,-0.025,0.025);
+  G.bloom=Math.min(G.ads?1:0.7,(G.bloom||0)+(w.auto?0.16:0.35));
+  G._bloomHold=0.18;
   if(!driveBy&&G.mode==='foot'&&!G.inside&&peekAhead(aimA))
     G.peekK=Math.max(G.peekK||0,0.9);
   var peekF=(G.peekK||0)*0.85;
@@ -9946,11 +9971,13 @@ function shootWeapon(driveBy){
   var pellets=w.pellets||1;
   /* 精度:开镜散布大降,移动中散布变大(和平精英式) */
   var spreadK=(G.ads?0.32:1)*(pl.speedNow>3.4?1.45:pl.speedNow>1?1.18:1);
+  var _sp=w.spread*spreadK*(0.2+1.3*(G.bloom||0))+(pellets>1?0.05*spreadK:0);
   for(var pi=0;pi<pellets;pi++){
-    var a=aimA+rand(-w.spread,w.spread)*spreadK+
-      (pellets>1?rand(-0.05,0.05)*spreadK:0);
+    /* 圆盘取样(非方形散布);后坐只在开镜/第一人称抬弹道,与镜头同步 */
+    var _r=_sp*Math.sqrt(Math.random()),_th=rand(0,6.2832);
+    var a=aimA+_r*Math.cos(_th)+((G.ads||G.camFirst)?(G.recoilY||0):0);
     hitscan(ox+Math.cos(aimA)*peekF,oz+Math.sin(aimA)*peekF,a,w,
-      effPitch+rand(-w.spread,w.spread)*spreadK*0.7,freeAim);
+      effPitch+_r*Math.sin(_th)*0.7+((G.ads||G.camFirst)?(G.recoilP||0):0),freeAim);
   }
   commitCrime(16,'当街开枪',{cdKey:'gunfire',cd:6});
   if(ensureMag(id)<=0&&(W.ammo[id]||0)>0)startReload();  /* 打空自动换弹 */
@@ -9977,9 +10004,9 @@ function hitscan(ox,oz,a,w,pitch,freeAim){
     return b.parapet&&b.roofId===G.roof;}:null;
   /* 距离衰减:55% 射程外逐步降到 45%(霰弹降到 30%) */
   function falloff(d){
-    var k=d/w.range;
-    if(k<0.55)return 1;
-    return lerp(1,w.pellets?0.30:0.45,clamp((k-0.55)/0.45,0,1));
+    var k=d/w.range,_fs=w.pellets?0.35:0.55;
+    if(k<_fs)return 1;
+    return lerp(1,w.pellets?0.25:0.45,clamp((k-_fs)/(1-_fs),0,1));
   }
   for(var d=0.7;d<w.range;d+=0.45){
     var x=ox+dx*d,z=oz+dz*d;
@@ -10015,15 +10042,15 @@ function hitscan(ox,oz,a,w,pitch,freeAim){
       if(pd.state==='down'||pd.state==='wait')continue;
       if(dist(x,z,pd.x,pd.z)<0.78){
         if(h>1.98||h<0.04)continue;   /* 从头顶/脚下飞过 */
-        var dmgH=h>1.55?Math.ceil(w.dmg*1.7):w.dmg;
+        var dmgH=w.dmg*falloff(d)*(h>1.55?2.0:1); /* 打人也吃距离衰减,爆头x2 */
         if(w.pierce){
           if(w._pierced&&w._pierced.indexOf(pd)>=0)continue;
           (w._pierced=w._pierced||[]).push(pd);
-          hitPed(pd,a,dmgH,{shot:true,weapon:G.weapons.cur});
+          hitPed(pd,a,dmgH,{shot:true,weapon:G.weapons.cur,head:h>1.55,h:h});
           burstY(x,h,z,0xffd7a8,4);
           piercedStep=true;break;
         }
-        hitPed(pd,a,dmgH,{shot:true,weapon:G.weapons.cur});
+        hitPed(pd,a,dmgH,{shot:true,weapon:G.weapons.cur,head:h>1.55,h:h});
         return;
       }
     }
@@ -11204,8 +11231,16 @@ function updateExtras(dt){
     if(_bcd<=0&&G.mode==='foot'&&!G.over&&!G.paused&&running&&!G.shopOpen){
       input.atkBufferT=0;attack();}}
   G.weapons.aimT=Math.max(0,G.weapons.aimT-dt);
+  if(G.recoilP)G.recoilP*=Math.exp(-dt*7);
+  if(G.recoilY)G.recoilY*=Math.exp(-dt*7);
+  if(G._bloomHold>0)G._bloomHold-=dt;
+  else if(G.bloom)G.bloom=Math.max(0,G.bloom-dt*0.9);
   if(G.weapons.reloadT>0){
     G.weapons.reloadT-=dt;
+    /* 换弹阶段音与进度圈同步:入匣/拉栓(暂停时dt停,自动同步) */
+    var _rlK=G.weapons.reloadDur>0?G.weapons.reloadT/G.weapons.reloadDur:0;
+    if(_rlK<0.38&&(G.weapons._rlStage||0)<1){G.weapons._rlStage=1;sfx('reloadIn');}
+    else if(_rlK<0.12&&(G.weapons._rlStage||0)<2){G.weapons._rlStage=2;sfx('bolt');}
     if(G.weapons.reloadT<=0){G.weapons.reloadT=0;finishReload();}
   }
   updateProjectiles(dt);updateFireZones(dt);
@@ -12280,8 +12315,16 @@ var joyBase=document.getElementById('joyBase'),joyKnob=document.getElementById('
 var JOY_DEAD=0.08,SPRINT_SPEED=7.6,WALK_SPEED=4.3;
 function joyCurve(mag){
   if(mag<=JOY_DEAD)return 0;
-  var t=clamp((mag-JOY_DEAD)/(1-JOY_DEAD),0,1);
-  return Math.pow(t,0.78);
+  /* 分段锚点+smoothstep:低推段细腻可慢走对位,半推小跑/推满冲刺不变 */
+  var A=[[0.08,0],[0.18,0.118],[0.35,0.342],[0.55,0.566],[0.80,0.816],[1,1]];
+  for(var i=1;i<A.length;i++){
+    if(mag<=A[i][0]){
+      var t=(mag-A[i-1][0])/(A[i][0]-A[i-1][0]);
+      t=t*t*(3-2*t);
+      return A[i-1][1]+(A[i][1]-A[i-1][1])*t;
+    }
+  }
+  return 1;
 }
 function joySpeed(mag){return SPRINT_SPEED*joyCurve(mag);}
 /* 开车转向递进:轻推小角度细腻、推满满舵 */
@@ -12613,7 +12656,7 @@ function applyCamDrag(dx,dy){
   G.camAngle+=v.x*0.0052*sens;
   if(G.ads||G.camFirst)
     G.aimPitch=clamp((G.aimPitch||0)-v.y*0.0042*sens,-1.25,0.95);
-  else G.camPitch=clamp(G.camPitch+v.y*0.0038*sens,0.08,
+  else G.camPitch=clamp(G.camPitch+v.y*0.0038*sens,-0.14,
     getCamDist()>16?1.22:1.05); /* 远距俯瞰允许更陡俯角 */
   G.camIdle=0;
 }
@@ -13089,7 +13132,7 @@ function punch(){
   if(!G||G.mode!=='foot'||G.over||G.paused||!running)return false;
   var P=G.punch||(G.punch={t:0,cd:0,side:-1,combo:0,comboT:-99});
   if(P.cd>0)return false;
-  P.cd=Math.max(P.cd,-0.34)+0.34;P.t=0.30;P.side*=-1;                 /* 左右拳交替 */
+  P.cd=Math.max(P.cd,-0.34)+0.34;P.dur=P.t=0.30;P.side*=-1;                 /* 左右拳交替 */
   P.combo=(G.time-P.comboT<1.4)?P.combo+1:1;     /* 连招计数 */
   P.comboT=G.time;
   G.stats.punches++;
@@ -13115,7 +13158,8 @@ function punch(){
     var nx=pl.x+Math.cos(ba)*step,nz=pl.z+Math.sin(ba)*step;
     if(!collideCheck(nx,nz,0.5)){pl.x=nx;pl.z=nz;}
     (function(pd,ang){
-      queueMeleeHit(function(){hitPed(pd,ang);},0.09,function(){
+      var _fin=(P.combo%3===0);
+      queueMeleeHit(function(){hitPed(pd,ang,1,{finisher:_fin});},0.09,function(){
         return pd.state!=='down'&&
           dist(pd.x,pd.z,G.player.x,G.player.z)<3.4;});
     })(best,ba);
@@ -13147,10 +13191,16 @@ function hitPed(pd,ang,dmg,opts){
   var pl=G.player;
   opts=opts||{};
   pd.hp-=(dmg||1);G.stats.hits++;
-  sfx('punchHit');
-  G.shake=Math.max(G.shake,0.10);
-  burst(pd.x,pd.z,0xffffff,7);
-  pd.kx=Math.cos(ang)*4.4;pd.kz=Math.sin(ang)*4.4;   /* 击退 */
+  var _kill=pd.hp<=0;
+  /* 命中分层:枪击tick/近战重击/爆头/击杀/连招终结各不同 */
+  if(opts.shot)sfx('hitTick');else sfx('punchHit');
+  if(window.__showHitTier)__showHitTier(_kill?2:(opts.head?1:0));
+  G.shake=Math.max(G.shake,opts.finisher?0.20:_kill?0.16:opts.head?0.12:opts.shot?0:0.10);
+  if(opts.finisher)G.slowmo=Math.max(G.slowmo||0,0.045); /* hit-stop */
+  burstY(pd.x,opts.h||1.1,pd.z,_kill?0xff5a5a:opts.head?0xffe45e:0xffffff,
+    _kill?14:opts.head?9:5);
+  var _kb=opts.finisher?7.2:opts.shot?clamp(1.2+(dmg||1)*0.7,1.5,4.5)+(_kill?1.5:0):4.4;
+  pd.kx=Math.cos(ang)*_kb;pd.kz=Math.sin(ang)*_kb;   /* 击退按武器/终结分层 */
   pd.a=ang+Math.PI;                                   /* 面朝CJ踉跄后退 */
   /* 旁边路人吓得四散 */
   peds.forEach(function(o){
@@ -13722,7 +13772,10 @@ function trafficAI(c,dt){
     var o=cars[i];if(o===c)continue;
     var dx=o.x-c.x,dz=o.z-c.z,d2=dx*dx+dz*dz;
     if(d2<121){var dot=dx*fx+dz*fz;
-      if(dot>0&&dot*dot>0.49*d2){blocked=true;break;}}
+      var lat=Math.abs(dx*(-fz)+dz*fx);
+      var oncoming=(o.vx||0)*fx+(o.vz||0)*fz<-2;
+      /* 横向判定:邻道/对向/路边停放车不再引发幻影刹车 */
+      if(!oncoming&&dot>0.5&&dot<11&&lat<1.7){blocked=true;break;}}
   }
   if(!blocked&&dist(G.player.x,G.player.z,c.x,c.z)<9){
     var pdx=G.player.x-c.x,pdz=G.player.z-c.z;
@@ -13821,6 +13874,16 @@ function policeAI(c,dt){
   else if(d<6&&G.wanted>0&&!G.evading)
     throttle=(c.type==='tank'||c.type==='fbi')?0.85:0.22;  /* 坦克/FBI 直接撞 */
   else if(G.evading&&d<8)throttle=0.3;
+  /* 到达减速:玩家步行/慢速时警车逼近自动收油刹车围堵,不再全速冲过绕大圈;
+     玩家高速驾车时保持全油门追击 */
+  var _plSpd=G.mode==='car'?Math.hypot(G.car.vx||0,G.car.vz||0):0;
+  if(c.type!=='tank'&&c.type!=='fbi'&&!G.evading&&_plSpd<8&&Math.abs(diff)<2.35){
+    var _wantSpd=clamp(d*1.1,3.5,39);
+    var _curSpd=Math.hypot(c.vx,c.vz);
+    if(_curSpd>_wantSpd+2)throttle=-0.7;
+    else if(_curSpd<_wantSpd-2)throttle=Math.max(throttle,0.85);
+    else throttle=Math.min(throttle,0.25);
+  }
   /* 卡死脱困(tune-enemy-ai):顶墙/顶车时油门大但车速近零持续1.1秒,
      判定卡死→先直倒拉开距离再反打方向脱困(倒满5.2m或2.6秒封顶);旧版只会
      一直顶墙,玩家躲楼后警车集体罚站 */
@@ -14035,9 +14098,9 @@ function updatePeds(dt){
             +G.wanted*0.05;
           if(G.mode==='car'&&playerSpeed>13&&cd2>24)runSp=2.2; /* 追不上就放弃 */
           var moveA=steerAround(p.x,p.z,cang2);
-          p.a=moveA;
-          p.x+=Math.cos(moveA)*runSp*dt;
-          p.z+=Math.sin(moveA)*runSp*dt;
+          p.a+=clamp(angDiff(moveA,p.a),-7*dt,7*dt);
+          p.x+=Math.cos(p.a)*runSp*dt;
+          p.z+=Math.sin(p.a)*runSp*dt;
           p.phase+=dt*gaitPhaseRate(runSp)/
             ((p.mesh.userData.gaitVar||{}).stride||1);
           collideBuildings(p,0.45);
@@ -14060,8 +14123,9 @@ function updatePeds(dt){
     }else if(p.state==='flee'){
       var src=danger||G.player;
       var ang=steerAround(p.x,p.z,Math.atan2(p.z-src.z,p.x-src.x));
-      p.x+=Math.cos(ang)*6.2*dt;p.z+=Math.sin(ang)*6.2*dt;
-      p.a=ang;p.phase+=dt*gaitPhaseRate(6.2)/
+      /* 朝向平滑:绕墙偏移不再一帧瞬转43-115度 */
+      p.a+=clamp(angDiff(ang,p.a),-7*dt,7*dt);
+      p.x+=Math.cos(p.a)*6.2*dt;p.z+=Math.sin(p.a)*6.2*dt;p.phase+=dt*gaitPhaseRate(6.2)/
         ((p.mesh.userData.gaitVar||{}).stride||1);
       if(p.t<=0)p.state=(p.isCop&&G.wanted>0)?'chase':'walk';
       if(p.state==='chase')p.t=30;
@@ -14250,7 +14314,12 @@ function updatePlayer(dt){
       return;
     }
     /* 转向递进:摇杆轻推小角度、推满满舵;键盘保持满舵 */
-    var steer=clamp(joySteer(input.joyX)+ka.x+input.steerBtn,-1,1);
+    /* 转向按钮斜坡:按下约0.36s到满舵,轻点只微调,不抽头 */
+    var _sbT=input.steerBtn||0,_sb=input.steerBtnSm||0;
+    var _sbRate=_sbT===0?4.5:2.8;
+    _sb+=clamp(_sbT-_sb,-_sbRate*dt,_sbRate*dt);
+    input.steerBtnSm=_sb;
+    var steer=clamp(joySteer(input.joyX)+ka.x+_sb,-1,1);
     var throttle=0;
     /* 模拟量油门/刹车:按钮按压深度(滑动调节)0.15-1,键盘满量 */
     var gasAmt=input.gasAmt!==undefined&&input.gasAmt!==null?input.gasAmt:(input.gas?1:0);
@@ -14487,7 +14556,7 @@ function updatePlayer(dt){
     var _gy=groundYAt(p.x,p.z);
     if(p.y>_gy+0.001||p.vy>0){
       /* 重力分段:上升 15.5(滞空够翻障碍)下落 18(落地干脆不飘) */
-      p.y+=p.vy*dt;p.vy-=(p.vy>0?15.5:18)*dt;
+      var _jg=(p.vy>0?15.5:18);p.vy-=_jg*dt*0.5;p.y+=p.vy*dt;p.vy-=_jg*dt*0.5; /* 半步积分:跳高不随帧率变 */
       if(p.y<=_gy){
         var fallV=-p.vy;
         if(p.vy<-13&&!isWaterPos(p.x,p.z)){
@@ -14922,10 +14991,16 @@ var AC=null,engineOsc=null,engineGain=null,soundOn=SETTINGS.sound,sirenT=0;
 function initAudio(){
   if(AC)return;
   try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  /* master链:增益+限幅压缩,爆炸叠自动武器不削波 */
+  window.__masterGain=AC.createGain();__masterGain.gain.value=0.9;
+  var _comp=AC.createDynamicsCompressor();
+  _comp.threshold.value=-14;_comp.knee.value=18;_comp.ratio.value=12;
+  _comp.attack.value=0.003;_comp.release.value=0.18;
+  __masterGain.connect(_comp);_comp.connect(AC.destination);
   engineOsc=AC.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=58;
   var filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=540;
   engineGain=AC.createGain();engineGain.gain.value=0;
-  engineOsc.connect(filt);filt.connect(engineGain);engineGain.connect(AC.destination);
+  engineOsc.connect(filt);filt.connect(engineGain);engineGain.connect(window.__masterGain||AC.destination);
   engineOsc.start();
 }
 function engineSound(ratio,throttle){
@@ -14943,7 +15018,7 @@ function beep(freq,dur,type,vol,slideTo){
   if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,AC.currentTime+dur);
   g.gain.setValueAtTime(vol||0.12,AC.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
-  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur);
+  o.connect(g);g.connect(window.__masterGain||AC.destination);o.start();o.stop(AC.currentTime+dur);
 }
 var _noiseBuf=null;
 function noiseBurst(dur,vol,freq){
@@ -14954,10 +15029,15 @@ function noiseBurst(dur,vol,freq){
     for(var i=0;i<len;i++)d[i]=Math.random()*2-1;}
   var src=AC.createBufferSource();src.buffer=_noiseBuf;
   src.loop=true;
-  var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||900;
-  var g=AC.createGain();g.gain.value=vol;
-  src.connect(f);f.connect(g);g.connect(AC.destination);
-  src.start();src.stop(AC.currentTime+dur+0.02);
+  /* 每发随机偏移/速率/滤波:自动武器不再同一声机器重复 */
+  src.playbackRate.value=rand(0.94,1.06);
+  var f=AC.createBiquadFilter();f.type='lowpass';
+  f.frequency.value=(freq||900)*rand(0.92,1.08);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(vol,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  src.connect(f);f.connect(g);g.connect(window.__masterGain||AC.destination);
+  src.start(0,rand(0,0.7));src.stop(AC.currentTime+dur+0.02);
 }
 function sfx(name,arg){
   if(!AC||!soundOn)return;
@@ -15011,6 +15091,12 @@ function sfx(name,arg){
     case 'slash':noiseBurst(.14,.13,3400);break;
     case 'club':noiseBurst(.1,.1,2600);beep(420,.07,'triangle',.06,240);break;
     case 'explode':noiseBurst(.75,.55,520);beep(64,.7,'sine',.4,30);break;
+    case 'hitTick':noiseBurst(.04,.12,3200);break;
+    case 'reloadOut':noiseBurst(.06,.14,900);break;
+    case 'reloadIn':noiseBurst(.06,.16,1400);break;
+    case 'bolt':noiseBurst(.07,.18,2200);beep(300,.05,'square',.06,160);break;
+    case 'dry':noiseBurst(.05,.12,2400);break;
+    case 'equip':noiseBurst(.06,.10,1700);beep(520,.05,'sine',.05,700);break;
   }
 }
 
@@ -15159,7 +15245,9 @@ function drawMinimap(){
   function placeBlip(x,z,name){
     /* 图标按距离过滤减负:太远的地标不挤雷达(大地图看全图) */
     if(dist(x,z,G.player.x,G.player.z)>190)return;
-    var bx=clamp(mx(x,z),15,S-15),by=clamp(my(x,z),15,S-15);
+    var bx=mx(x,z),by=my(x,z);
+    var _bd=Math.hypot(bx-cx,by-cy),_bm=cx-15;
+    if(_bd>_bm){bx=cx+(bx-cx)/_bd*_bm;by=cy+(by-cy)/_bd*_bm;} /* 径向钳制,不落圆外被裁 */
     mmx.fillStyle='rgba(10,6,28,.55)';
     mmx.beginPath();mmx.arc(bx,by,10.5,0,7);mmx.fill();
     drawIco(mmx,name,bx,by,15,'#fff',1.9);
@@ -15473,7 +15561,9 @@ function updateCameraFP(dt){
   G.camPos.set(eyeX,eyeY,eyeZ);
   camera.position.set(eyeX,eyeY,eyeZ);
   if(G.shake>0.003){ /* 原版game-feel:trauma平方+叠加正弦,忌每帧随机抖成雪花 */
-    var _st=performance.now()*0.001,_sa=G.shake*G.shake*2.2;
+    var _st=performance.now()*0.001;
+    var _shakeK=((window.__reducedMotion===undefined?(window.__reducedMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)):window.__reducedMotion)?0.35:1)*(SETTINGS.shakeScale===undefined?1:SETTINGS.shakeScale);
+    var _sa=G.shake*G.shake*2.2*_shakeK;
     camera.position.x+=Math.sin(_st*47.3)*_sa;
     camera.position.y+=Math.sin(_st*61.7+1.3)*_sa*0.7;
     camera.position.z+=Math.sin(_st*53.9+2.1)*_sa;
@@ -15565,7 +15655,16 @@ function updateCamera(dt){
     var ch=lerp(baseY+1.7+Math.sin(pitch)*cd*0.92,baseY+1.92,G.adsK);
     if(collideCheck(p.x-fx*Math.cos(pitch)*cd+shX,
                     p.z-fz*Math.cos(pitch)*cd+shZ,0.45,ch,true)){
-      tryDist=Math.max(0.55,cd-cdStep);break; /* 墙极近时允许更近,靠侧移+抬高补距离 */
+      /* 命中区间二分细化:贴墙转视角距离连续,不再0.4m台阶跳 */
+      var _lo=Math.max(0,cd-cdStep),_hi=cd;
+      for(var _bi=0;_bi<3;_bi++){
+        var _mid=(_lo+_hi)/2;
+        var _mh=lerp(baseY+1.7+Math.sin(pitch)*_mid*0.92,baseY+1.92,G.adsK);
+        if(collideCheck(p.x-fx*Math.cos(pitch)*_mid+shX,
+                        p.z-fz*Math.cos(pitch)*_mid+shZ,0.45,_mh,true))_hi=_mid;
+        else _lo=_mid;
+      }
+      tryDist=Math.max(0.55,_lo-0.08);break;
     }
   }
   var height=G.photo?baseY+PHOTO_VIEWS[G.photo].cy
@@ -15600,7 +15699,7 @@ function updateCamera(dt){
     p.z-fz*Math.cos(pitch)*tryDist+shZ+wallSideZ);
   if(G.peekK>0){camPosV.x+=fx*0.8*G.peekK;camPosV.z+=fz*0.8*G.peekK;
     camPosV.y+=0.30*G.peekK;}
-  camPosV.y=Math.max(camPosV.y,1.1);
+  camPosV.y=Math.max(camPosV.y,baseY+0.55); /* 低角度仰视不钻地,楼顶/桥面按当前高度 */
   if(G.inside){   /* 镜头不出室内盒子,不穿墙/天花板 */
     var _ib=enterableById[G.inside];
     if(_ib){
@@ -15650,7 +15749,9 @@ function updateCamera(dt){
   }
   camera.position.copy(G.camPos);
   if(G.shake>0.003){ /* 原版game-feel:trauma平方+叠加正弦,忌每帧随机抖成雪花 */
-    var _st=performance.now()*0.001,_sa=G.shake*G.shake*2.2;
+    var _st=performance.now()*0.001;
+    var _shakeK=((window.__reducedMotion===undefined?(window.__reducedMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)):window.__reducedMotion)?0.35:1)*(SETTINGS.shakeScale===undefined?1:SETTINGS.shakeScale);
+    var _sa=G.shake*G.shake*2.2*_shakeK;
     camera.position.x+=Math.sin(_st*47.3)*_sa;
     camera.position.y+=Math.sin(_st*61.7+1.3)*_sa*0.7;
     camera.position.z+=Math.sin(_st*53.9+2.1)*_sa;
@@ -15659,7 +15760,7 @@ function updateCamera(dt){
     ((G.mode==='car'&&G.car)?(G.car.y||0):p.y);
   if(G.photo)targetY=baseY+PHOTO_VIEWS[G.photo].ty;
   targetY=lerp(targetY,baseY+1.92+
-    Math.tan(G.aimPitch||0)*(tryDist+3.2),G.adsK);
+    Math.tan((G.aimPitch||0)+(G.recoilP||0))*(tryDist+3.2),G.adsK);
   var _lookAhead=G.photo?0.2:(3.2+0.8*(G.peekK||0));
   camTargetV.set(p.x+fx*_lookAhead+shX,targetY,
     p.z+fz*_lookAhead+shZ);
@@ -16736,15 +16837,15 @@ function analogBtn(id,key){
   el.addEventListener('pointerdown',function(e){
     if(!G||G.mode!=='car')return;
     pid=e.pointerId;startX=e.clientX;startY=e.clientY;
-    input[key]=0.6;el.style.setProperty('--amt','0.6');
+    input[key]=0.35;el.style.setProperty('--amt','0.35');
     if(el.children[1])el.children[1].textContent=
-      (key==='gasAmt'?'油门 ':'刹车 ')+'60%';
+      (key==='gasAmt'?'油门 ':'刹车 ')+'35%';
   });
   el.addEventListener('pointermove',function(e){
     if(e.pointerId!==pid||startY===null)return;
     /* 强制横屏旋转下也要取逻辑方向的滑动量,否则油门力度调不动 */
     var dy=toLogical(e.clientX-startX,e.clientY-startY).y;
-    var amt=clamp(0.6-dy/110,0.15,1);
+    var amt=clamp(0.35-dy/80,0.05,1); /* 起步不蹿,可5%蠕行对位 */
     input[key]=amt;el.style.setProperty('--amt',amt.toFixed(2));
     if(el.children[1])el.children[1].textContent=
       (key==='gasAmt'?'油门 ':'刹车 ')+Math.round(amt*100)+'%';
@@ -19489,6 +19590,7 @@ function parseSave(raw){
   try{d=JSON.parse(raw);}catch(e){return null;}
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
   if(!isFinite(d.money)||!isFinite(d.x)||!isFinite(d.z))return null;
+  if(isFinite(d.v)&&d.v>2)return null; /* 更新版本存档拒绝,不当旧档重置位置 */
   return d;
 }
 function countTrue(o){
@@ -19767,7 +19869,7 @@ loadGame=function(){
       }
     }
   }
-  var ok=_loadGame();
+  var ok=false;try{ok=_loadGame();}catch(e){ok=false;} /* 异常也走备份回退 */
   if(ok){
     allowOverwrite=true;autoSaveOff=false;
     syncLoadBtn();refreshDevSave();
@@ -19778,7 +19880,8 @@ loadGame=function(){
   for(var i=0;i<rest.length;i++){
     if(rest[i].raw===cur)continue;
     if(!writeAll(rest[i].raw,cur))continue;
-    if(_loadGame()){
+    var _ok2=false;try{_ok2=_loadGame();}catch(e){_ok2=false;}
+    if(_ok2){
       allowOverwrite=true;autoSaveOff=false;
       toast(ico('save')+' 已用备份存档恢复','主存档读不了,已切换到备份');
       syncLoadBtn();refreshDevSave();
@@ -20530,7 +20633,14 @@ try{
 /* ---------- 命中标记 + 武器切换反馈 ---------- */
 var hitMark=el('div');hitMark.id='hitMark';stage.appendChild(hitMark);
 var hitT=0;
-function showHit(){hitMark.classList.add('show');hitT=performance.now();}
+function showHit(tier){
+  hitMark.classList.add('show');hitT=performance.now();
+  hitMark.style.transform='translate(-50%,-50%) scale('+(tier===2?1.45:tier===1?1.2:1)+')';
+  hitMark.style.filter=tier===2?'sepia(1) saturate(6) hue-rotate(-45deg)':
+    tier===1?'sepia(1) saturate(5) hue-rotate(5deg)':'';
+  hitMark._dur=tier===2?260:tier===1?160:120;
+}
+window.__showHitTier=showHit;
 var _sfx=sfx;
 sfx=function(name,arg){
   if(name==='punchHit'||name==='ko')showHit();
@@ -20553,7 +20663,7 @@ function volFactor(kind){
   var m=SETTINGS.volMaster===undefined?1:SETTINGS.volMaster;
   var v=kind==='radio'?SETTINGS.volRadio:
     kind==='music'?SETTINGS.volMusic:SETTINGS.volSfx;
-  return m*(v===undefined?1:v);
+  var _vv=m*(v===undefined?1:v);return _vv*_vv; /* 平方映射,低音量段可分辨 */
 }
 beep=function(freq,dur,type,vol,slideTo){
   return _beep(freq,dur,type,(vol||0.12)*volFactor(audioCtxKind),slideTo);
@@ -20985,20 +21095,13 @@ var lastAutoSave=0;
 function silentAutoSave(force){
   if(window.__vcSelfTestRunning)return;
   if(!G||typeof running==='undefined'||!running||G.over)return;
+  /* 统一走writeSave防覆盖守卫:新局/切槽/删档后不再冲掉高进度主档 */
+  if(typeof autoSaveOff!=='undefined'&&autoSaveOff)return;
   var now=Date.now();
   if(!force&&now-lastAutoSave<20000)return;
   lastAutoSave=now;
-  var keepToast=toast,keepSfx=sfx;
-  toast=function(){};sfx=function(){};
-  try{saveGame();}catch(e){}
-  toast=keepToast;sfx=keepSfx;
+  if(typeof writeSave==='function')writeSave(true);
 }
-var _completeMission=completeMission;
-completeMission=function(){
-  var r=_completeMission();
-  silentAutoSave(true);
-  return r;
-};
 var _tryEnterCar=tryEnterCar;
 tryEnterCar=function(){
   var wasMode=G?G.mode:null;
@@ -21079,7 +21182,7 @@ function optTick(now){
   requestAnimationFrame(optTick);
   var dt=now-lastFrame;lastFrame=now;
   if(dt>0&&dt<250)fpsEma=fpsEma*0.92+(1000/dt)*0.08;
-  if(hitT&&now-hitT>190){hitMark.classList.remove('show');hitT=0;}
+  if(hitT&&now-hitT>(hitMark._dur||190)){hitMark.classList.remove('show');hitT=0;}
   if(now-lastTick<100)return;
   lastTick=now;
   var active=typeof running!=='undefined'&&running&&G&&!G.over&&
