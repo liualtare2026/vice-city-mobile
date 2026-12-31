@@ -948,7 +948,10 @@ var SETTINGS=(function(){
     volMaster:1,volSfx:1,volMusic:1,volRadio:1,
     highContrast:false,fontScale:1,devMon:false,mapSimple:false,
     keyHints:true,camAutoCenterFoot:false,camAutoCenterCar:false,
-    camCenterSpeed:1,heroSkin:'cj'};
+    camCenterSpeed:1,heroSkin:'cj',
+    /* 双端模式:auto 自动识别 / desktop 桌面端 / mobile 手游端;
+       mouseLock 桌面鼠标锁定视角,mouseSens 鼠标灵敏度 */
+    deviceMode:'auto',mouseLock:true,mouseSens:1};
   try{
     var raw=localStorage.getItem('vc-settings-v1');
     if(raw){var o=JSON.parse(raw);
@@ -956,7 +959,7 @@ var SETTINGS=(function(){
         if(o.rotDir===-1||o.rotDir===1)d.rotDir=o.rotDir;
         ['sound','fps','vibrate','floatJoy','autoQuality','layoutBarOpen','ps2fx','fxBloom','fxBlur',
          'topBarCollapsed','infiniteFire','weaponBarOpen','camFirst','headBob',
-         'highContrast','devMon','mapSimple','keyHints',
+         'highContrast','devMon','mapSimple','keyHints','mouseLock',
          'camAutoCenterFoot','camAutoCenterCar']
           .forEach(function(k){
           if(typeof o[k]==='boolean')d[k]=o[k];});
@@ -969,6 +972,9 @@ var SETTINGS=(function(){
         if(isFinite(o.camDistCar))d.camDistCar=clamp(o.camDistCar,3.2,55);
         else d.camDistCar=[10.8,15.7,7.3][d.camMode];
         if(['smooth','balanced','pretty'].indexOf(o.quality)>=0)d.quality=o.quality;
+        if(['auto','desktop','mobile'].indexOf(o.deviceMode)>=0)
+          d.deviceMode=o.deviceMode;
+        if(isFinite(o.mouseSens))d.mouseSens=clamp(o.mouseSens,0.4,2.5);
         if(o.heroSkin==='cj'||o.heroSkin==='ch15')d.heroSkin=o.heroSkin;
         if(['auto','always','off'].indexOf(o.hintMode)>=0)d.hintMode=o.hintMode;
         /* 扫描线强度 0关/1弱/2强:旧存档无此字段=默认关,横条纹立即消失 */
@@ -1350,7 +1356,13 @@ function physicalInsets(){
 }
 function layout(){
   var vw=window.innerWidth,vh=window.innerHeight;
-  var forced=vh>vw;
+  /* 双端:桌面端不强制旋转(竖屏窗口就竖屏渲染,全屏后自然横屏);
+     手游端/自动识别为手机时保持强制横屏旋转 */
+  var _dm=(typeof SETTINGS!=='undefined'&&SETTINGS.deviceMode)||'auto';
+  var _desk=_dm==='desktop'||(_dm==='auto'&&window.matchMedia&&
+    matchMedia('(pointer:fine) and (hover:hover)').matches&&
+    !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||''));
+  var forced=vh>vw&&!_desk;
   rotDeg=forced?rotDir*90:0;
   viewW=forced?vh:vw;viewH=forced?vw:vh;
   stage.style.width=viewW+'px';stage.style.height=viewH+'px';
@@ -24334,6 +24346,508 @@ if(location.hash==='#selftest'||location.hash==='#selftest-cam'){
   setTimeout(function(){overlay.classList.remove('hidden');
     run(_camOnly?'cam':undefined);},600);
 }
+})();
+</script>
+<script>
+/* ============================================================
+   双端模式(2026-12-31):桌面端 + 手游端自动识别切换
+   桌面端:全屏横屏 · 鼠标指针锁定视角 · 左键射击/右键开镜 ·
+     WASD+全套快捷键(数字键选武器/Tab 切武器/F11 全屏) ·
+     精美顶配画质 · 桌面 HUD 布局(藏触控键/大雷达/按键提示)
+   手游端:强制横屏旋转 · 浮动摇杆+触控按钮 · 双指捏合视距 ·
+     均衡画质 · 极简 HUD(文字提示自动淡出)
+   设置「双端模式」可手动切换 自动/桌面/手游;两端共用同一
+   localStorage 存档与设置,切模式不丢进度。单文件零外链。
+   ============================================================ */
+(function(){
+"use strict";
+var stage=document.getElementById('stage');
+if(!stage||typeof SETTINGS==='undefined')return;
+function byId(id){return document.getElementById(id);}
+var mqFine=window.matchMedia?
+  window.matchMedia('(pointer:fine) and (hover:hover)'):null;
+var mobileUA=/Android|iPhone|iPad|iPod|Mobile/i
+  .test(navigator.userAgent||'');
+/* 自动识别初值:精细指针+悬停且非移动 UA = 桌面;之后以最近
+   输入方式为准(键鼠=桌面,触摸=手游),混合设备自然跟随 */
+var autoDesktop=!!(mqFine&&mqFine.matches)&&!mobileUA;
+function effMode(){
+  if(SETTINGS.deviceMode==='desktop')return 'desktop';
+  if(SETTINGS.deviceMode==='mobile')return 'mobile';
+  return autoDesktop?'desktop':'mobile';
+}
+function isDesk(){return effMode()==='desktop';}
+function modalOpen(){
+  var ids=['startOverlay','settingsOverlay','mapOverlay','pauseOverlay',
+    'shopOverlay','endOverlay','selfTestOverlay'];
+  for(var i=0;i<ids.length;i++){
+    var e=byId(ids[i]);
+    if(e&&!e.classList.contains('hidden'))return true;
+  }
+  return document.body.classList.contains('layout-edit')||
+    document.body.classList.contains('wheel-open');
+}
+function playing(){
+  return typeof G!=='undefined'&&G&&typeof running!=='undefined'&&
+    running&&!G.paused&&!G.shopOpen&&!G.over&&!modalOpen();
+}
+
+/* ---------- 双端 CSS ---------- */
+var st=document.createElement('style');
+st.textContent=[
+/* 桌面端:藏触控控件(布局编辑时临时放回),HUD 按桌面排布 */
+"body.dev-desktop #joyBase,body.dev-desktop #btns,",
+"body.dev-desktop #sideBtns,body.dev-desktop #extraBtns,",
+"body.dev-desktop #steerL,body.dev-desktop #steerR,",
+"body.dev-desktop #rotBtn,body.dev-desktop #crouchBtn,",
+"body.dev-desktop #rollBtn{display:none!important}",
+"body.dev-desktop.layout-edit #joyBase,",
+"body.dev-desktop.layout-edit #btns,",
+"body.dev-desktop.layout-edit #sideBtns,",
+"body.dev-desktop.layout-edit #extraBtns{display:block!important}",
+"body.dev-desktop #minimapWrap{width:150px;height:150px;left:18px;",
+"top:auto;bottom:calc(18px + var(--sab))}",
+"body.dev-desktop #clock{font-size:32px}",
+"body.dev-desktop #money{font-size:34px}",
+"body.dev-desktop #vitals{font-size:24px}",
+"body.dev-desktop #stars{font-size:28px}",
+"body.dev-desktop #speedo{right:24px;",
+"bottom:calc(22px + var(--sab))}",
+"body.dev-desktop #speedo b{font-size:46px}",
+"body.dev-desktop #weaponBar{bottom:calc(16px + var(--sab));",
+"transform:translateX(-50%) scale(.94)}",
+"body.dev-desktop .iconBtn{width:46px;height:46px;cursor:pointer}",
+"body.dev-desktop .iconBtn:hover{background:rgba(255,46,136,.55)}",
+"body.dev-desktop #game{cursor:crosshair}",
+"body.dev-desktop.mouse-locked #game{cursor:none}",
+"body.dev-desktop #mission{bottom:calc(96px + var(--sab))}",
+"body.dev-desktop #district{bottom:calc(150px + var(--sab))}",
+/* 手游端:极简 HUD,顶栏/状态略收,画面优先 */
+"body.dev-mobile .iconBtn{width:40px;height:40px}",
+"body.dev-mobile #stats{transform:scale(.94);transform-origin:top right}",
+"body.dev-mobile #keyHintBar{display:none!important}",
+/* 开始页双端切换胶囊 */
+"#devModeBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;",
+"justify-content:center;margin:10px auto 2px;max-width:92vw;",
+"font-size:13px;font-weight:800;color:#ffe9f4;",
+"text-shadow:0 1px 3px rgba(0,0,0,.8)}",
+"#devModeBar .dmLabel{opacity:.92}",
+"#devModeBar button{border:1.5px solid rgba(255,215,236,.75);",
+"background:rgba(10,6,28,.55);color:#fff;border-radius:999px;",
+"padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}",
+"#devModeBar button.on{background:linear-gradient(180deg,#ff8a3d,#e0116b);",
+"border-color:#ffd83d;color:#fff}",
+"#devModeBar .dmNow{color:#7dffc8}",
+/* 桌面锁定提示小胶囊 */
+"#lockTip{position:absolute;left:50%;bottom:calc(64px + var(--sab));",
+"transform:translateX(-50%);z-index:28;pointer-events:none;",
+"background:rgba(8,4,26,.72);border:1.5px solid rgba(125,249,255,.55);",
+"border-radius:999px;padding:6px 16px;color:#e8f4ff;",
+"font-size:13px;font-weight:800;text-shadow:0 1px 2px #000;",
+"white-space:nowrap}",
+"#lockTip.hidden{display:none!important}",
+/* 桌面竖屏/窄窗口:开始页改单列滚动,菜单不溢出 */
+"@media (orientation:portrait){",
+"body.dev-desktop #startOverlay{display:flex;flex-direction:column;",
+"align-items:center;text-align:center;overflow-y:auto;",
+"padding:26px 16px 30px;row-gap:10px}",
+"body.dev-desktop #startOverlay .menuBtn{min-width:min(300px,86vw)}",
+"body.dev-desktop h1.logo{font-size:clamp(46px,14vw,80px)}",
+"body.dev-desktop .tagline{max-width:92vw}",
+"body.dev-desktop #howto{max-width:92vw;max-height:38vh}",
+"body.dev-desktop #minimapWrap{width:112px;height:112px}",
+"}"
+].join("\n");
+document.head.appendChild(st);
+var lockTip=document.createElement('div');
+lockTip.id='lockTip';lockTip.className='hidden';
+lockTip.textContent='点击画面锁定鼠标 · 左键射击 · 右键开镜 · Esc 暂停';
+stage.appendChild(lockTip);
+
+/* ---------- 全屏 ---------- */
+function isFs(){return !!(document.fullscreenElement||
+  document.webkitFullscreenElement);}
+function toggleFs(){
+  try{
+    if(isFs()){
+      var ex=document.exitFullscreen||document.webkitExitFullscreen;
+      if(ex)ex.call(document);
+    }else{
+      var el=document.documentElement;
+      var req=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(req){
+        var p=req.call(el);
+        if(p&&p.catch)p.catch(function(){
+          if(typeof toast==='function')
+            toast('全屏被浏览器拦了','按 F11 或浏览器菜单全屏');});
+      }
+    }
+  }catch(e){}
+}
+document.addEventListener('fullscreenchange',function(){
+  setTimeout(function(){if(typeof layout==='function')layout();},80);
+});
+
+/* ---------- 模式应用 ---------- */
+var lastEff=null;
+function applyMode(reason){
+  var eff=effMode();
+  document.body.classList.toggle('dev-desktop',eff==='desktop');
+  document.body.classList.toggle('dev-mobile',eff==='mobile');
+  if(window.__vcDesk&&window.__vcDesk.setDesktop)
+    window.__vcDesk.setDesktop(eff==='desktop');
+  if(eff!=='desktop'&&document.pointerLockElement)
+    document.exitPointerLock();
+  if(typeof layout==='function')layout();
+  if(typeof syncButtons==='function'&&typeof G!=='undefined'&&G)
+    syncButtons();
+  syncDevUI();
+  if(lastEff!==null&&lastEff!==eff&&typeof toast==='function'&&
+     reason!=='init')
+    toast(eff==='desktop'?'已切换到桌面端':'已切换到手游端',
+      eff==='desktop'?'键鼠操控 · 点击画面锁定鼠标':'触控摇杆 · 强制横屏');
+  lastEff=eff;
+  return eff;
+}
+function setDeviceMode(m,announce){
+  if(['auto','desktop','mobile'].indexOf(m)<0)m='auto';
+  SETTINGS.deviceMode=m;saveSettings();
+  var eff=applyMode('manual');
+  /* 手动切端连带画质:桌面顶配精美,手游均衡保帧率;
+     之后仍可在画质档位里单独改,不再被覆盖 */
+  if(announce&&window.applyQuality&&!window.__vcSoftwareGL){
+    var q=eff==='desktop'?'pretty':'balanced';
+    if(SETTINGS.quality!==q)window.applyQuality(q,true);
+  }
+  return eff;
+}
+/* 首次升级到双端版(旧设置无 deviceMode):桌面自动上精美档,
+   手游保持均衡;只做一次,之后尊重用户自己的画质选择 */
+(function firstRunQuality(){
+  var hadMode=false;
+  try{
+    var raw=localStorage.getItem('vc-settings-v1');
+    if(raw){var o=JSON.parse(raw);
+      hadMode=!!(o&&o.deviceMode);}
+  }catch(e){}
+  if(!hadMode&&isDesk()&&SETTINGS.quality==='balanced'&&
+     window.applyQuality&&!window.__vcSoftwareGL){
+    window.applyQuality('pretty',false);
+  }
+})();
+
+/* 自动识别:最近输入方式决定(仅自动档) */
+window.addEventListener('keydown',function(){
+  if(SETTINGS.deviceMode==='auto'&&!autoDesktop){
+    autoDesktop=true;applyMode('input');}
+},true);
+window.addEventListener('pointerdown',function(e){
+  if(SETTINGS.deviceMode!=='auto')return;
+  if(e.pointerType==='mouse'&&!autoDesktop){
+    autoDesktop=true;applyMode('input');}
+  else if(e.pointerType==='touch'&&autoDesktop){
+    autoDesktop=false;applyMode('input');}
+},true);
+if(mqFine&&mqFine.addEventListener)
+  mqFine.addEventListener('change',function(e){
+    if(SETTINGS.deviceMode!=='auto')return;
+    autoDesktop=!!e.matches&&!mobileUA;applyMode('input');
+  });
+
+/* ---------- 桌面鼠标:指针锁定视角 + 射击/开镜 ---------- */
+var mouseFire=false,mouseAds=false;
+function lockWanted(){
+  return isDesk()&&SETTINGS.mouseLock!==false&&playing();
+}
+function tryLock(){
+  if(!lockWanted()||document.pointerLockElement)return;
+  var el=byId('game')||stage;
+  try{
+    var p=el.requestPointerLock&&el.requestPointerLock();
+    if(p&&p.catch)p.catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('pointerlockchange',function(){
+  document.body.classList.toggle('mouse-locked',
+    !!document.pointerLockElement);
+  if(!document.pointerLockElement){
+    mouseFire=false;mouseAds=false;
+    if(typeof input!=='undefined'){
+      input.fireHeld=false;input.punchHeld=false;
+      input.driveByHeld=false;}
+    /* Esc 退出锁定=暂停(浏览器吞掉 Esc 不发 keydown);
+       因开面板主动释放时 playing() 为假,不会误暂停 */
+    if(isDesk()&&playing()&&typeof togglePause==='function')
+      togglePause();
+  }
+  syncLockTip();
+});
+document.addEventListener('mousemove',function(e){
+  if(!document.pointerLockElement||!isDesk())return;
+  if(typeof G==='undefined'||!G||!playing())return;
+  var dx=e.movementX||0,dy=e.movementY||0;
+  if(!dx&&!dy)return;
+  var sens=(SETTINGS.mouseSens||1)*(SETTINGS.sens||1);
+  if(G.ads&&typeof curWeapon==='function'){
+    var z=curWeapon().adsZoom||1;
+    sens*=Math.max(0.42,Math.min(0.95,0.92/Math.sqrt(z)))*
+      (SETTINGS.adsSens||1);
+  }
+  G.camAngle+=dx*0.0021*sens;
+  if(G.ads||G.camFirst)
+    G.aimPitch=Math.max(-1.25,Math.min(0.95,
+      (G.aimPitch||0)-dy*0.0018*sens));
+  else
+    G.camPitch=Math.max(0.08,Math.min(
+      (typeof getCamDist==='function'&&getCamDist()>16)?1.22:1.05,
+      G.camPitch+dy*0.0016*sens));
+  G.camIdle=0;
+});
+function mouseTargetOk(t){
+  if(!t||!t.closest)return false;
+  return !t.closest('button,input,select,textarea,a,.wpSlot,.pillBtn,'+
+    '#minimapWrap,.overlay,.p1Overlay,#weaponWheel,#layoutBar,'+
+    '#keyHintBar,#howto,#devModeBar,details,summary');
+}
+stage.addEventListener('pointerdown',function(e){
+  if(e.pointerType!=='mouse'||!isDesk())return;
+  if(!playing()||!mouseTargetOk(e.target))return;
+  if(e.button===0){
+    tryLock();
+    mouseFire=true;
+    if(G.mode==='car'){
+      input.driveByHeld=true;
+    }else{
+      input.punchHeld=true;input.fireHeld=true;
+      if(typeof attack==='function')attack();
+    }
+  }else if(e.button===2){
+    tryLock();
+    if(G.mode==='foot'&&typeof curWeapon==='function'&&
+       !curWeapon().melee&&typeof setAds==='function'){
+      mouseAds=true;setAds(true);
+    }
+  }else if(e.button===1){
+    e.preventDefault();
+    G._recenterT=0.45;G.camIdle=0;   /* 中键回正视角 */
+  }
+});
+window.addEventListener('pointerup',function(e){
+  if(e.pointerType!=='mouse')return;
+  if(e.button===0&&mouseFire){
+    mouseFire=false;
+    if(typeof input!=='undefined'){
+      input.fireHeld=false;input.punchHeld=false;
+      input.driveByHeld=false;}
+  }
+  if(e.button===2&&mouseAds){
+    mouseAds=false;
+    if(typeof setAds==='function')setAds(false);
+  }
+});
+stage.addEventListener('contextmenu',function(e){
+  if(isDesk())e.preventDefault();
+});
+function syncLockTip(){
+  var show=isDesk()&&SETTINGS.mouseLock!==false&&playing()&&
+    !document.pointerLockElement;
+  lockTip.classList.toggle('hidden',!show);
+}
+setInterval(function(){
+  /* 打开暂停/地图/设置/商店时自动释放鼠标,方便点按钮 */
+  if(document.pointerLockElement&&(modalOpen()||
+     (typeof G!=='undefined'&&G&&(G.paused||G.shopOpen||G.over))))
+    document.exitPointerLock();
+  syncLockTip();
+  /* 桌面持枪常显准星(腰射也看得见落点),开镜/第一人称照旧 */
+  if(isDesk()&&typeof G!=='undefined'&&G&&
+     typeof curWeapon==='function'){
+    var ch=byId('crosshair');
+    if(ch&&G.mode==='foot'&&G.weapons&&!curWeapon().melee&&
+       playing())
+      ch.style.display='block';
+  }
+},240);
+
+/* ---------- 桌面快捷键补全 ---------- */
+window.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||
+     t.tagName==='SELECT'||t.isContentEditable))return;
+  if(e.key==='F11'||(e.altKey&&e.key==='Enter')){
+    e.preventDefault();toggleFs();return;
+  }
+  if(!isDesk()||!playing())return;
+  if(e.key==='Tab'){
+    e.preventDefault();
+    if(!e.repeat&&typeof switchWeapon==='function'&&
+       G.mode==='foot')switchWeapon();
+    return;
+  }
+  /* 数字键 1-9/0 按武器顺序直选已拥有的武器 */
+  if(/^[0-9]$/.test(e.key)&&!e.repeat&&G.mode==='foot'&&
+     typeof WEAPON_ORDER!=='undefined'&&
+     typeof equipWeapon==='function'){
+    var owned=WEAPON_ORDER.filter(function(id){
+      return G.weapons.owned[id];});
+    var idx=e.key==='0'?9:parseInt(e.key,10)-1;
+    if(owned[idx]&&owned[idx]!==G.weapons.cur){
+      equipWeapon(owned[idx]);
+      if(typeof toast==='function'&&typeof WEAPONS!=='undefined')
+        toast(ico(WEAPONS[owned[idx]].icon)+' '+
+          WEAPONS[owned[idx]].name,'数字键选武器');
+    }
+  }
+},true);
+
+/* ---------- 开始游戏:桌面自动全屏 ---------- */
+['startBtn','loadBtn'].forEach(function(id){
+  var b=byId(id);
+  if(b)b.addEventListener('click',function(){
+    if(isDesk()&&!isFs())toggleFs();
+    setTimeout(tryLock,350);
+  });
+});
+
+/* ---------- 开始页双端切换条 ---------- */
+var devBar=document.createElement('div');
+devBar.id='devModeBar';
+devBar.setAttribute('role','group');
+devBar.setAttribute('aria-label','设备模式切换');
+devBar.innerHTML='<span class="dmLabel">'+ico('gamepad')+
+  ' 设备模式</span>'+
+  '<button data-dm="auto">自动识别</button>'+
+  '<button data-dm="desktop">桌面端</button>'+
+  '<button data-dm="mobile">手游端</button>'+
+  '<span class="dmNow" id="devModeNow"></span>';
+var howBtn=byId('howBtn');
+if(howBtn&&howBtn.parentNode)
+  howBtn.parentNode.insertBefore(devBar,howBtn.nextSibling);
+devBar.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-dm]'):null;
+  if(!b)return;
+  setDeviceMode(b.getAttribute('data-dm'),true);
+});
+
+/* ---------- 设置页:双端模式 ---------- */
+var panel=byId('settingsPanel');
+function devRow(label,sub,ctl){
+  if(!panel)return null;
+  var r=document.createElement('div');r.className='setRow';
+  r.innerHTML='<div>'+label+(sub?'<small>'+sub+'</small>':'')+'</div>'+
+    '<div class="setCtl">'+ctl+'</div>';
+  panel.appendChild(r);return r;
+}
+if(panel){
+  var cat=document.createElement('div');cat.className='optCat';
+  cat.textContent='双端模式';panel.appendChild(cat);
+}
+devRow(ico('gamepad')+' 设备模式',
+  '自动识别按输入方式切换;桌面端键鼠+全屏+精美画质,手游端触控摇杆+强制横屏+均衡画质。两端共用同一存档,切模式不丢进度',
+  '<button class="setBtn" id="setDeviceMode" aria-label="设备模式切换"></button>');
+devRow(ico('aim')+' 鼠标锁定视角',
+  '桌面端点击画面锁定鼠标转视角,左键射击、右键按住开镜,Esc 释放并暂停;关掉则拖动鼠标转视角',
+  '<button class="setBtn" id="setMouseLock" aria-label="鼠标锁定视角开关"></button>');
+devRow(ico('sliders')+' 鼠标灵敏度','指针锁定转视角的速度',
+  '<input type="range" id="setMouseSens" min="40" max="250" step="5" '+
+  'aria-label="鼠标灵敏度"><span class="setVal" id="setMouseSensVal"></span>');
+devRow(ico('tv')+' 全屏','桌面端开始游戏自动全屏;也可按 F11 / Alt+Enter 切换',
+  '<button class="setBtn" id="setFullscreen" aria-label="全屏切换">切换全屏</button>');
+function syncDevUI(){
+  var eff=effMode();
+  var b=byId('setDeviceMode');
+  if(b){
+    b.textContent={auto:'自动识别',desktop:'桌面端',
+      mobile:'手游端'}[SETTINGS.deviceMode]+
+      (SETTINGS.deviceMode==='auto'?
+        ' · 当前'+(eff==='desktop'?'桌面':'手游'):'');
+    b.classList.add('on');
+  }
+  var ml=byId('setMouseLock');
+  if(ml){
+    ml.textContent=SETTINGS.mouseLock!==false?'开':'关';
+    ml.classList.toggle('on',SETTINGS.mouseLock!==false);
+    ml.setAttribute('aria-pressed',
+      SETTINGS.mouseLock!==false?'true':'false');
+  }
+  var ms=byId('setMouseSens');
+  if(ms){
+    ms.value=Math.round((SETTINGS.mouseSens||1)*100);
+    byId('setMouseSensVal').textContent=
+      (SETTINGS.mouseSens||1).toFixed(2)+'x';
+  }
+  var now=byId('devModeNow');
+  if(now)now.textContent='当前:'+
+    (eff==='desktop'?'桌面端':'手游端');
+  var btns=devBar.querySelectorAll('button[data-dm]');
+  for(var i=0;i<btns.length;i++)
+    btns[i].classList.toggle('on',
+      btns[i].getAttribute('data-dm')===SETTINGS.deviceMode);
+}
+var dmBtn=byId('setDeviceMode');
+if(dmBtn)dmBtn.addEventListener('click',function(){
+  var order=['auto','desktop','mobile'];
+  setDeviceMode(order[(order.indexOf(SETTINGS.deviceMode)+1)%3],true);
+});
+var mlBtn=byId('setMouseLock');
+if(mlBtn)mlBtn.addEventListener('click',function(){
+  SETTINGS.mouseLock=SETTINGS.mouseLock===false?true:false;
+  saveSettings();syncDevUI();
+  if(!SETTINGS.mouseLock&&document.pointerLockElement)
+    document.exitPointerLock();
+  if(typeof toast==='function')
+    toast('鼠标锁定视角 '+(SETTINGS.mouseLock?'开':'关'),'设置已保存');
+});
+var msInp=byId('setMouseSens');
+if(msInp)msInp.addEventListener('input',function(){
+  SETTINGS.mouseSens=Math.min(2.5,Math.max(0.4,
+    parseFloat(this.value)/100));
+  saveSettings();syncDevUI();
+});
+var fsBtn=byId('setFullscreen');
+if(fsBtn)fsBtn.addEventListener('click',toggleFs);
+var so=byId('settingsOverlay');
+if(so&&window.MutationObserver)
+  new MutationObserver(function(){
+    if(!so.classList.contains('hidden'))syncDevUI();
+  }).observe(so,{attributes:true,attributeFilter:['class']});
+
+/* 玩法说明补双端一行(桌面鼠标/全屏/数字键) */
+var howto=byId('howto');
+if(howto){
+  var p=document.createElement('div');
+  p.innerHTML='<b>'+ico('gamepad')+' 双端模式:</b>'+
+    '自动识别桌面/手游,也可在开始页或设置「双端模式」手动切换,存档互通。'+
+    '<b>桌面端</b>开始自动全屏,点击画面<b>锁定鼠标</b>转视角,'+
+    '<b>左键射击、右键按住开镜</b>,数字键 1-9/0 直选武器,Tab 切武器,'+
+    'F11/Alt+Enter 全屏,Esc 暂停;精美顶配画质+桌面 HUD。'+
+    '<b>手游端</b>强制横屏,浮动摇杆+触控按钮,双指捏合调视距,均衡画质极简 HUD。<br>';
+  howto.insertBefore(p,howto.firstChild);
+}
+
+/* 桌面按键提示条文案升级为键鼠全套 */
+var khBar=byId('keyHintBar');
+if(khBar){
+  var spans=khBar.querySelectorAll('.khItem');
+  for(var ki=0;ki<spans.length;ki++){
+    if(spans[ki].textContent.indexOf('鼠标拖动')>=0)
+      spans[ki].textContent=
+        '点击锁定鼠标 · 左键射击 · 右键开镜 · 滚轮调视距 · 1-9 选武器 · F11 全屏';
+  }
+}
+
+applyMode('init');
+window.__vcDevice={
+  mode:function(){return SETTINGS.deviceMode;},
+  effective:effMode,
+  isDesktop:isDesk,
+  setMode:function(m){return setDeviceMode(m,true);},
+  autoDesktop:function(){return autoDesktop;},
+  locked:function(){return !!document.pointerLockElement;},
+  fullscreen:isFs,
+  toggleFullscreen:toggleFs,
+  sync:syncDevUI
+};
 })();
 </script>
 </body>
