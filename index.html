@@ -7788,6 +7788,7 @@ function personLODFor(mesh,dist){
       dist<(q.modelNpc0||20);
     if(!nearKeep){lod=Math.min(3,lod+1);if(dist>14)detail=false;}
   }
+  if(!u.isPlayer&&dist<7){lod=0;detail=true;}
   if(window.__vcSoftwareGL){lod=Math.max(lod,u.isPlayer?1:2);detail=false;}
   return{lod:lod,detail:detail};
 }
@@ -13824,7 +13825,8 @@ function policeAI(c,dt){
        倒满约5.2m提前结束,2.6秒封顶防倒过头撞别处 */
     var escMoved=c._escapeFrom?
       Math.hypot(c.x-c._escapeFrom.x,c.z-c._escapeFrom.z):0;
-    steer=escMoved<1.8?0:(c._escapeSteer||1)*0.8;
+    c._escapeAge=(c._escapeAge||0)+dt;
+    steer=(escMoved<0.6&&c._escapeAge<0.7)?0:(c._escapeSteer||1)*1;
     if(escMoved>5.2)c._escapeT=0;
     c._stuckRef=null;
   }else if(throttle>0.5&&d>7){
@@ -13835,9 +13837,10 @@ function policeAI(c,dt){
       var moved=Math.hypot(c.x-c._stuckRef.x,c.z-c._stuckRef.z);
       c._stuckRef={x:c.x,z:c.z,t:0};
       if(moved<1.4){
-        c._escapeT=2.6;
+        c._escapeT=3.2;c._escapeAge=0;
         c._escapeFrom={x:c.x,z:c.z};
-        c._escapeSteer=diff>=0?-1:1;
+        c._escapeCount=(c._escapeCount||0)+1;
+        c._escapeSteer=(diff>=0?-1:1)*(c._escapeCount%2?1:-1);
         throttle=-1;steer=0;
       }
     }
@@ -21361,7 +21364,7 @@ if(so&&window.MutationObserver)
 syncDeskSettings();
 window.__vcDesk={
   isDesktop:isDesktop,
-  setDesktop:function(v){forced=v===null?null:!!v;wake();syncBar();
+  setDesktop:function(v){forced=v===null?null:!!v;document.body.classList.toggle('desk-forced',forced===true);wake();syncBar();
     return isDesktop();},
   barVisible:function(){return !bar.classList.contains('hidden');},
   barText:function(){return bar.textContent;},
@@ -23179,7 +23182,7 @@ async function suite(){
     assert(personLODFor(npc,5).lod===0,'均衡档 NPC 近距未升 LOD0');
     assert(personLODFor(npc,15).lod===1,'均衡档 NPC 中距 LOD 异常');
     window.applyQuality('smooth',false);await frames(2);
-    assert(personLODFor(npc,5).lod>=1,'流畅档 NPC 未保帧率降级');
+    assert(personLODFor(npc,5).lod===0&&personLODFor(npc,15).lod>=2,'近距 NPC 未保 LOD0 或流畅档中距未降级');
     assert(personLODFor(playerMesh,2).lod===0,
       '流畅档主角贴身未 LOD0');
     /* 真建 NPC LOD0:旧版差分下标 lod-1=-1 取 undefined,atob 抛
@@ -24441,7 +24444,7 @@ st.textContent=[
 /* 手游端:极简 HUD,顶栏/状态略收,画面优先 */
 "body.dev-mobile .iconBtn{width:40px;height:40px}",
 "body.dev-mobile #stats{transform:scale(.94);transform-origin:top right}",
-"body.dev-mobile #keyHintBar{display:none!important}",
+"body.dev-mobile:not(.desk-forced) #keyHintBar{display:none!important}",
 /* 开始页双端切换胶囊 */
 "#devModeBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;",
 "justify-content:center;margin:10px auto 2px;max-width:92vw;",
@@ -24510,7 +24513,7 @@ function applyMode(reason){
   var eff=effMode();
   document.body.classList.toggle('dev-desktop',eff==='desktop');
   document.body.classList.toggle('dev-mobile',eff==='mobile');
-  if(window.__vcDesk&&window.__vcDesk.setDesktop)
+  if(lastEff!==eff&&window.__vcDesk&&window.__vcDesk.setDesktop)
     window.__vcDesk.setDesktop(eff==='desktop');
   if(eff!=='desktop'&&document.pointerLockElement)
     document.exitPointerLock();
